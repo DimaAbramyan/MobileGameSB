@@ -5,13 +5,15 @@ using Zenject;
 
 public sealed class PrismBeamActiveAbility : ActiveAbility, IStatValueResolver
 {
+    public override bool DealsActiveAbilityDamage => true;
     public override IStatValueProvider DisplayStatSnapshot => metaContract;
     public bool IsRuntime => true;
     public bool TryRead(StatValueDefinition definition, out StatValueResult result)
     {
         bool found = metaContract != null && definition.ProviderType == typeof(PrismShipMetaContract)
             && definition.Property == nameof(PrismShipMetaContract.Damage);
-        result = new StatValueResult(found ? PrismEnergyWave.GetDamage(metaContract, abilityDamageMultiplier) : 0f, StatValueState.Runtime);
+        float runMultiplier = owner != null ? owner.RunActiveAbilityDamageMultiplier : 1f;
+        result = new StatValueResult(found ? PrismEnergyWave.GetDamage(metaContract, abilityDamageMultiplier * runMultiplier) : 0f, StatValueState.Runtime);
         return found;
     }
     [Inject] private DealDamageManager dealDamageManager;

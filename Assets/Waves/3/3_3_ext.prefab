@@ -743,11 +743,11 @@ MonoBehaviour:
     movementMode: 0
     serializedVersion: 12
     attacksPerEnemyPerCycle: 1
-    attacksPerSecond: 1
+    attacksPerSecond: 0.1
     attackOrder:
       enabled: 1
-      mode: 1
-      attackIntervalBetweenEnemies: 0.15
+      mode: 4
+      attackIntervalBetweenEnemies: 2
       enemiesPerBatch: 2
       startSlot: -1
       reverseOrder: 0
@@ -803,6 +803,8 @@ MonoBehaviour:
         rotationAngle: 360
         rotationFromAngle: 0
         resetRotationOnEnable: 1
+        onAttackFinished: 0
+        rotateOnlyDuringAttack: 0
         rotationSpeedDegreesPerSecondRandom:
           enabled: 0
           min: 0
@@ -1007,6 +1009,8 @@ MonoBehaviour:
           fadeInDuration: 0.1
           fadeOutDuration: 0.2
           followOrigin: 0
+          followLayoutRotation: 0
+          completeFullRotationBeforeEndingAttack: 0
           surviveSourceDestruction: 1
           damage: 1
           damageMode: 0
@@ -1289,6 +1293,8 @@ MonoBehaviour:
           rotationAngle: 360
           rotationFromAngle: 0
           resetRotationOnEnable: 1
+          onAttackFinished: 0
+          rotateOnlyDuringAttack: 0
           rotationSpeedDegreesPerSecondRandom:
             enabled: 0
             min: 0
@@ -1684,10 +1690,10 @@ MonoBehaviour:
         legacyAttackType: 0
         useAttackStartDelay: 0
         attackStartDelay: 1
-        fireMode: 0
+        fireMode: 1
         stationaryFireSettings:
           directionMode: 0
-          angle: 19.31
+          angle: 170
           worldPoint: {x: 0, y: 0}
           legacyForward: 0
         aimMode: 0
@@ -1755,6 +1761,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -1894,7 +1902,7 @@ MonoBehaviour:
                 max: 0
                 randomizeOn: 0
                 initialized: 0
-            layoutRotationEnabled: 0
+            layoutRotationEnabled: 1
             emissionLayoutVersion: 1
             projectileType: 3
             laser:
@@ -1959,6 +1967,8 @@ MonoBehaviour:
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
               followOrigin: 0
+              followLayoutRotation: 1
+              completeFullRotationBeforeEndingAttack: 1
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
@@ -2021,7 +2031,7 @@ MonoBehaviour:
                   m_PreInfinity: 2
                   m_PostInfinity: 2
                   m_RotationOrder: 4
-              telegraphDuration: 1
+              telegraphDuration: 2
               telegraphColor: {r: 1, g: 0, b: 0, a: 1}
               telegraphOpacity: 0.3
               telegraphFadeIn: 0.1
@@ -2211,9 +2221,9 @@ MonoBehaviour:
             projectileFinalSize: 1
             rotate: 1
             rotation:
-              direction: 0
-              rotationMode: 0
-              rotationSpeedDegreesPerSecond: 90
+              direction: 1
+              rotationMode: 1
+              rotationSpeedDegreesPerSecond: 25
               rotationProgressCurve:
                 serializedVersion: 2
                 m_Curve:
@@ -2238,9 +2248,11 @@ MonoBehaviour:
                 m_PreInfinity: 2
                 m_PostInfinity: 2
                 m_RotationOrder: 4
-              rotationAngle: 360
+              rotationAngle: 15
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 2
+              rotateOnlyDuringAttack: 1
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -2409,7 +2421,7 @@ MonoBehaviour:
               max: 0
               randomizeOn: 0
               initialized: 0
-            projectilePreset: {fileID: 11400000, guid: 44487bd963a456e4aa4c5cfef3fd9bd7, type: 2}
+            projectilePreset: {fileID: 0}
             projectilePresetMode: 0
             projectilePresetOverrides: []
             attackPatternPreset: {fileID: 0}
@@ -2623,10 +2635,10 @@ MonoBehaviour:
         legacyAttackType: 0
         useAttackStartDelay: 0
         attackStartDelay: 1
-        fireMode: 0
+        fireMode: 1
         stationaryFireSettings:
           directionMode: 0
-          angle: 19.31
+          angle: 200
           worldPoint: {x: 0, y: 0}
           legacyForward: 0
         aimMode: 0
@@ -2694,6 +2706,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -2833,7 +2847,7 @@ MonoBehaviour:
                 max: 0
                 randomizeOn: 0
                 initialized: 0
-            layoutRotationEnabled: 0
+            layoutRotationEnabled: 1
             emissionLayoutVersion: 1
             projectileType: 3
             laser:
@@ -2898,6 +2912,8 @@ MonoBehaviour:
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
               followOrigin: 0
+              followLayoutRotation: 1
+              completeFullRotationBeforeEndingAttack: 1
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
@@ -2960,7 +2976,7 @@ MonoBehaviour:
                   m_PreInfinity: 2
                   m_PostInfinity: 2
                   m_RotationOrder: 4
-              telegraphDuration: 1
+              telegraphDuration: 2
               telegraphColor: {r: 1, g: 0, b: 0, a: 1}
               telegraphOpacity: 0.3
               telegraphFadeIn: 0.1
@@ -3150,9 +3166,9 @@ MonoBehaviour:
             projectileFinalSize: 1
             rotate: 1
             rotation:
-              direction: 0
-              rotationMode: 0
-              rotationSpeedDegreesPerSecond: 90
+              direction: 1
+              rotationMode: 1
+              rotationSpeedDegreesPerSecond: 25
               rotationProgressCurve:
                 serializedVersion: 2
                 m_Curve:
@@ -3177,9 +3193,11 @@ MonoBehaviour:
                 m_PreInfinity: 2
                 m_PostInfinity: 2
                 m_RotationOrder: 4
-              rotationAngle: 360
+              rotationAngle: -20
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 2
+              rotateOnlyDuringAttack: 1
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -3348,7 +3366,7 @@ MonoBehaviour:
               max: 0
               randomizeOn: 0
               initialized: 0
-            projectilePreset: {fileID: 11400000, guid: 44487bd963a456e4aa4c5cfef3fd9bd7, type: 2}
+            projectilePreset: {fileID: 0}
             projectilePresetMode: 0
             projectilePresetOverrides: []
             attackPatternPreset: {fileID: 0}
@@ -3562,10 +3580,10 @@ MonoBehaviour:
         legacyAttackType: 0
         useAttackStartDelay: 0
         attackStartDelay: 1
-        fireMode: 0
+        fireMode: 1
         stationaryFireSettings:
           directionMode: 0
-          angle: 19.31
+          angle: 160
           worldPoint: {x: 0, y: 0}
           legacyForward: 0
         aimMode: 0
@@ -3633,6 +3651,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -3772,7 +3792,7 @@ MonoBehaviour:
                 max: 0
                 randomizeOn: 0
                 initialized: 0
-            layoutRotationEnabled: 0
+            layoutRotationEnabled: 1
             emissionLayoutVersion: 1
             projectileType: 3
             laser:
@@ -3837,6 +3857,8 @@ MonoBehaviour:
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
               followOrigin: 0
+              followLayoutRotation: 1
+              completeFullRotationBeforeEndingAttack: 1
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
@@ -3899,7 +3921,7 @@ MonoBehaviour:
                   m_PreInfinity: 2
                   m_PostInfinity: 2
                   m_RotationOrder: 4
-              telegraphDuration: 1
+              telegraphDuration: 2
               telegraphColor: {r: 1, g: 0, b: 0, a: 1}
               telegraphOpacity: 0.3
               telegraphFadeIn: 0.1
@@ -4089,9 +4111,9 @@ MonoBehaviour:
             projectileFinalSize: 1
             rotate: 1
             rotation:
-              direction: 0
-              rotationMode: 0
-              rotationSpeedDegreesPerSecond: 90
+              direction: 1
+              rotationMode: 1
+              rotationSpeedDegreesPerSecond: 25
               rotationProgressCurve:
                 serializedVersion: 2
                 m_Curve:
@@ -4116,9 +4138,11 @@ MonoBehaviour:
                 m_PreInfinity: 2
                 m_PostInfinity: 2
                 m_RotationOrder: 4
-              rotationAngle: 360
+              rotationAngle: 13
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 2
+              rotateOnlyDuringAttack: 1
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -4287,7 +4311,7 @@ MonoBehaviour:
               max: 0
               randomizeOn: 0
               initialized: 0
-            projectilePreset: {fileID: 11400000, guid: 44487bd963a456e4aa4c5cfef3fd9bd7, type: 2}
+            projectilePreset: {fileID: 0}
             projectilePresetMode: 0
             projectilePresetOverrides: []
             attackPatternPreset: {fileID: 0}
@@ -4572,6 +4596,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -4776,6 +4802,8 @@ MonoBehaviour:
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
               followOrigin: 0
+              followLayoutRotation: 0
+              completeFullRotationBeforeEndingAttack: 0
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
@@ -5058,6 +5086,8 @@ MonoBehaviour:
               rotationAngle: 360
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 0
+              rotateOnlyDuringAttack: 0
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -5511,6 +5541,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -5715,6 +5747,8 @@ MonoBehaviour:
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
               followOrigin: 0
+              followLayoutRotation: 0
+              completeFullRotationBeforeEndingAttack: 0
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
@@ -5997,6 +6031,8 @@ MonoBehaviour:
               rotationAngle: 360
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 0
+              rotateOnlyDuringAttack: 0
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -6450,6 +6486,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -6654,6 +6692,8 @@ MonoBehaviour:
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
               followOrigin: 0
+              followLayoutRotation: 0
+              completeFullRotationBeforeEndingAttack: 0
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
@@ -6936,6 +6976,8 @@ MonoBehaviour:
               rotationAngle: 360
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 0
+              rotateOnlyDuringAttack: 0
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -7389,6 +7431,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -7593,6 +7637,8 @@ MonoBehaviour:
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
               followOrigin: 0
+              followLayoutRotation: 0
+              completeFullRotationBeforeEndingAttack: 0
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
@@ -7875,6 +7921,8 @@ MonoBehaviour:
               rotationAngle: 360
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 0
+              rotateOnlyDuringAttack: 0
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -8328,6 +8376,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -8532,6 +8582,8 @@ MonoBehaviour:
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
               followOrigin: 0
+              followLayoutRotation: 0
+              completeFullRotationBeforeEndingAttack: 0
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
@@ -8785,7 +8837,7 @@ MonoBehaviour:
             rotate: 1
             rotation:
               direction: 0
-              rotationMode: 0
+              rotationMode: 1
               rotationSpeedDegreesPerSecond: 45
               rotationProgressCurve:
                 serializedVersion: 2
@@ -8814,6 +8866,8 @@ MonoBehaviour:
               rotationAngle: 20
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 2
+              rotateOnlyDuringAttack: 0
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0

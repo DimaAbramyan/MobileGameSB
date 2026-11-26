@@ -1,0 +1,285 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d88d306a9e0cce4da6344cd5fd17fae, type: 3}
+  m_Name: Expanding
+  m_EditorClassIdentifier: Assembly-CSharp::PixelTrailProfile
+  paletteMode: 1
+  baseColor: {r: 1, g: 0.188, b: 0.188, a: 1}
+  paletteGeneration:
+    baseIndex: 7
+    startBrightness: 1
+    endBrightness: 0.08
+    startSaturation: 0.15
+    endSaturation: 0.65
+    brightnessPower: 1
+  cellSize: 0.035
+  width: 3
+  lifetime: 0.65
+  maxActiveCells: 1500
+  teleportThreshold: 2
+  palette:
+  - {r: 0.08, g: 0.65, b: 1, a: 1}
+  - {r: 0.074666664, g: 0.6066666, b: 0.93333334, a: 1}
+  - {r: 0.06933333, g: 0.56333333, b: 0.8666667, a: 1}
+  - {r: 0.064, g: 0.52, b: 0.8, a: 1}
+  - {r: 0.058666665, g: 0.47666666, b: 0.73333335, a: 1}
+  - {r: 0.053333335, g: 0.43333334, b: 0.6666667, a: 1}
+  - {r: 0.048, g: 0.39000002, b: 0.6, a: 1}
+  - {r: 0.042666666, g: 0.34666666, b: 0.53333336, a: 1}
+  - {r: 0.037333332, g: 0.3033333, b: 0.46666667, a: 1}
+  - {r: 0.032, g: 0.26, b: 0.4, a: 1}
+  - {r: 0.026666667, g: 0.21666667, b: 0.33333334, a: 1}
+  - {r: 0.021333333, g: 0.17333333, b: 0.26666668, a: 1}
+  - {r: 0.016, g: 0.13, b: 0.2, a: 1}
+  - {r: 0.010666667, g: 0.086666666, b: 0.13333334, a: 1}
+  - {r: 0.0053333333, g: 0.043333333, b: 0.06666667, a: 1}
+  - {r: 0, g: 0, b: 0, a: 0}
+  material: {fileID: 2100000, guid: 73ae406bd1ffa5a4998405f9e4853dc0, type: 2}
+  sortingLayer: Default
+  sortingOrder: -1
+  worldZ: 0
+  motionMode: 13
+  directionSpace: 1
+  direction: {x: 0, y: -1}
+  speed: 1.6
+  speedOverLifetime:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: -0.45
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.55
+      inSlope: -0.45
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  inheritVelocityFactor: 1
+  randomSpeedMin: 0
+  randomSpeedMax: 0.12
+  randomSeed: 12345
+  turbulenceStrength: 0.2
+  turbulenceFrequency: 1.2
+  turbulenceSpeed: 0.65
+  stationaryEmissionRate: 30
+  emissionMode: 2
+  emissionRate: 240
+  emissionSpacing: 0.01
+  emissionMultiplier: 1
+  stationaryEmission: 1
+  maxEmissionsPerFrame: 512
+  widthMode: 1
+  widthOverLifetime:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.33333334
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.55
+      value: 5
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  maxWidth: 22
+  widthDistribution: 0
+  overrideEmissionSpawnWidth: 1
+  emissionSpawnWidth: 0.175
+  densityMode: 1
+  emissionDensity: 1
+  densityOverLifetime:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.2
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.65
+      value: 0.85
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.45
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  densitySeed: 2468
+  breakupEnabled: 0
+  breakupStart: 0.4
+  breakupDuration: 0.25
+  breakupStrength: 1
+  breakupSpeedMin: 0.15
+  breakupSpeedMax: 0.65
+  breakupDirection: 0
+  breakupVector: {x: 1, y: 0}
+  breakupEdgeBias: 0.65
+  breakupSeed: 13579
+  fadeMode: 0
+  fadeStart: 0.35
+  fadeEnd: 1
+  fadeOverLifetime:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 1
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  ditherSeed: 97531
+  colorMode: 0
+  paletteIndexOverLifetime:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 15
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 15
+      inSlope: 15
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spatialNoiseEnabled: 0
+  noiseScale: 1
+  noiseStrength: 0.3
+  noiseEvolutionSpeed: 0.4
+  noiseSeed: 8642
+  composition:
+    effect: 0
+    maxActiveElements: 96
+    maxBirthsPerFrame: 48
+    maxVisualQuads: 3072
+    seed: 81357
+    electric:
+      arcFrequency: 22
+      arcLength: 16
+      segments: 6
+      branchProbability: 0.4
+      flashIntensity: 4
+      arcLifetime: 0.18
+      shapeRefreshRate: 18
+    crystal:
+      fragmentRate: 14
+      fragmentSize: 1
+      shapeVariants: 7
+      rotationSpeed: 100
+      breakupDelay: 0.38
+      secondaryParticleCount: 7
+      secondaryLifetime: 0.5
+      secondarySpeed: 0.22
+    digital:
+      glyphSelection: 15
+      symbolFrequency: 18
+      positionQuantization: 2
+      symbolLifetime: 0.85
+      disintegrationRate: 1.8
+      jumpFrequency: 7
+    glitch:
+      glitchFrequency: 9
+      horizontalDisplacement: 7
+      duplicateProbability: 0.4
+      distortionDuration: 0.09
+      fragmentSize: {x: 7, y: 2}
+    ghost:
+      ghostSpawnRate: 8
+      ghostSize: 1
+      driftStrength: 0.12
+      animationSpeed: 5
+      ghostLifetime: 1.1
+      dissolveDuration: 0.65

@@ -12,9 +12,12 @@ public abstract class CraftContentDefinition : ScriptableObject
     [SerializeField] private GameObject prefab;
     [SerializeField] private ContentRarity rarity = ContentRarity.Common;
 
+    [Header("Fragment Unlock")]
+    [SerializeField, Min(0)] private int fragmentUnlockCost = 20;
+
     [Header("Availability")]
-    [SerializeField, Min(0)] private int purchasePrice;
-    [SerializeField, Min(0)] private int purchaseCoresPrice;
+    [SerializeField, HideInInspector, Min(0)] private int purchasePrice;
+    [SerializeField, HideInInspector, Min(0)] private int purchaseCoresPrice;
     [SerializeField] private ContentUnlockRequirement unlockRequirement = new ContentUnlockRequirement();
     [SerializeField] private bool isStarterUnlocked;
 
@@ -22,6 +25,7 @@ public abstract class CraftContentDefinition : ScriptableObject
     [SerializeField, Min(0)] private int maxUpgradeLevel;
     [SerializeField] private ContentPrice[] upgradePrices = Array.Empty<ContentPrice>();
 
+    public int FragmentUnlockCost => Mathf.Max(0, fragmentUnlockCost);
     public string Id => id;
     public string DisplayName => displayName;
     public string PassiveAbilityDescription => passiveAbilityDescription;

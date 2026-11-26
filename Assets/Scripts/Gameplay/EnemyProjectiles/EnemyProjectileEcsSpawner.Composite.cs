@@ -73,7 +73,13 @@ public sealed partial class EnemyProjectileEcsSpawner
             entityManager.SetComponentData(part,new EnemyProjectileMovement());
             entityManager.SetComponentData(part,new EnemyProjectileResolution());
             entityManager.SetComponentData(part, EnemyProjectileCollisionState.Create(prepared.Request.CollisionSettings, scale));
-            entityManager.SetComponentData(part,new EnemyProjectileStaticData {Radius=radius,BaseDamage=damage,Characteristic=prepared.EffectiveCharacteristic});
+            entityManager.SetComponentData(part, new EnemyProjectileStaticData
+            {
+                Radius = radius,
+                BaseDamage = damage,
+                Characteristic = centerData.Characteristic,
+                ProtectedByAnomaly = centerData.ProtectedByAnomaly
+            });
             entityManager.SetComponentData(part,new EnemyProjectileDamage {Value=damage,Type=spec.DamageType,UseConfiguredDamage=2});
             entityManager.SetComponentData(part,colour);
             entityManager.SetComponentData(part,new EnemyProjectileScreenState {Settings=new EnemyProjectileScreenSettings(false),Previous=point});

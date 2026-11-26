@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class HealthRegeneration : MonoBehaviour
+public partial class HealthRegeneration : MonoBehaviour
 {
     private ParentShip parentShip;
     private float healthRegenCooldown;
@@ -10,9 +10,11 @@ public class HealthRegeneration : MonoBehaviour
     private float lastDamageTime;
     private float pauseStartedAt;
     private bool isPaused;
+    private bool recoveryInProgress;
+    private float RecoveryInterval => healthRegenCooldown / (recoveryInProgress ? parentShip.RunHullRegenerationMultiplier : 1f);
 
     private float ElapsedTime => (isPaused ? pauseStartedAt : Time.time) - lastDamageTime;
-    private bool CanRegenerate => ElapsedTime >= healthRegenCooldown;
+    private bool CanRegenerate => ElapsedTime >= RecoveryInterval;
 
     private void Awake()
     {
@@ -38,6 +40,7 @@ public class HealthRegeneration : MonoBehaviour
 
     public void RestartCooldown()
     {
+        recoveryInProgress = false;
         lastDamageTime = Time.time;
         if (isPaused)
             pauseStartedAt = Time.time;
@@ -88,6 +91,7 @@ public class HealthRegeneration : MonoBehaviour
         parentShip.NotifyHealthRegenerationStarted();
         parentShip.HealHealth(1f);
         RestartCooldown();
+        recoveryInProgress = parentShip.CurrentHealthPoints < parentShip.MaximumHealthPoints;
 
         if (parentShip.CurrentHealthPoints < parentShip.MaximumHealthPoints)
             return;
@@ -106,9 +110,10 @@ public class HealthRegeneration : MonoBehaviour
         if (parentShip == null)
             return;
 
-        float progress = healthRegenCooldown <= 0f
+        float interval = RecoveryInterval;
+        float progress = interval <= 0f
             ? 1f
-            : ElapsedTime / healthRegenCooldown;
+            : ElapsedTime / interval;
         parentShip.SetHealthRegenerationCooldownProgress(progress);
     }
 }

@@ -84,6 +84,7 @@ public sealed class PlayerJoystick : MonoBehaviour, IPointerDownHandler,
     public void CancelInput()
     {
         isHeld = false;
+        pointerId = int.MinValue;
         input = Vector2.zero;
         normalizedDisplacement = Vector2.zero;
         isFocus = true;

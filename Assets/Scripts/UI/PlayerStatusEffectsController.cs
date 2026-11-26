@@ -254,11 +254,16 @@ public sealed class PlayerStatusEffectsController : MonoBehaviour
     {
         for (int index = 0; index < effectIcons.Length; index++)
         {
-            if (effectIcons[index].EffectType == effectType)
+            if (effectIcons[index].EffectType == effectType && effectIcons[index].Icon != null)
                 return effectIcons[index].Icon;
         }
 
-        return null;
+        return effectType switch
+        {
+            PlayerEffectType.EvasiveReflex => GetIcon(PlayerEffectType.TeamFireRate),
+            PlayerEffectType.SelfAssembly => GetIcon(PlayerEffectType.TeamMetalDropBoost),
+            _ => null
+        };
     }
 
     private void LogMissingConfiguration()

@@ -145,14 +145,20 @@ public partial class SaveManager
 
     public void SaveShip(SaveShip ship)
     {
-        if (ship == null)
-            return;
-
-        if (!TryNormalizeExistingShipName(ship.shipName, out string normalizedName, out string error))
-        {
+        if (!TryUpdateShip(ship, out string error))
             Debug.LogWarning(error);
-            return;
+    }
+
+    public bool TryUpdateShip(SaveShip ship, out string error)
+    {
+        if (ship == null)
+        {
+            error = "Нет данных для сохранения крафта.";
+            return false;
         }
+
+        if (!TryNormalizeExistingShipName(ship.shipName, out string normalizedName, out error))
+            return false;
 
         ship.EnsureColorPalette();
         ship.shipName = normalizedName;
@@ -162,10 +168,13 @@ public partial class SaveManager
             JsonSaveFile.Write(GetSavePath(normalizedName), JsonUtility.ToJson(ship), IsCraft);
             LoadAllSaves();
             Flush();
+            error = string.Empty;
+            return true;
         }
         catch (Exception exception)
         {
-            Debug.LogWarning($"Не удалось обновить крафт '{normalizedName}': {exception.Message}");
+            error = $"Не удалось обновить крафт '{normalizedName}': {exception.Message}";
+            return false;
         }
     }
 

@@ -12,6 +12,454 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 83b1941e8f9e38343906f546321083a9, type: 3}
   m_Name: ArkanoidMeta
   m_EditorClassIdentifier: Assembly-CSharp::ShipMetaConfig
+  statDisplay:
+    baseStats:
+      rows:
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/basic
+          statId: ShipMetaBasicStats.MaximumHealthPoints
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/basic
+          statId: ShipMetaBasicStats.MaximumShieldPoints
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+    secondaryStats:
+      rows: []
+  activeAbilityDescription:
+    text: Stasis lasts {stat1} s and deals {stat2} damage per second.
+    localizedText:
+      m_TableReference:
+        m_TableCollectionName: UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: hangar.arkanoid.active.detail
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    boldValues: 0
+    valueColor: {r: 1, g: 1, b: 1, a: 1}
+    colorValues: 0
+    insertions:
+    - token: stat1
+      binding:
+        label: Stat
+        value: "\u2014"
+        labelLocalizationKey: 
+        useBinding: 1
+        sourcePath: ship/ArkanoidShipMetaContract
+        statId: ArkanoidShipMetaContract.StasisDuration
+        sourceAsset: {fileID: 11400000}
+        overrideLabel: 0
+        valueFormat: 
+    - token: stat2
+      binding:
+        label: Stat
+        value: "\u2014"
+        labelLocalizationKey: 
+        useBinding: 1
+        sourcePath: ship/ArkanoidShipMetaContract
+        statId: ArkanoidShipMetaContract.StasisDamagePerSecond
+        sourceAsset: {fileID: 11400000}
+        overrideLabel: 0
+        valueFormat: 
+  passiveAbilityDescription:
+    text: 'Ball damage: {stat1}. Paddle recovery: {stat2} s.'
+    localizedText:
+      m_TableReference:
+        m_TableCollectionName: UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: hangar.arkanoid.passive.detail
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    boldValues: 0
+    valueColor: {r: 1, g: 1, b: 1, a: 1}
+    colorValues: 0
+    insertions:
+    - token: stat1
+      binding:
+        label: Stat
+        value: "\u2014"
+        labelLocalizationKey: 
+        useBinding: 1
+        sourcePath: ship/ArkanoidShipMetaContract
+        statId: ArkanoidShipMetaContract.BallDamage
+        sourceAsset: {fileID: 11400000}
+        overrideLabel: 0
+        valueFormat: 
+    - token: stat2
+      binding:
+        label: Stat
+        value: "\u2014"
+        labelLocalizationKey: 
+        useBinding: 1
+        sourcePath: ship/ArkanoidShipMetaContract
+        statId: ArkanoidShipMetaContract.PaddleBounceRecoveryDuration
+        sourceAsset: {fileID: 11400000}
+        overrideLabel: 0
+        valueFormat: 
+  summary:
+    overrideExisting: 1
+    stats:
+      baseStats:
+        rows:
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/basic
+            statId: ShipMetaBasicStats.MaximumHealthPoints
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/basic
+            statId: ShipMetaBasicStats.MaximumShieldPoints
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+      secondaryStats:
+        rows: []
+    passiveStats:
+      baseStats:
+        rows:
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.BallDamage
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+      secondaryStats:
+        rows: []
+    activeStats:
+      baseStats:
+        rows:
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.StasisDuration
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+      secondaryStats:
+        rows: []
+    description:
+      text: 
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: 
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: 
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions: []
+    passiveDescription:
+      text: 'Ball damage: {stat1}.'
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: hangar.arkanoid.passive.summary
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions:
+      - token: stat1
+        binding:
+          label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/ArkanoidShipMetaContract
+          statId: ArkanoidShipMetaContract.BallDamage
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+    activeDescription:
+      text: 'Stasis duration: {stat1} s.'
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: hangar.arkanoid.active.summary
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions:
+      - token: stat1
+        binding:
+          label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/ArkanoidShipMetaContract
+          statId: ArkanoidShipMetaContract.StasisDuration
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+  detailedStats:
+    overrideExisting: 1
+    general:
+      baseStats:
+        rows:
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/basic
+            statId: ShipMetaBasicStats.MaximumHealthPoints
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/basic
+            statId: ShipMetaBasicStats.MaximumShieldPoints
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/basic
+            statId: ShipMetaBasicStats.HealthRegenRatePercent
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/basic
+            statId: ShipMetaBasicStats.ShieldRegenRatePercent
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/basic
+            statId: ShipMetaBasicStats.Speed
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/basic
+            statId: ShipMetaBasicStats.MaximumEnergy
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+      secondaryStats:
+        rows: []
+    passive:
+      baseStats:
+        rows:
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.PaddleFollowSpeed
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.PaddleAttractionRadius
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.PaddleAttractionForce
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.BallSpeed
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.PaddleBounceSpeedMultiplier
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.PaddleBounceRecoveryDuration
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.BallDamage
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+      secondaryStats:
+        rows: []
+    active:
+      baseStats:
+        rows:
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/AbilityRecoveryShipMetaContract/recovery
+            statId: AbilityMetaRecoverySettings.Cooldown
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/AbilityRecoveryShipMetaContract/recovery
+            statId: AbilityMetaRecoverySettings.MaxCharges
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.StasisDuration
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.StasisRadiusMultiplier
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.StasisDamagePerSecond
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: ship/ArkanoidShipMetaContract
+            statId: ArkanoidShipMetaContract.StasisTickInterval
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+      secondaryStats:
+        rows: []
+  localizedDisplayName:
+    m_TableReference:
+      m_TableCollectionName: 
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  detailedActiveAbilityName:
+    m_TableReference:
+      m_TableCollectionName: UI
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: hangar.arkanoid.active.name
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  detailedPassiveAbilityName:
+    m_TableReference:
+      m_TableCollectionName: UI
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: hangar.arkanoid.passive.name
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  detailedPortraitSprite: {fileID: 21300000, guid: eadeca093fc68a94cb65bfe7f5d5fdb2, type: 3}
+  visualScale: 1.66
   sourceShipData: {fileID: 11400000, guid: cccc20a4d1f5efb43bc5cfb6413f771d, type: 2}
   sourceHullPrefab: {fileID: 8325040916063848254, guid: 79504ab6a79e56941b6ce395ea0c043d, type: 3}
   maxLevels: 1
@@ -44,6 +492,8 @@ MonoBehaviour:
       data:
         projectileDestructionPolicy: 1
         paddleFollowSpeed: 50
+        paddleAttractionRadius: 2
+        paddleAttractionForce: 10
         ballSpeed: 3
         paddleBounceSpeedMultiplier: 2
         paddleBounceRecoveryDuration: 0.65
@@ -72,7 +522,9 @@ MonoBehaviour:
           m_PostInfinity: 2
           m_RotationOrder: 4
         ballDamage: 10
+        ballDamageType: 4
         stasisDuration: 3
         stasisRadiusMultiplier: 1.6
         stasisDamagePerSecond: 30
+        stasisDamageType: 4
         stasisTickInterval: 0.1

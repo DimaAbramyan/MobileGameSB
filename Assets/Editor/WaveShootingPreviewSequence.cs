@@ -83,7 +83,7 @@ public sealed partial class WaveShootingPreviewSession
             released = true;
             for (int i = owner.volleys.Count - 1; i >= 0; i--)
                 if (owner.volleys[i].Slot.Group == group)
-                { owner.volleys[i].LaunchOrder.Cancel(); owner.volleyPool.Push(owner.volleys[i]); owner.volleys.RemoveAt(i); }
+                { owner.volleys[i].LaunchOrder.Cancel(); CancelPredictions(owner.volleys[i]); ReleaseVolleyCompletion(owner.volleys[i]); owner.volleyPool.Push(owner.volleys[i]); owner.volleys.RemoveAt(i); }
             for (int i = 0; i < group.Slots.Count; i++)
             { EndLayoutRotation(group.Slots[i], owner.sequenceTime); owner.slots.Remove(group.Slots[i]); }
             owner.groups.Remove(group);

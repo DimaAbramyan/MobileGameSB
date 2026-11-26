@@ -86,11 +86,18 @@ public sealed partial class DirectedEnemySubWave : InfoAboutSubWave, IEnemyEmiss
         InvalidateBehaviourComponentCache();
         int effectiveEnemyCount = GetEffectiveEnemyCount();
         preparedFormationPositions = new Vector3[effectiveEnemyCount];
-        for (int i = 0; i < effectiveEnemyCount; i++)
-            preparedFormationPositions[i] = CalculateFormationPosition(i);
+        DirectedWaveFormationSolver.GetPositions(preparedFormationPositions, CreateFormationSettings());
 
+        // Wing Bend changes placement, never the authored spawn order.
+        Vector3[] orderPositions = preparedFormationPositions;
+        if (FormationConfig.wingBend.enabled && DirectedWaveWingBend.Supports(formationLayout)
+            && !formationFrozen)
+        {
+            orderPositions = new Vector3[effectiveEnemyCount];
+            DirectedWaveFormationSolver.GetPositions(orderPositions, CreateFormationSettings(false));
+        }
         preparedSpawnOrder = DirectedWaveSpawnOrderResolver.Build(
-            preparedFormationPositions,
+            orderPositions,
             spawnOrderMode,
             spawnOrderAngle,
             spawnOrderStartAngle);
@@ -243,8 +250,7 @@ public sealed partial class DirectedEnemySubWave : InfoAboutSubWave, IEnemyEmiss
         }
 
         Vector3[] positions = new Vector3[count];
-        for (int i = 0; i < count; i++)
-            positions[i] = CalculateFormationPosition(i);
+        DirectedWaveFormationSolver.GetPositions(positions, CreateFormationSettings(false));
 
         return DirectedWaveSpawnOrderResolver.Build(
             positions,
@@ -914,9 +920,23 @@ public sealed partial class DirectedEnemySubWave : InfoAboutSubWave, IEnemyEmiss
         return CalculateFormationPosition(index);
     }
 
+    private DirectedWaveWingBend cachedFormationWingBend;
+    private bool formationWingBendCached;
+
     private Vector3 CalculateFormationPosition(int index)
     {
-        DirectedWaveFormationSettings settings = new(
+        var settings = CreateFormationSettings();
+        if (!formationWingBendCached)
+        {
+            cachedFormationWingBend = DirectedWaveFormationSolver.CreateWingBend(settings);
+            formationWingBendCached = true;
+        }
+        return DirectedWaveFormationSolver.GetPosition(index, settings, cachedFormationWingBend);
+    }
+
+    private DirectedWaveFormationSettings CreateFormationSettings(bool includeWingBend = true)
+    {
+        return new DirectedWaveFormationSettings(
             formationFrozen,
             formationLayout,
             formationCoordinateSpace,
@@ -935,8 +955,8 @@ public sealed partial class DirectedEnemySubWave : InfoAboutSubWave, IEnemyEmiss
             GetEffectiveEnemyCount(),
             FormationConfig.formationOffsetStep,
             FormationConfig.formationOffsetOrigin,
-            FormationConfig.formationCenterOffsetMode);
-        return DirectedWaveFormationSolver.GetPosition(index, settings);
+            FormationConfig.formationCenterOffsetMode,
+            includeWingBend ? FormationConfig.wingBend : default);
     }
 
     public override int GetRewardEligibleEnemyCount()

@@ -12,7 +12,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
     IEnemyAttackSettingsOverrideState, IEnemyAttackPatternSettingsReceiver, IEnemyAttackDirectionProvider,
     IEnemyAttackAimReceiver, IEnemyAttackSequenceExecutor, IEnemyLockedAimAttackExecutor,
     IEnemyEmissionAimAttackExecutor, IEnemyPendingEmissionExecutor, IEnemyStationaryAttackExecutor, IEnemyEmissionOriginReceiver,
-    IEnemyAttackCompletionReceiver, IEnemyAttackActivity, IEnemySectorLaunchOrderSource
+    IEnemyLayoutRotationSource, IEnemyAttackCompletionReceiver, IEnemyAttackActivity, IEnemySectorLaunchOrderSource
 {
     private EnemyAttackCompletionTracker completionTracker;
     public void SetAttackCompletionTracker(EnemyAttackCompletionTracker tracker) => completionTracker = tracker;
@@ -70,10 +70,25 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
             return false;
         }
     }
+    private readonly Dictionary<EnemyShootingSettings, EnemyPatternLayoutRotation> patternRotations = new();
+    private EnemyPatternLayoutRotation PatternRotation(EnemyShootingSettings shooting)
+    {
+        if (!ActivePatterns.HasMultiplePatterns) return null;
+        if (!patternRotations.TryGetValue(shooting, out var clock))
+            patternRotations.Add(shooting, clock = new EnemyPatternLayoutRotation(shooting.Rotation, Time.time));
+        return clock;
+    }
+    private float PatternTime(EnemyShootingSettings shooting) => PatternRotation(shooting)?.LayoutRotationTime(Time.time) ?? patternRotationTime;
     private float patternRotationTime;
+    public EnemyLayoutLaserActivity LayoutLasers { get; } = new();
+    public float LayoutRotationTime(float time) => patternRotationTime;
+    bool IEnemyLayoutRotationSource.RotateOnlyDuringAttack => LayoutOnlyDuringAttack;
+    float IEnemyLayoutRotationSource.LayoutRotationRate => enemy != null ? enemy.FireRateMultiplier * enemy.AttackSpeedMultiplier : 1f;
+    float IEnemyLayoutRotationSource.LayoutPredictionRate => patternRotationRunning && enemy != null && (enemy.AttackPermissions == null || !enemy.AttackPermissions.Interrupted) ? enemy.FireRateMultiplier * enemy.AttackSpeedMultiplier : 0f;
+    private bool LayoutOnlyDuringAttack => EnemyRotationSettings.OnlyDuringAttack(ActivePatterns);
     private float facingRotationTime;
     private bool patternRotationRunning;
-    private int layoutAttackCount, layoutProgramDepth;
+    private int layoutAttackCount, layoutProgramDepth, layoutNonLaserAttacks;
     private bool layoutRotationHeld;
     private bool layoutProgramHasAttack;
     private EnemyLayoutRotationOnAttackFinished layoutFinishMode;
@@ -88,7 +103,9 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
     }
     private void FinishLayoutRotationIfIdle()
     {
-        if (layoutAttackCount > 0 || layoutProgramDepth > 0 || layoutFinishMode == EnemyLayoutRotationOnAttackFinished.ContinueRotation) return;
+        if (ActivePatterns.HasMultiplePatterns) return;
+        if (layoutAttackCount > 0 || layoutProgramDepth > 0 || LayoutLasers.Pending(Time.time)
+            || !LayoutOnlyDuringAttack && layoutFinishMode == EnemyLayoutRotationOnAttackFinished.ContinueRotation) return;
         layoutRotationHeld = false;
         if (layoutFinishMode == EnemyLayoutRotationOnAttackFinished.ResetRotation) RestartRotation();
         PauseRotation(); layoutRotationHeld = true;
@@ -98,6 +115,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         for (int i = layoutPendingEnds.Count - 1; i >= 0; i--)
         {
             if (HasPendingEmissions(layoutPendingEnds[i])) continue;
+            if (EnemyRotationSettings.HasNonFollowingPattern(layoutPendingEnds[i])) layoutNonLaserAttacks = Mathf.Max(0, layoutNonLaserAttacks - 1);
             layoutPendingEnds.RemoveAt(i); layoutAttackCount = Mathf.Max(0, layoutAttackCount - 1);
         }
         if (!layoutRotationHeld) FinishLayoutRotationIfIdle();
@@ -134,8 +152,10 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
 
     private sealed class PendingSectorVolley
     {
+        public readonly List<EnemyLaserPredictionTicket> Predictions = new();
         public EnemyRandomSpeedSample NumericSpeed;
         public EnemySectorLaunchTicket LaunchOrder;
+        public EnemyAttackCompletionTracker Completion;
         public EnemyBurstAttackSettings Settings;
         public EnemyShootingSettings Shooting;
         public PatternAim Aim;
@@ -276,7 +296,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
                 EnemyShootingSettings shooting = ActivePatterns.GetPattern(i).Shooting;
                 if (shooting.Rotates && shooting.Rotation.HasMotion
                     && (shooting.Rotation.RotationMode != FourWayEnemyRotationMode.ByAngle
-                        || patternRotationTime < shooting.Rotation.Duration))
+                        || PatternTime(shooting) < shooting.Rotation.Duration))
                     return false;
             }
             return true;
@@ -301,13 +321,14 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         if (enemy == null)
             return;
         RefreshRotation(ActiveShooting.Rotation.ResetRotationOnEnable);
+        foreach (var clock in patternRotations.Values) clock.Reenable(Time.time);
         ResetAttackSchedule();
         UpdateLegacyAttackControl();
     }
 
     private void OnDisable()
     {
-        layoutAttackCount = layoutProgramDepth = 0; layoutPendingEnds.Clear(); layoutRotationHeld = false;
+        layoutNonLaserAttacks = 0; LayoutLasers.Clear(); layoutAttackCount = layoutProgramDepth = 0; layoutPendingEnds.Clear(); layoutRotationHeld = false;
         layoutFinishMode = EnemyLayoutRotationOnAttackFinished.ContinueRotation;
         CancelPendingEmissions();
         sectorOrders.Clear();
@@ -341,10 +362,26 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
             CancelPendingEmissions();
             return;
         }
+        foreach (var clock in patternRotations.Values)
+        {
+            clock.Suspended = enemy.AttackPermissions != null && enemy.AttackPermissions.Interrupted;
+            clock.Rate = enemy.FireRateMultiplier * enemy.AttackSpeedMultiplier;
+            clock.LayoutRotationTime(Time.time);
+        }
         float rotationDeltaTime = PatternRotationDeltaTime;
-        TickLayoutAttackEnds();
         if (patternRotationRunning)
-            patternRotationTime += rotationDeltaTime;
+        {
+            float delta = rotationDeltaTime;
+            if (LayoutOnlyDuringAttack)
+            {
+                if ((layoutNonLaserAttacks == 0 || LayoutLasers.HasPhaseGates) && (LayoutLasers.Pending(Time.time - Time.deltaTime) || LayoutLasers.HasPredictions))
+                    delta = LayoutLasers.ActiveDelta(Time.time - Time.deltaTime, Time.time)
+                        * (Time.deltaTime > 0 ? rotationDeltaTime / Time.deltaTime : 0);
+                else if (layoutAttackCount == 0 && layoutProgramDepth == 0) delta = 0f;
+            }
+            patternRotationTime += delta;
+        }
+        TickLayoutAttackEnds();
         facingRotationTime += rotationDeltaTime;
         if (enemy.AttackPermissions != null && enemy.AttackPermissions.Interrupted) return;
         TickPendingSectors(AttackTime);
@@ -393,7 +430,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
             usesAimedShotGunDirection = true;
         }
         Vector3 direction = shooting.GetFacingDirection(shooting.GetEmissionDirection(0,
-            GetVirtualDirectionBasis(shooting), patternRotationTime, requested, usesAimedShotGunDirection, stationary: aim.UsesStationaryDirection));
+            GetVirtualDirectionBasis(shooting), PatternTime(shooting), requested, usesAimedShotGunDirection, stationary: aim.UsesStationaryDirection));
         boundFacingTarget.rotation = EnemyAttackFacing.Step(boundFacingTarget.rotation, direction,
             patterns.FacingSpeed, patterns.FacingAngleOffset, deltaTime);
         facingPoseApplied = true;
@@ -425,6 +462,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         if (settings == null)
             return;
         CancelPendingEmissions();
+        patternRotations.Clear();
         burstAttackSettings.CopyFrom(settings);
         PrepareRandomSpreadSequences(burstAttackSettings);
         HasAttackSettingsOverride = true;
@@ -444,6 +482,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         if (ReferenceEquals(waveAttackSettings, settings))
             return;
         CancelPendingEmissions();
+        patternRotations.Clear();
         waveAttackSettings = settings;
         PrepareRandomSpreadSequences(waveAttackSettings);
         waveShootingSettings = settings != null && !settings.HasMultiplePatterns ? settings.Shooting : null;
@@ -455,6 +494,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         if (ReferenceEquals(waveShootingSettings, settings) && waveAttackSettings == null)
             return;
         CancelPendingEmissions();
+        patternRotations.Clear();
         waveShootingSettings = settings;
         PrepareRandomSpreadSequence(waveShootingSettings);
         waveAttackSettings = null;
@@ -498,7 +538,8 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
             if (layoutAttackCount == 0 && (layoutProgramDepth == 0 || !layoutProgramHasAttack)) layoutFinishMode = mode;
             else if (mode > layoutFinishMode) layoutFinishMode = mode;
             layoutAttackCount++; layoutProgramHasAttack = true;
-            if (layoutRotationHeld || mode != EnemyLayoutRotationOnAttackFinished.ContinueRotation) ResumeRotation();
+            if (EnemyRotationSettings.HasNonFollowingPattern(settings)) layoutNonLaserAttacks++;
+            if (LayoutOnlyDuringAttack || layoutRotationHeld || mode != EnemyLayoutRotationOnAttackFinished.ContinueRotation) patternRotationRunning = true;
             layoutRotationHeld = false;
         }
 
@@ -507,6 +548,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         for (int index = 0; index < settings.PatternCount; index++)
         {
             EnemyBurstAttackSettings pattern = settings.GetPattern(index);
+            if (!settings.HasMultiplePatterns) PatternRotation(pattern.Shooting)?.Begin(Time.time);
             initialSpeedSequences[pattern] = default;
             if (!isWaveAttackControlled) lockedEmissionDirections.Remove(pattern);
             if (!resettingNumericSchedule) NumericRegistry.Get(pattern)?.BeginSpeed();
@@ -591,12 +633,13 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         if (layoutAttackCount > 0)
         {
             if (HasPendingEmissions(settings)) layoutPendingEnds.Add(settings);
-            else layoutAttackCount--;
+            else { layoutAttackCount--; if (EnemyRotationSettings.HasNonFollowingPattern(settings)) layoutNonLaserAttacks = Mathf.Max(0, layoutNonLaserAttacks - 1); }
             FinishLayoutRotationIfIdle();
         }
 
         for (int index = 0; index < settings.PatternCount; index++)
         {
+            if (!settings.HasMultiplePatterns) PatternRotation(settings.GetPattern(index).Shooting)?.End(Time.time);
             activeInitialSpeedSequences.Remove(settings.GetPattern(index));
             NumericRegistry.Release(settings.GetPattern(index));
             numericGeometry.Remove(settings.GetPattern(index));
@@ -690,7 +733,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
                 || projectileSpawnPoint.IsChildOf(DirectionTransform)))
         {
             Vector3 pivot = GetFiringPoint(firingPivotPositionOffset);
-            position = pivot + Quaternion.Euler(0f, 0f, shooting.EvaluateLayoutAngle(patternRotationTime)) * (position - pivot);
+            position = pivot + Quaternion.Euler(0f, 0f, shooting.EvaluateLayoutAngle(PatternTime(settings.Shooting))) * (position - pivot);
         }
         return position;
     }
@@ -715,7 +758,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         if (shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Point && projectileSpawnPoint != null)
             scale = ownedSpawnPoint ? Vector3.Scale(scale, firingSpawnPointRelativeScale) : projectileSpawnPoint.lossyScale;
         return shooting.GetEmissionPositionFromOrigin(index, GetProjectileSpawnPosition(pattern, shooting), transform.position, origin,
-            basis, pointBasis, FiringEnemyRotation, scale, patternRotationTime);
+            basis, pointBasis, FiringEnemyRotation, scale, PatternTime(pattern.Shooting));
     }
 
     private Vector3[] GetLockedEmissionDirections(EnemyBurstAttackSettings pattern, Vector3 target, bool refresh)
@@ -775,7 +818,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
     }
 
     private bool TryLaunchDirections(EnemyBurstAttackSettings settings, PatternAim aim, float volleySpeed,
-        float randomSpreadAngle, int firstOrder, int endOrder, Vector3? volleyOrigin = null, EnemyRandomSpeedSample randomSpeed = default, EnemySectorLaunchTicket? launchOrder = null, EnemyShootingSettings geometry = null)
+        float randomSpreadAngle, int firstOrder, int endOrder, Vector3? volleyOrigin = null, EnemyRandomSpeedSample randomSpeed = default, EnemySectorLaunchTicket? launchOrder = null, EnemyShootingSettings geometry = null, List<EnemyLaserPredictionTicket> predictions = null, float predictionDelay = 0f, EnemyAttackCompletionTracker volleyCompletion = null)
     {
         EnemyShootingSettings shot = geometry ?? GetShotGeometry(settings);
         EnemyShootingSettings shooting = shot;
@@ -795,19 +838,31 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
             Vector3 requested = aim.LockedEmissionDirections != null
                 ? arm < aim.LockedEmissionDirections.Length ? aim.LockedEmissionDirections[arm] : aim.Value - position : aim.GetRequestedDirection(position);
             Vector3 direction = shooting.GetEmissionDirection(arm, GetVirtualDirectionBasis(shooting),
-                patternRotationTime, requested, aim.UsesTargetPosition || aim.UsesAimedDirection, stationary: aim.UsesStationaryDirection);
+                PatternTime(settings.Shooting), requested, aim.UsesTargetPosition || aim.UsesAimedDirection, stationary: aim.UsesStationaryDirection);
             childSpreadSampler ??= GetPrecomputedRandomSpreadAngle;
             EnemyAttackProjectileBuilder.AppendEmitter(projectileSpawnRequests, prefab, shooting, position, origin, direction,
                 enemy.DamageMultiplier, volleySpeed, randomSpreadAngle,
                 new EnemyProjectilePrefabSet(defaultProjectilePrefab, homingProjectilePrefab, burstAtPointProjectilePrefab), childSpreadSampler,
-                completionTracker: completionTracker, randomSpeed: randomSpeed, projectileOffset: arm * shooting.ProjectilesPerDirection,
+                completionTracker: volleyCompletion ?? completionTracker, randomSpeed: randomSpeed, projectileOffset: arm * shooting.ProjectilesPerDirection,
                 maximum: shooting.UsesExtendedNumericRandomization ? Mathf.Max(0, EnemyChildAttackSettings.MaximumPerStep - projectileSpawnRequests.Count) : int.MaxValue,
                 directionIndex: arm, targetPoint: shooting.UsesTargetPoint ? GetOriginPlayerPosition() : null,
                 laserOrigin: shooting.ProjectileType == EnemyProjectileType.Laser
                     ? new EnemyLaserOrigin(transform, transform.position, shooting.EmissionOrigin, GetOriginCamera(), waveAimTarget,
-                        originPlayer != null ? originPlayer.transform : null) : default);
+                        originPlayer != null ? originPlayer.transform : null, layout: (IEnemyLayoutRotationSource)PatternRotation(settings.Shooting) ?? this, shooting: shooting, layoutTime: PatternTime(settings.Shooting),
+                        emissionCenter: (shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle || shooting.EmissionLayout.IsLinear)
+                            ? origin + FiringEnemyRotation * Vector3.Scale(shooting.EmissionLayout.CenterOffset, FiringEnemyScale) : (Vector3?)null,
+                        emissionPosition: position) : default);
         }
 
+        if (predictions != null)
+        {
+            foreach (var request in projectileSpawnRequests)
+            {
+                var ticket = projectileSpawner.PredictScheduledLaser(request, predictionDelay, firstOrder);
+                if (ticket != null) predictions.Add(ticket);
+            }
+            return true;
+        }
         return projectileSpawner.TrySpawnBatch(projectileSpawnRequests);
     }
 
@@ -815,6 +870,8 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
     {
         PendingSectorVolley volley = sectorPool.Count > 0 ? sectorPool.Pop() : new PendingSectorVolley();
         volley.Settings = settings;
+        volley.Completion = completionTracker;
+        if (volley.Completion?.TrackPatternLifetime == true) volley.Completion.BeginChild();
         volley.Shooting = GetShotGeometry(settings);
         volley.LaunchOrder = sectorOrders.Reserve(volley.Shooting.EmissionLayout);
         volley.Origin = volley.Shooting.EmissionOrigin.IsDefault ? (Vector3?)null : GetShotOrigin(settings);
@@ -833,9 +890,34 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         volley.Failed = false;
         volley.WaitingForReady = volley.Shooting.EmissionLayout.WaitUntilSectorReady && !isFormationAttackReady;
         volley.StartTime = time;
+        if (!volley.WaitingForReady) PrepareSectorPredictions(volley, time);
         pendingSectors.Add(volley);
         TickPendingSectors(time);
         return !volley.Failed;
+    }
+
+    private void PrepareSectorPredictions(PendingSectorVolley volley, float time)
+    {
+        if (volley.Shooting.ProjectileType != EnemyProjectileType.Laser || !volley.Shooting.Laser.FutureStatePrediction) return;
+        // Unseeded random spread cannot be known before release. Never consume its live sequence to draw a forecast.
+        if (volley.Shooting.UsesShotGun && volley.Shooting.ShootingMode == EnemyProjectileFireMode.Random
+            && (!volley.Shooting.UsesExtendedNumericRandomization || !volley.NumericSpeed.Numeric.Active)) return;
+        var layout = volley.Shooting.EmissionLayout;
+        int count = volley.Shooting.UsesExtendedNumericRandomization ? Mathf.Min(EnemyChildAttackSettings.MaximumPerStep, layout.EmissionCount) : layout.EmissionCount;
+        var randomState = UnityEngine.Random.state;
+        try
+        {
+            for (int order = 0; order < count; order++)
+                TryLaunchDirections(volley.Settings, volley.Aim, volley.Speed, volley.Spread, order, order + 1,
+                    volley.Origin, volley.NumericSpeed, volley.LaunchOrder, volley.Shooting, volley.Predictions,
+                    Mathf.Max(0, volley.StartTime + layout.StartDelay + order * layout.LaunchInterval - time));
+        }
+        finally { UnityEngine.Random.state = randomState; }
+    }
+    private static void CancelSectorPredictions(PendingSectorVolley volley, int end = int.MaxValue)
+    {
+        for (int i = volley.Predictions.Count - 1; i >= 0; i--)
+            if (volley.Predictions[i].Order < end) { volley.Predictions[i].Cancelled = true; volley.Predictions.RemoveAt(i); }
     }
 
     private void TickPendingSectors(float time)
@@ -849,6 +931,7 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
                 if (!isFormationAttackReady) { i++; continue; }
                 volley.WaitingForReady = false;
                 volley.StartTime = time;
+                PrepareSectorPredictions(volley, time);
             }
             int end = volley.NextOrder;
             int total = volley.Shooting.UsesExtendedNumericRandomization ? Mathf.Min(EnemyChildAttackSettings.MaximumPerStep, layout.EmissionCount) : layout.EmissionCount;
@@ -862,8 +945,9 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
                 if (aim.UsesTargetPosition && !aim.UsesAimedDirection && !aim.UsesStationaryDirection && waveAimTarget != null
                     && (!(waveAimTarget is Object target) || target != null))
                     aim.Value = waveAimTarget.AttackTargetPosition;
+                CancelSectorPredictions(volley, end);
                 success = TryLaunchDirections(volley.Settings, aim, volley.Speed, volley.Spread, volley.NextOrder, end,
-                    volley.Origin ?? transform.position, volley.NumericSpeed, volley.LaunchOrder, volley.Shooting);
+                    volley.Origin ?? transform.position, volley.NumericSpeed, volley.LaunchOrder, volley.Shooting, volleyCompletion: volley.Completion);
                 volley.Failed = !success;
                 if (!success) Debug.LogError("Sector launch failed; remaining directions were cancelled.", this);
                 volley.NextOrder = end;
@@ -872,6 +956,9 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
             if (success) volley.LaunchOrder.Complete(); else volley.LaunchOrder.Cancel();
             sectorCompletionTimes[volley.Settings] = time;
             pendingSectors.RemoveAt(i);
+            CancelSectorPredictions(volley);
+            if (volley.Completion?.TrackPatternLifetime == true) volley.Completion.EndChild();
+            volley.Completion = null;
             volley.Settings = null;
             volley.Shooting = null;
             volley.Aim = default;
@@ -882,6 +969,13 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
     public bool HasPendingEmissions(EnemyBurstAttackSettings settings)
     {
         if (settings == null) return false;
+        for (int i = 0; i < settings.PatternCount; i++)
+        {
+            var shooting = settings.GetPattern(i).Shooting;
+            if (shooting.ProjectileType == EnemyProjectileType.Laser && shooting.Laser.ActivitySequence.Enabled
+                && shooting.Laser.ActivitySequence.RepeatUntilLaserDuration
+                && (PatternRotation(shooting)?.LayoutLasers.Pending(Time.time) ?? LayoutLasers.Pending(Time.time))) return true;
+        }
         for (int i = 0; i < pendingSectors.Count; i++)
             for (int pattern = 0; pattern < settings.PatternCount; pattern++)
                 if (ReferenceEquals(pendingSectors[i].Settings, settings.GetPattern(pattern))) return true;
@@ -901,6 +995,9 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         {
             PendingSectorVolley volley = pendingSectors[i];
             volley.LaunchOrder.Cancel();
+            CancelSectorPredictions(volley);
+            if (volley.Completion?.TrackPatternLifetime == true) volley.Completion.EndChild();
+            volley.Completion = null;
             volley.Settings = null;
             volley.Shooting = null;
             volley.Aim = default;
@@ -922,14 +1019,17 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
         float facingTime = facingRotationTime;
         RefreshRotation(true);
         patternRotationTime = 0f;
+        foreach (var clock in patternRotations.Values) clock.Restart(Time.time);
         facingRotationTime = facingTime;
     }
     public void PauseRotation()
     {
+        foreach (var clock in patternRotations.Values) clock.Pause(Time.time);
         patternRotationRunning = false;
     }
     public void ResumeRotation()
     {
+        foreach (var clock in patternRotations.Values) clock.Resume(Time.time);
         patternRotationRunning = true;
     }
 
@@ -944,8 +1044,10 @@ public sealed partial class SimpleEnemyAttackExecutor : MonoBehaviour,
     private void RefreshRotation(bool restart)
     {
         float previousLayoutTime = patternRotationTime;
-        bool preserveLayout = layoutFinishMode != EnemyLayoutRotationOnAttackFinished.ContinueRotation
-            && (layoutRotationHeld || layoutProgramDepth > 0 || layoutAttackCount > 0);
+        bool preserveLayout = (LayoutOnlyDuringAttack || LayoutLasers.Pending(Time.time) || layoutFinishMode != EnemyLayoutRotationOnAttackFinished.ContinueRotation)
+            && (layoutRotationHeld || layoutProgramDepth > 0 || layoutAttackCount > 0 || LayoutLasers.Pending(Time.time));
+        if (ActivePatterns.HasMultiplePatterns)
+            for (int i = 0; i < ActivePatterns.PatternCount; i++) PatternRotation(ActivePatterns.GetPattern(i).Shooting);
         RestoreFacingPose();
         CaptureVirtualBasis();
         if (restart)

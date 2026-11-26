@@ -13,6 +13,9 @@ public sealed class HullSelectionInfoController : MonoBehaviour
     [SerializeField] private StatDescriptionView activeDescriptionView;
     [SerializeField] private StatDescriptionView passiveDescriptionView;
     [SerializeField] private ParentShip runtimeHull;
+    [SerializeField] private HangarItemDescriptionView summaryView;
+    [SerializeField] private ItemDetailedDescriptionPresenter detailedPresenter;
+    private HullContentDefinition inspectedHull;
     private HullContentDefinition shownHull;
     private CraftUIButton pointerPreview, navigationPreview;
     public HullContentDefinition DisplayedHull { get; private set; }
@@ -66,6 +69,7 @@ public sealed class HullSelectionInfoController : MonoBehaviour
 
     private void OnDisable()
     {
+        inspectedHull = null;
         if (contentProgressService != null) contentProgressService.ProgressChanged -= RefreshCurrent;
         pointerPreview = navigationPreview = null;
         if (craftCreationFlow != null)
@@ -79,9 +83,16 @@ public sealed class HullSelectionInfoController : MonoBehaviour
     }
 
     public void SetRuntimeSource(ParentShip ship) { runtimeHull = ship; RefreshCurrent(); }
+    public void OpenDetailedDescription()
+    {
+        if (DisplayedHull == null) return;
+        if (detailedPresenter == null) { Debug.LogError("Hull detailed description presenter is not connected.", this); return; }
+        detailedPresenter.Open(DisplayedHull, contentProgressService, statBlocksView);
+    }
     public void Preview(CraftUIButton button, bool pointer)
     {
         if (button == null || !(button.Content is HullContentDefinition)) return;
+        if (detailedPresenter != null && craftCreationFlow != null) inspectedHull = (HullContentDefinition)button.Content;
         if (pointer) pointerPreview = button; else navigationPreview = button;
         RefreshCurrent();
     }
@@ -93,13 +104,13 @@ public sealed class HullSelectionInfoController : MonoBehaviour
     }
     private void RefreshCurrent()
     {
-        HullContentDefinition hull = craftCreationFlow != null ? craftCreationFlow.SelectedHull : shownHull;
+        HullContentDefinition hull = craftCreationFlow != null ? inspectedHull ?? craftCreationFlow.SelectedHull : shownHull;
         var preview = pointerPreview != null ? pointerPreview : navigationPreview;
         if (preview != null && preview.Content is HullContentDefinition hovered) hull = hovered;
         RefreshDetails(hull);
     }
 
-    private void Refresh(HullContentDefinition _) => RefreshCurrent();
+    private void Refresh(HullContentDefinition _) { inspectedHull = null; RefreshCurrent(); }
     private void RefreshDetails(HullContentDefinition hull)
     {
         if (hull == null || hull.Data == null)
@@ -174,6 +185,7 @@ public sealed class HullSelectionInfoController : MonoBehaviour
         else SetText(activeAbilityDescriptionText, hull.ActiveAbilityDescription);
         if (passiveDescriptionView != null) passiveDescriptionView.SetFallback(hull.PassiveAbilityDescription);
         else SetText(passiveAbilityDescriptionText, hull.PassiveAbilityDescription);
+        summaryView?.Bind(hull, upgradeLevel, statBlocksView?.ValueResolver);
     }
 
     private void Clear()

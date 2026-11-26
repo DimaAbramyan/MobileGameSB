@@ -134,7 +134,8 @@ public sealed class PrismEnergyWave : EnemyProjectileInterceptor
         }
         var enemy = other.GetComponentInParent<Enemy>();
         if (enemy == null || enemy.isDead || !enemy.isActiveAndEnabled || !damagedEnemies.Add(enemy)) return;
-        damageManager.DealDamage(enemy, owner, damage, settings.DamageType);
+        damageManager.DealDamage(enemy, owner, damage * (owner != null ? owner.RunActiveAbilityDamageMultiplier : 1f),
+            settings.DamageType);
     }
 
     public override bool TryGetBoxSweep(out Vector2 previous, out Vector2 center, out Vector2 size, out Vector2 right)

@@ -1491,7 +1491,7 @@ MonoBehaviour:
     attackOrder:
       enabled: 1
       mode: 2
-      attackIntervalBetweenEnemies: 2
+      attackIntervalBetweenEnemies: 0.75
       enemiesPerBatch: 1
       startSlot: -1
       reverseOrder: 0
@@ -1547,6 +1547,8 @@ MonoBehaviour:
         rotationAngle: 360
         rotationFromAngle: 0
         resetRotationOnEnable: 1
+        onAttackFinished: 0
+        rotateOnlyDuringAttack: 0
         rotationSpeedDegreesPerSecondRandom:
           enabled: 0
           min: 0
@@ -1746,16 +1748,25 @@ MonoBehaviour:
               m_PreInfinity: 2
               m_PostInfinity: 2
               m_RotationOrder: 4
+          activitySequence:
+            enableActivitySequence: 0
+            phases: []
           laserDuration: 2
           activationDelay: 0
           fadeInDuration: 0.1
           fadeOutDuration: 0.2
+          autoLengthForBounces: 0
           followOrigin: 0
+          followLayoutRotation: 0
+          completeFullRotationBeforeEndingAttack: 0
           surviveSourceDestruction: 1
           damage: 1
           damageMode: 0
           damageInterval: 0.5
           enableTelegraph: 1
+          predictionMode: 0
+          predictionOffset: 0.5
+          predictionModeSerialized: 1
           overrideTelegraphGeometry: 0
           telegraphGeometry:
             lengthMode: 0
@@ -1814,6 +1825,10 @@ MonoBehaviour:
               m_PostInfinity: 2
               m_RotationOrder: 4
           telegraphDuration: 1
+          animationSpeedMultiplier: 1
+          holdAfterAnimation: 0
+          telegraphPhasesSerialized: 1
+          legacyTelegraphTiming: 1
           telegraphColor: {r: 1, g: 0, b: 0, a: 1}
           telegraphOpacity: 0.3
           telegraphFadeIn: 0.1
@@ -2033,6 +2048,8 @@ MonoBehaviour:
           rotationAngle: 360
           rotationFromAngle: 0
           resetRotationOnEnable: 1
+          onAttackFinished: 0
+          rotateOnlyDuringAttack: 0
           rotationSpeedDegreesPerSecondRandom:
             enabled: 0
             min: 0
@@ -2226,7 +2243,7 @@ MonoBehaviour:
       areaAttackMaxAngle: 45
       attackShotCount: 1
       attackShotInterval: 0.15
-      attackCooldown: 5
+      attackCooldown: 3.75
       attackCooldownRandom:
         enabled: 0
         min: 0
@@ -2499,6 +2516,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -2698,16 +2717,25 @@ MonoBehaviour:
                   m_PreInfinity: 2
                   m_PostInfinity: 2
                   m_RotationOrder: 4
+              activitySequence:
+                enableActivitySequence: 0
+                phases: []
               laserDuration: 2
               activationDelay: 0
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
+              autoLengthForBounces: 0
               followOrigin: 0
+              followLayoutRotation: 0
+              completeFullRotationBeforeEndingAttack: 0
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
               damageInterval: 0.5
               enableTelegraph: 1
+              predictionMode: 0
+              predictionOffset: 0.5
+              predictionModeSerialized: 1
               overrideTelegraphGeometry: 0
               telegraphGeometry:
                 lengthMode: 0
@@ -2766,6 +2794,10 @@ MonoBehaviour:
                   m_PostInfinity: 2
                   m_RotationOrder: 4
               telegraphDuration: 1
+              animationSpeedMultiplier: 1
+              holdAfterAnimation: 0
+              telegraphPhasesSerialized: 1
+              legacyTelegraphTiming: 1
               telegraphColor: {r: 1, g: 0, b: 0, a: 1}
               telegraphOpacity: 0.3
               telegraphFadeIn: 0.1
@@ -2985,6 +3017,8 @@ MonoBehaviour:
               rotationAngle: 360
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 0
+              rotateOnlyDuringAttack: 0
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -3569,16 +3603,25 @@ MonoBehaviour:
                   m_PreInfinity: 2
                   m_PostInfinity: 2
                   m_RotationOrder: 4
+              activitySequence:
+                enableActivitySequence: 0
+                phases: []
               laserDuration: 2
               activationDelay: 0
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
+              autoLengthForBounces: 0
               followOrigin: 0
+              followLayoutRotation: 0
+              completeFullRotationBeforeEndingAttack: 0
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
               damageInterval: 0.5
               enableTelegraph: 1
+              predictionMode: 0
+              predictionOffset: 0.5
+              predictionModeSerialized: 1
               overrideTelegraphGeometry: 0
               telegraphGeometry:
                 lengthMode: 0
@@ -3637,6 +3680,10 @@ MonoBehaviour:
                   m_PostInfinity: 2
                   m_RotationOrder: 4
               telegraphDuration: 1
+              animationSpeedMultiplier: 1
+              holdAfterAnimation: 0
+              telegraphPhasesSerialized: 1
+              legacyTelegraphTiming: 1
               telegraphColor: {r: 1, g: 0, b: 0, a: 1}
               telegraphOpacity: 0.3
               telegraphFadeIn: 0.1
@@ -3856,6 +3903,8 @@ MonoBehaviour:
               rotationAngle: 360
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 0
+              rotateOnlyDuringAttack: 0
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0
@@ -4742,7 +4791,7 @@ MonoBehaviour:
     attackOrder:
       enabled: 1
       mode: 1
-      attackIntervalBetweenEnemies: 5
+      attackIntervalBetweenEnemies: 3
       enemiesPerBatch: 8
       startSlot: -1
       reverseOrder: 0
@@ -4798,6 +4847,8 @@ MonoBehaviour:
         rotationAngle: 360
         rotationFromAngle: 0
         resetRotationOnEnable: 1
+        onAttackFinished: 0
+        rotateOnlyDuringAttack: 0
         rotationSpeedDegreesPerSecondRandom:
           enabled: 0
           min: 0
@@ -4997,16 +5048,25 @@ MonoBehaviour:
               m_PreInfinity: 2
               m_PostInfinity: 2
               m_RotationOrder: 4
-          laserDuration: 2
+          activitySequence:
+            enableActivitySequence: 0
+            phases: []
+          laserDuration: 1
           activationDelay: 0
           fadeInDuration: 0.1
           fadeOutDuration: 0.2
+          autoLengthForBounces: 0
           followOrigin: 0
+          followLayoutRotation: 0
+          completeFullRotationBeforeEndingAttack: 0
           surviveSourceDestruction: 1
           damage: 1
           damageMode: 0
           damageInterval: 0.5
           enableTelegraph: 1
+          predictionMode: 0
+          predictionOffset: 0.5
+          predictionModeSerialized: 1
           overrideTelegraphGeometry: 0
           telegraphGeometry:
             lengthMode: 0
@@ -5065,6 +5125,10 @@ MonoBehaviour:
               m_PostInfinity: 2
               m_RotationOrder: 4
           telegraphDuration: 1
+          animationSpeedMultiplier: 1
+          holdAfterAnimation: 0
+          telegraphPhasesSerialized: 1
+          legacyTelegraphTiming: 1
           telegraphColor: {r: 1, g: 0, b: 0, a: 1}
           telegraphOpacity: 0.3
           telegraphFadeIn: 0.1
@@ -5284,6 +5348,8 @@ MonoBehaviour:
           rotationAngle: 360
           rotationFromAngle: 0
           resetRotationOnEnable: 1
+          onAttackFinished: 0
+          rotateOnlyDuringAttack: 0
           rotationSpeedDegreesPerSecondRandom:
             enabled: 0
             min: 0
@@ -5452,7 +5518,7 @@ MonoBehaviour:
           max: 0
           randomizeOn: 0
           initialized: 0
-        projectilePreset: {fileID: 11400000, guid: 44487bd963a456e4aa4c5cfef3fd9bd7, type: 2}
+        projectilePreset: {fileID: 0}
         projectilePresetMode: 0
         projectilePresetOverrides: []
         attackPatternPreset: {fileID: 0}
@@ -5750,6 +5816,8 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
             rotationSpeedDegreesPerSecondRandom:
               enabled: 0
               min: 0
@@ -5949,16 +6017,25 @@ MonoBehaviour:
                   m_PreInfinity: 2
                   m_PostInfinity: 2
                   m_RotationOrder: 4
+              activitySequence:
+                enableActivitySequence: 0
+                phases: []
               laserDuration: 2
               activationDelay: 0
               fadeInDuration: 0.1
               fadeOutDuration: 0.2
+              autoLengthForBounces: 0
               followOrigin: 0
+              followLayoutRotation: 0
+              completeFullRotationBeforeEndingAttack: 0
               surviveSourceDestruction: 1
               damage: 1
               damageMode: 0
               damageInterval: 0.5
               enableTelegraph: 1
+              predictionMode: 0
+              predictionOffset: 0.5
+              predictionModeSerialized: 1
               overrideTelegraphGeometry: 0
               telegraphGeometry:
                 lengthMode: 0
@@ -6017,6 +6094,10 @@ MonoBehaviour:
                   m_PostInfinity: 2
                   m_RotationOrder: 4
               telegraphDuration: 1
+              animationSpeedMultiplier: 1
+              holdAfterAnimation: 0
+              telegraphPhasesSerialized: 1
+              legacyTelegraphTiming: 1
               telegraphColor: {r: 1, g: 0, b: 0, a: 1}
               telegraphOpacity: 0.3
               telegraphFadeIn: 0.1
@@ -6236,6 +6317,8 @@ MonoBehaviour:
               rotationAngle: 360
               rotationFromAngle: 0
               resetRotationOnEnable: 1
+              onAttackFinished: 0
+              rotateOnlyDuringAttack: 0
               rotationSpeedDegreesPerSecondRandom:
                 enabled: 0
                 min: 0

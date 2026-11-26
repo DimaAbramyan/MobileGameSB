@@ -57,6 +57,9 @@ public sealed class NewMainMenuTabsController : MonoBehaviour
     private UnityAction[] buttonHandlers;
     private UnityAction previousWindowButtonHandler;
 
+    public event Action<bool> MapVisibilityChanged;
+    public bool IsMapOpen => activeTabIndex == mapTabIndex && !isCraftMenuOpen && activeAdditionalWindow == null;
+
     public int ActiveTabIndex => activeTabIndex;
     public bool CanGoToPreviousWindow => windowHistory.Count > 0;
 
@@ -359,6 +362,7 @@ public sealed class NewMainMenuTabsController : MonoBehaviour
 
     private void UpdatePreviousWindowButton()
     {
+        MapVisibilityChanged?.Invoke(IsMapOpen);
         if (goToPreviousWindowButton != null)
             goToPreviousWindowButton.interactable = CanGoToPreviousWindow;
     }

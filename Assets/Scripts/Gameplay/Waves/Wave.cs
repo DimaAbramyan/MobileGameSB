@@ -28,6 +28,7 @@ public class Wave : MonoBehaviour, IWaveEncounter
     [Inject] DiContainer container;
     [Inject] MetalPickupController metalPickupController;
     [Inject] PlayerController playerController;
+    [InjectOptional] private EnemyProjectileEcsSpawner projectileSpawner;
     [SerializeField] private List<WaveSubWaveCue> scheduledSubWaves = new();
     [SerializeField] public List<GameObject> SubWavesToCreate;
     [SerializeField] private bool enableDebugLogs = true;
@@ -44,8 +45,14 @@ public class Wave : MonoBehaviour, IWaveEncounter
     private bool isPrepared;
     private bool hasValidPreparation;
     private bool hasStarted;
+    private WaveComposition composition;
+    private EnemyProjectileEcsSpawner compositionProjectiles;
+    private readonly Dictionary<InfoAboutSubWave, System.Action> compositionClearHandlers = new();
+    private readonly HashSet<InfoAboutSubWave> clearedCompositionSources = new();
+    private readonly List<Enemy> compositionEnemies = new();
 
-    public IReadOnlyList<WaveSubWaveCue> ScheduledSubWaves => scheduledSubWaves;
+    public IReadOnlyList<WaveSubWaveCue> ScheduledSubWaves =>
+        TryGetComponent(out WaveComposition value) && value.enabled ? value.Schedule : scheduledSubWaves;
 
     public void ConfigureMetalDrops(
         WaveMetalDropSettings settings,
@@ -79,7 +86,17 @@ public class Wave : MonoBehaviour, IWaveEncounter
         activationRoutines.Clear();
         pendingActivationSubWaves.Clear();
         pendingActivationDelays.Clear();
-        List<WaveSubWaveCue> schedule = GetEffectiveSchedule();
+        composition = GetComponent<WaveComposition>();
+        if (composition != null && !composition.enabled) composition = null;
+        Vector3[] translations = null;
+        Camera gameplayCamera = playerController != null && playerController.GameplayCamera != null
+            ? playerController.GameplayCamera : Camera.main;
+        if (composition != null && !composition.TryResolve(gameplayCamera, transform.position.z, out translations, out string error, transform))
+        {
+            LogError("Invalid composition: " + error);
+            return false;
+        }
+        IReadOnlyList<WaveSubWaveCue> schedule = GetEffectiveSchedule();
 
         if (schedule.Count == 0)
         {
@@ -91,6 +108,13 @@ public class Wave : MonoBehaviour, IWaveEncounter
         Log($"Initializing wave. Scheduled subwaves: {schedule.Count}");
 
         WaveAttackCoordinator coordinator = GetComponent<WaveAttackCoordinator>();
+        DiContainer runtimeContainer = container;
+        if (composition != null && projectileSpawner != null)
+        {
+            compositionProjectiles = projectileSpawner.CreateCompositionScope(GetInstanceID());
+            runtimeContainer = container.CreateSubContainer();
+            runtimeContainer.Bind<EnemyProjectileEcsSpawner>().FromInstance(compositionProjectiles);
+        }
         for (int cueIndex = 0; cueIndex < schedule.Count; cueIndex++)
         {
             WaveSubWaveCue cue = schedule[cueIndex];
@@ -105,7 +129,14 @@ public class Wave : MonoBehaviour, IWaveEncounter
                 $"Instantiating subwave prefab: {prefab.name}, "
                 + $"delay={cue.StartDelay:0.###}s",
                 prefab);
-            GameObject instance = container.InstantiatePrefab(prefab, transform);
+            var randomState = Random.state;
+            GameObject instance;
+            try
+            {
+                if (composition != null) Random.InitState(composition.GetSlotSeed(cueIndex));
+                instance = runtimeContainer.InstantiatePrefab(prefab, transform);
+            }
+            finally { if (composition != null) Random.state = randomState; }
             if (instance == null)
             {
                 LogError($"Failed to instantiate subwave prefab: {prefab.name}", prefab);
@@ -122,10 +153,27 @@ public class Wave : MonoBehaviour, IWaveEncounter
                 continue;
             }
 
-            subWave.OnSubWaveCleared += WhenSubWaveCleared;
+            if (composition == null) subWave.OnSubWaveCleared += WhenSubWaveCleared;
+            else
+            {
+                instance.transform.position += translations[cueIndex];
+                System.Action handler = () =>
+                {
+                    if (clearedCompositionSources.Add(subWave)) WhenSubWaveCleared();
+                };
+                compositionClearHandlers.Add(subWave, handler);
+                subWave.OnSubWaveCleared += handler;
+                subWave.OnEnemySpawned += RememberCompositionEnemy;
+            }
 
             instance.SetActive(false);
-            subWave.PrepareForActivation();
+            randomState = Random.state;
+            try
+            {
+                if (composition != null) Random.InitState(composition.GetSlotSeed(cueIndex));
+                subWave.PrepareForActivation();
+            }
+            finally { if (composition != null) Random.state = randomState; }
             coordinator?.Register(cueIndex, subWave, prefab);
 
             subWavesInfo.Add(subWave);
@@ -271,8 +319,39 @@ public class Wave : MonoBehaviour, IWaveEncounter
         foreach (var subWave in subWavesInfo)
         {
             if (subWave != null)
+            {
                 subWave.OnSubWaveCleared -= WhenSubWaveCleared;
+                if (compositionClearHandlers.TryGetValue(subWave, out var handler))
+                    subWave.OnSubWaveCleared -= handler;
+                subWave.OnEnemySpawned -= RememberCompositionEnemy;
+                if (composition != null && subWave is DirectedEnemySubWave directed)
+                    directed.StopCompositionInstance();
+            }
         }
+        compositionClearHandlers.Clear();
+        foreach (var enemy in compositionEnemies)
+            if (enemy != null)
+            {
+                enemy.gameObject.SetActive(false);
+                Destroy(enemy.gameObject);
+            }
+        compositionEnemies.Clear();
+        compositionProjectiles?.Dispose();
+    }
+
+    private void RememberCompositionEnemy(Enemy enemy, int index, int count) => compositionEnemies.Add(enemy);
+
+    public void StopComposition()
+    {
+        if (GetComponent<WaveComposition>() == null) return;
+        GetComponent<WaveAttackCoordinator>()?.StopCoordination();
+        StopAllCoroutines();
+        if (subWavesInfo != null)
+            foreach (var subWave in subWavesInfo)
+                if (subWave is DirectedEnemySubWave directed) directed.StopCompositionInstance();
+        compositionProjectiles?.Dispose();
+        gameObject.SetActive(false);
+        Destroy(gameObject);
     }
 
     private void PrepareMetalDropPlan()
@@ -288,8 +367,9 @@ public class Wave : MonoBehaviour, IWaveEncounter
         metalDropPlan.Prepare(subWavesInfo);
     }
 
-    private List<WaveSubWaveCue> GetEffectiveSchedule()
+    private IReadOnlyList<WaveSubWaveCue> GetEffectiveSchedule()
     {
+        if (composition != null) return composition.Schedule;
         if (scheduledSubWaves != null && scheduledSubWaves.Count > 0)
             return scheduledSubWaves;
 

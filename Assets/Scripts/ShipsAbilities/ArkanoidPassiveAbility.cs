@@ -1,7 +1,7 @@
 using UnityEngine;
 using Zenject;
 
-public sealed class ArkanoidPassiveAbility : PassiveAbility, IStatValueResolver
+public sealed partial class ArkanoidPassiveAbility : PassiveAbility, IStatValueResolver
 {
     public override IStatValueProvider DisplayStatSnapshot => metaContract;
     public bool IsRuntime => true;
@@ -11,7 +11,9 @@ public sealed class ArkanoidPassiveAbility : PassiveAbility, IStatValueResolver
         if (metaContract != null && definition.ProviderType == typeof(ArkanoidShipMetaContract))
         {
             if (definition.Property == nameof(ArkanoidShipMetaContract.BallDamage)) value = ArkanoidBall.GetContactDamage(ballDamage, abilityDamageMultiplier);
-            if (definition.Property == nameof(ArkanoidShipMetaContract.StasisDamagePerSecond)) value = ArkanoidBall.GetStasisTickDamage(metaContract.StasisDamagePerSecond, 1f, abilityDamageMultiplier);
+            if (definition.Property == nameof(ArkanoidShipMetaContract.StasisDamagePerSecond))
+                value = ArkanoidBall.GetStasisTickDamage(metaContract.StasisDamagePerSecond, 1f,
+                    abilityDamageMultiplier * (owner != null ? owner.RunActiveAbilityDamageMultiplier : 1f));
         }
         result = new StatValueResult(value, StatValueState.Runtime); return value != null;
     }
@@ -119,6 +121,8 @@ public sealed class ArkanoidPassiveAbility : PassiveAbility, IStatValueResolver
             paddle.gameObject.SetActive(false);
         }
     }
+
+    internal bool IsStasisActive => ball != null && ball.IsStasisActive;
 
     public bool TryActivateStasis()
     {

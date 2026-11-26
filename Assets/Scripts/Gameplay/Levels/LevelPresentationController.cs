@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using FMOD.Studio;
-using FMODUnity;
 using UnityEngine;
 using Zenject;
 
@@ -35,8 +33,7 @@ public sealed class LevelPresentationController : MonoBehaviour
     private readonly List<RuntimeParallaxLayer> parallaxLayers = new();
     private readonly List<Material> backgroundObjectMaterials = new();
     private readonly List<RuntimeBackgroundObject> backgroundObjects = new();
-    private EventInstance musicInstance;
-    private bool hasMusicInstance;
+    private System.IDisposable battleMusicLease;
     private Rect lastGameplayViewport;
     private bool hasGameplayViewport;
 
@@ -382,8 +379,7 @@ public sealed class LevelPresentationController : MonoBehaviour
 
     private void StartMusic(LevelConfig config)
     {
-        musicInstance = audioVolumeService.PlayMusic(config.Music);
-        hasMusicInstance = musicInstance.isValid();
+        battleMusicLease = audioVolumeService.BeginBattleMusic(this, config.Music);
     }
 
     private void Update()
@@ -527,8 +523,7 @@ public sealed class LevelPresentationController : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (hasMusicInstance)
-            audioVolumeService.StopAndRelease(musicInstance);
+        battleMusicLease?.Dispose();
 
         foreach (Material material in parallaxMaterials)
         {

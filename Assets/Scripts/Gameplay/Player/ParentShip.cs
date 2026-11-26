@@ -4,8 +4,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using Zenject;
 
-public class ParentShip : MonoBehaviour, iDamagable
+public partial class ParentShip : MonoBehaviour, iDamagable
 {
+    [Zenject.InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
     public const int MinWeaponLevel = 1;
     public const int MaxWeaponLevel = 10;
     public const float EnemyHitDamage = 1f;
@@ -15,6 +16,8 @@ public class ParentShip : MonoBehaviour, iDamagable
     [Inject] AudioDatabase audioDatabase;
     [Inject] private PlayerController playerController;
     [Inject] private WaveManager waveManager;
+    [InjectOptional] private RunBuffManager runBuffs;
+    [InjectOptional] private DealDamageManager damageFeedback;
     [Inject] private EnemyProjectileCollisionRegistry enemyProjectileCollisionRegistry;
 
     [Header("Abilities")]
@@ -31,7 +34,9 @@ public class ParentShip : MonoBehaviour, iDamagable
     [Header("Health Damage")]
     [SerializeField, Min(0f), Tooltip("Clears all enemy projectile types in this radius after health damage. 0 disables the clear.")]
     private float healthDamageProjectileClearRadius = 1.75f;
-    public float HealthDamageProjectileClearRadius => Mathf.Max(0f, healthDamageProjectileClearRadius);
+    public float HealthDamageProjectileClearRadius => Mathf.Max(0f, healthDamageProjectileClearRadius)
+        * WeaponRunModifiers.HitProjectileClearRadius;
+    internal float AnomalyProjectileDamageMultiplier { get; set; } = 1f;
     [HideInInspector] public bool IsVisible;
     public bool IsDestroyed { get; private set; }
     private HealthRegeneration healthRegeneration;
@@ -42,11 +47,41 @@ public class ParentShip : MonoBehaviour, iDamagable
     private float currentShieldPoints;
     private float currentHealthPoints;
     private float damageInvulnerableUntil;
+    private float pickupInvulnerableUntil;
     private float healthRegenerationCooldownProgress = 1f;
     private float shieldRegenerationCooldownProgress = 1f;
 
-    public float MaximumHealthPoints { get; private set; }
-    public float MaximumShieldPoints { get; private set; }
+    private float baseBattleHull, baseBattleShield;
+    internal float UnsuppressedMaximumHealth => baseBattleHull;
+    internal float UnsuppressedMaximumShield => baseBattleShield;
+    private float anomalyHullMultiplier = 1f;
+    public bool ShieldsSuppressed { get; private set; }
+    internal static float SuppressedHull(float baseHull, float multiplier) => Mathf.Ceil(baseHull * multiplier);
+    public float MaximumHealthPoints
+    {
+        get => (ShieldsSuppressed ? SuppressedHull(baseBattleHull * runBuffHullMultiplier, anomalyHullMultiplier)
+            : baseBattleHull * runBuffHullMultiplier) + selfAssemblyHullBonus;
+        private set => baseBattleHull = value;
+    }
+    public float MaximumShieldPoints
+    {
+        get => ShieldsSuppressed ? 0f : baseBattleShield * runBuffShieldMultiplier;
+        private set => baseBattleShield = value;
+    }
+
+    internal void SetShieldSuppression(float multiplier)
+    {
+        bool suppress = multiplier > 0f;
+        if (ShieldsSuppressed == suppress) return;
+        float fraction = MaximumHealthPoints > 0f ? CurrentHealthPoints / MaximumHealthPoints : 0f;
+        ShieldsSuppressed = suppress;
+        anomalyHullMultiplier = suppress ? multiplier : 1f;
+        CurrentShieldPoints = 0f;
+        CurrentHealthPoints = fraction * MaximumHealthPoints;
+        OnMaxHealthChanged?.Invoke(MaximumHealthPoints);
+        OnMaxShieldChanged?.Invoke(MaximumShieldPoints);
+        shieldRegeneration?.RestartCooldown();
+    }
     public ActiveAbility ActiveAbility => activeAbility;
     public PassiveAbility PassiveAbility => passiveAbility;
     public float AbilityRecoveryNeed => activeAbility != null
@@ -55,7 +90,7 @@ public class ParentShip : MonoBehaviour, iDamagable
     public bool IsIntangible =>
         intangibleState != null && intangibleState.IsActive;
     public bool IsDamageInvulnerable =>
-        Time.time < damageInvulnerableUntil;
+        Time.time < damageInvulnerableUntil || Time.time < pickupInvulnerableUntil;
     public float HealthRegenerationCooldownProgress =>
         healthRegenerationCooldownProgress;
     public float ShieldRegenerationCooldownProgress =>
@@ -272,16 +307,17 @@ public class ParentShip : MonoBehaviour, iDamagable
 
     public void AddMaxHealthPoints(float addedHealth)
     {
-        MaximumHealthPoints += addedHealth;
+        baseBattleHull += addedHealth;
+        if (ShieldsSuppressed) CurrentHealthPoints = Mathf.Min(CurrentHealthPoints, MaximumHealthPoints);
         OnMaxHealthChanged?.Invoke(MaximumHealthPoints);
-        HealHealth(addedHealth);
+        HealHealth(addedHealth * runBuffHullMultiplier);
     }
 
     public void AddMaxShieldPoints(float addedShield)
     {
-        MaximumShieldPoints += addedShield;
+        baseBattleShield += addedShield;
         OnMaxShieldChanged?.Invoke(MaximumShieldPoints);
-        HealShield(addedShield);
+        HealShield(addedShield * runBuffShieldMultiplier);
     }
     #endregion
 
@@ -304,7 +340,12 @@ public class ParentShip : MonoBehaviour, iDamagable
 
     public bool TryTakeConfiguredDamage(float damage, EnemyDamageType type) => ApplyIncomingDamage(damage,true,type);
 
-    private bool ApplyIncomingDamage(float damage, bool useConfiguredDamage, EnemyDamageType type = EnemyDamageType.Default)
+    // Periodic effects must use this entry point and skip direct-hit evasion.
+    public bool TryTakePeriodicDamage(float damage, EnemyDamageType type = EnemyDamageType.Default)
+        => ApplyIncomingDamage(damage, true, type, periodic: true);
+
+    private bool ApplyIncomingDamage(float damage, bool useConfiguredDamage, EnemyDamageType type = EnemyDamageType.Default,
+        bool periodic = false)
     {
         if (IsDestroyed || damage <= 0f)
             return false;
@@ -316,6 +357,12 @@ public class ParentShip : MonoBehaviour, iDamagable
 
         if (playerController != null && playerController.ControlsLocked)
             return false;
+
+        if (!periodic && runBuffs?.TryEvade(this) == true)
+        {
+            damageFeedback?.ShowDodge(transform.position);
+            return false;
+        }
 
         // Incoming enemy hits use one health/shield unit regardless of legacy
         // projectile values or difficulty. Defensive abilities still run below.
@@ -333,7 +380,12 @@ public class ParentShip : MonoBehaviour, iDamagable
         if (CurrentShieldPoints > 0 && profile.ShieldBypassFraction <= 0f)
         {
             damage *= profile.ShieldMultiplier;
+            float shieldBeforeDamage = CurrentShieldPoints;
             CurrentShieldPoints -= damage;
+            float shieldDamage = shieldBeforeDamage - CurrentShieldPoints;
+            analytics?.Damage(shieldDamage, 0f, type);
+            if (shieldDamage > 0f && WeaponRunModifiers.ClearProjectilesOnShieldDamage)
+                ClearNearbyEnemyProjectiles();
             GrantDamageInvulnerability(HitInvulnerabilityDuration);
             OnDamageTaken?.Invoke(damage);
             return true;
@@ -342,10 +394,12 @@ public class ParentShip : MonoBehaviour, iDamagable
         damage *= profile.HullMultiplier;
         float healthBeforeDamage = CurrentHealthPoints;
         CurrentHealthPoints -= damage;
+        analytics?.Damage(0f, healthBeforeDamage - CurrentHealthPoints, type);
         if (CurrentHealthPoints < healthBeforeDamage)
         {
+            runBuffs?.RecordHullDamage(RunSlot);
             OnHealthDamageTaken?.Invoke(healthBeforeDamage - CurrentHealthPoints);
-            ClearEnemyProjectilesAfterHealthDamage();
+            ClearNearbyEnemyProjectiles();
         }
         GrantDamageInvulnerability(HitInvulnerabilityDuration);
         OnDamageTaken?.Invoke(damage);
@@ -358,11 +412,13 @@ public class ParentShip : MonoBehaviour, iDamagable
         return true;
     }
 
-    private void ClearEnemyProjectilesAfterHealthDamage()
+    private void ClearNearbyEnemyProjectiles()
     {
         float radius = HealthDamageProjectileClearRadius;
-        if (radius <= 0f) return;
+        if (radius <= 0f || enemyProjectileCollisionRegistry?.AnomalyProtectsProjectiles == true) return;
         Vector2 center = transform.position;
+        if (WeaponRunModifiers.ClearProjectilesOnShieldDamage && Application.isPlaying)
+            ShieldDischargeVisual.Show(transform.position, radius);
         float radiusSquared = radius * radius;
         // Damage is infrequent; an uncapped overlap avoids leaving projectiles behind
         // in dense patterns or when one projectile has multiple colliders.
@@ -390,6 +446,17 @@ public class ParentShip : MonoBehaviour, iDamagable
     public void SetDamageInvulnerableForSeconds(float duration)
     {
         GrantDamageInvulnerability(duration);
+    }
+
+    internal void ApplyPickupInvulnerability(float duration)
+    {
+        pickupInvulnerableUntil = Mathf.Max(pickupInvulnerableUntil, Time.time + duration);
+    }
+
+    internal void ExtendPickupInvulnerability(float seconds)
+    {
+        if (Time.time < pickupInvulnerableUntil)
+            pickupInvulnerableUntil += seconds;
     }
 
     public void NotifyDamageDealt(float damage)
@@ -486,6 +553,8 @@ public class ParentShip : MonoBehaviour, iDamagable
         EnsureBuffMagnet();
         buffMagnet.ActivateRadiusMultiplier(multiplier, duration);
     }
+
+    internal void ExtendPickupMagnetBoost(float seconds) => buffMagnet?.ExtendRadiusMultiplier(seconds);
 
     public void ShowShip()
     {
@@ -600,6 +669,7 @@ public class ParentShip : MonoBehaviour, iDamagable
         CurrentHealthPoints = 1f;
         CurrentShieldPoints = 0f;
         damageInvulnerableUntil = 0f;
+        pickupInvulnerableUntil = 0f;
         ExitIntangibleState();
         HideShip();
         healthRegeneration?.RestartCooldown();

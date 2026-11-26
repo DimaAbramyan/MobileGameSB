@@ -16,6 +16,7 @@ public struct PlayerProjectileStaticData : IComponentData
     public byte ExplodesAtMaximumRange;
     public int DebuffSetId;
     public byte BypassesEnemyShield;
+    public byte ExcludeFromPortals;
 }
 
 /// <summary>
@@ -77,6 +78,7 @@ public struct PlayerProjectileVelocity : IComponentData
 public struct PlayerProjectilePreviousPosition : IComponentData
 {
     public float2 Value;
+    public SpatialPortalEntrySweep PortalEntry;
 }
 
 public struct PlayerProjectileRemainingRange : IComponentData
@@ -189,6 +191,7 @@ public struct PlayerProjectileCollisionTarget : IBufferElementData
     public PlayerProjectileCollisionTargetKind Kind;
     public float2 Min;
     public float2 Max;
+    public float CircleRadius;
 }
 
 /// <summary>
@@ -397,6 +400,7 @@ public struct PlayerProjectileResolutionEvent : IBufferElementData
     public float HeatMultiplierDelta;
     public EnemyDamageType DamageType;
     public byte BypassesEnemyShield;
+    public byte IsContactAttack;
     public float2 ImpactPosition;
 }
 

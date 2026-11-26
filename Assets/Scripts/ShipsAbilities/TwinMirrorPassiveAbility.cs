@@ -1,7 +1,7 @@
 using UnityEngine;
 using Zenject;
 
-public sealed class TwinMirrorPassiveAbility : PassiveAbility
+public sealed partial class TwinMirrorPassiveAbility : PassiveAbility
 {
     [InjectOptional] private DiContainer container;
 

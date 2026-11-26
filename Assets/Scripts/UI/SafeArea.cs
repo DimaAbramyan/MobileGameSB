@@ -10,6 +10,7 @@ public sealed class SafeArea : MonoBehaviour
     private int lastScreenWidth;
     private int lastScreenHeight;
     private bool hasAppliedLayout;
+    [SerializeField] private bool respectBottomInset;
 
     public Rect ScreenSafeArea => Screen.safeArea;
     public event Action<Rect> OnScreenSafeAreaChanged;
@@ -52,7 +53,7 @@ public sealed class SafeArea : MonoBehaviour
 
         Vector2 anchorMin = new Vector2(
             screenSafeArea.xMin / screenWidth,
-            0f);
+            respectBottomInset ? screenSafeArea.yMin / screenHeight : 0f);
         Vector2 anchorMax = new Vector2(
             screenSafeArea.xMax / screenWidth,
             screenSafeArea.yMax / screenHeight);

@@ -93,6 +93,15 @@ For Editor mutations through `eval`:
 - Prefer `AssetDatabase` / `PrefabUtility` APIs for asset and prefab operations instead of filesystem-only manipulation.
 - Return a small explicit result from `eval` so success can be verified.
 
+Automated scene/prefab saves and tests:
+
+- Before changing a target, record/check its dirty state. Stop if it contains pre-existing user changes; never save or discard those without permission.
+- After automated scene edits, explicitly call `EditorSceneManager.SaveScene(scene)` and verify success and `scene.isDirty == false`.
+- Save prefab edits with `PrefabUtility.SaveAsPrefabAsset` / the appropriate Prefab Stage API and verify success. Do not overwrite an open target Prefab Stage.
+- Before scene switching or tests, check affected loaded scenes, assets and Prefab Stage for unsaved changes. For Infinite validation use `AgentScripts/InfiniteTestPreflight.cs` (or `AgentScripts/RunInfiniteTests.ps1`).
+- Never use `SaveModifiedScenesIfUserWantsTo` or other confirmation-dialog APIs in automation. A dirty-state preflight failure must report paths and stop before the operation.
+- Save only objects changed by the current operation; prefer `AssetDatabase.SaveAssetIfDirty` over saving all user assets.
+
 After direct source-file edits:
 
 - Ask the running Editor to refresh/import through Unity CLI when needed.

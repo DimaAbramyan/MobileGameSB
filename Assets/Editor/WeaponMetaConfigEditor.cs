@@ -22,6 +22,7 @@ public sealed class WeaponMetaConfigEditor : Editor
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
+        StatPresentationEditor.Draw(serializedObject, false);
 
         StatDisplayLayoutEditor.Draw(serializedObject.FindProperty("statDisplay"));
         StatDescriptionEditor.Draw(serializedObject.FindProperty("description"), "Description");

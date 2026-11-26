@@ -19,6 +19,14 @@ public class Explode : MonoBehaviour
     private bool bypassesEnemyShield;
     private ParentShip owner;
     private DealDamageManager dealDamageManager;
+    private bool isProjectileExplosion;
+    private bool isWeaponExplosion;
+
+    internal void MarkProjectileExplosion(bool fromWeapon)
+    {
+        isProjectileExplosion = true;
+        isWeaponExplosion = fromWeapon;
+    }
 
     /// <summary>
     /// Read by the Entity explosion spawner. The prefab remains the designer
@@ -125,21 +133,24 @@ public class Explode : MonoBehaviour
 
     private void DealDamage(iDamagable target)
     {
+        float amount = damage;
+        if (isProjectileExplosion && owner != null)
+            amount *= owner.AnomalyProjectileDamageMultiplier * (isWeaponExplosion ? owner.RunWeaponDamageMultiplier : 1f);
         if (dealDamageManager != null)
         {
             dealDamageManager.DealDamage(
                 target,
                 owner,
-                damage,
+                amount,
                 damageType,
                 bypassesEnemyShield);
             return;
         }
 
         if (target is Enemy enemy)
-            enemy.TakeDamageWithType(damage, damageType);
+            enemy.TakeDamageWithType(amount, damageType);
         else
-            target.TakeDamage(damage);
+            target.TakeDamage(amount);
     }
 
     private void OnDrawGizmosSelected()

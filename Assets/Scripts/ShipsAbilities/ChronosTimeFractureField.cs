@@ -250,10 +250,11 @@ public sealed class ChronosTimeFractureField : MonoBehaviour
             if (enemy == null || enemy.isDead)
                 continue;
 
-            if (damageManager != null) damageManager.DealDamage(enemy, owner, collapseDamage, damageType);
+            float damage = collapseDamage * (owner != null ? owner.RunActiveAbilityDamageMultiplier : 1f);
+            if (damageManager != null) damageManager.DealDamage(enemy, owner, damage, damageType);
             else
             {
-                var result = enemy.TakeDamageWithType(collapseDamage, damageType);
+                var result = enemy.TakeDamageWithType(damage, damageType);
                 if (result.DidDamageHull) owner?.NotifyDamageDealt(result.HullDamage);
             }
         }

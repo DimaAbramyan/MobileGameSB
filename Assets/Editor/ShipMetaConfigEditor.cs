@@ -22,6 +22,7 @@ public sealed class ShipMetaConfigEditor : Editor
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
+        StatPresentationEditor.Draw(serializedObject, true);
 
         StatDisplayLayoutEditor.Draw(serializedObject.FindProperty("statDisplay"));
         StatDescriptionEditor.Draw(serializedObject.FindProperty("activeAbilityDescription"), "Active Ability Description");
@@ -34,6 +35,11 @@ public sealed class ShipMetaConfigEditor : Editor
             MessageType.Info);
 
         DrawSources();
+        EditorGUILayout.LabelField("Studio Preview", EditorStyles.boldLabel);
+        EditorGUILayout.PropertyField(
+            serializedObject.FindProperty("visualScale"),
+            new GUIContent("Visual Scale", "Multiplies the Studio preview size. 1 = original, 0.5 = half, 2 = double."));
+        EditorGUILayout.Space();
         DrawMaxLevels();
 
         for (int levelIndex = 0;

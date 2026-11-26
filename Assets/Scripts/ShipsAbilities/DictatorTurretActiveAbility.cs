@@ -4,6 +4,7 @@ using Zenject;
 
 public sealed class DictatorTurretActiveAbility : ActiveAbility, IStatValueResolver
 {
+    public override bool DealsActiveAbilityDamage => true;
     public override IStatValueProvider DisplayStatSnapshot => metaContract;
     public bool IsRuntime => true;
     public bool TryRead(StatValueDefinition definition, out StatValueResult result)

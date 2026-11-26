@@ -10,28 +10,84 @@ public class LoadLevel : MonoBehaviour
     private bool IsThatRepat;
 
     [InjectOptional] private AudioVolumeService audioVolumeService;
+    [Inject] private LevelCatalog levelCatalog;
+    [Inject] private LevelProgressService progressService;
+    [InjectOptional] private WaveCheckpointService checkpoints;
+    [InjectOptional] private InfiniteRunService infinite;
+    [InjectOptional] private InfiniteEntryService infiniteEntry;
+    [InjectOptional] private WaveManager waveManager;
+    private bool transitionStarted;
     public void LoadScene()
     {
+        if (transitionStarted) return;
+#if UNITY_EDITOR
+        if (BattleAnomalyTestLaunch.IsActive)
+        {
+            transitionStarted = true;
+            if (IsThatRepat) LoadFightingScene();
+            else UnityEditor.EditorApplication.isPlaying = false;
+            return;
+        }
+#endif
+        if (LevelLoader.SelectedMode == BattleMode.Infinite && (IsThatRepat || IsNextLevel))
+        {
+            if (infinite == null || waveManager != null && !waveManager.AbandonInfiniteBattle()) return;
+            if (waveManager == null && checkpoints != null && !checkpoints.TryPrepareRestart()) return;
+            // A restart is a new paid run; resume remains on the checkpoint path and is free.
+            InfiniteDifficultyProfile profile = infinite.Configuration.difficulty;
+            foreach (var candidate in infinite.Configuration.preparationProfiles)
+                if (candidate != null && candidate.id == infinite.Current?.difficulty?.profileId) { profile = candidate; break; }
+            if (!Application.CanStreamedLevelBeLoaded(LevelLoader.FightingSceneName) || infiniteEntry == null)
+            { ReturnToSelection(); return; }
+            if (!infinite.TryStartNew(System.BitConverter.ToInt32(System.Guid.NewGuid().ToByteArray(), 0), profile, out string reason)
+                || !infiniteEntry.TryReserve(infinite.Current, profile, out reason))
+            { Debug.LogWarning("Cannot restart Infinite: " + reason, this); ReturnToSelection(); return; }
+            transitionStarted = true;
+            try { LoadFightingScene(); }
+            catch (System.Exception error) when (error is UnityException || error is System.ArgumentException)
+            { infiniteEntry.RefundPending(); transitionStarted = false; Debug.LogWarning(error.Message, this); }
+            return;
+        }
         if (IsThatRepat)
         {
-            LoadCurrentLevelAgain();
+            if (TryPrepareBattleTransition(true)) LoadFightingScene();
+            else ReturnToSelection();
             return;
         }
 
         if (IsNextLevel)
         {
-            LevelLoader.LevelIndex++;
-            LevelLoader.SelectedLevelConfig = null;
-            LoadFightingScene();
+            if (TryPrepareBattleTransition(false)) LoadFightingScene();
+            else ReturnToSelection();
             return;
         }
 
-        LoadMapScene();
+        ReturnToSelection();
     }
 
-    private static void LoadCurrentLevelAgain()
+    private bool TryPrepareBattleTransition(bool repeat)
     {
-        LoadFightingScene();
+        if (transitionStarted) return false;
+        if (repeat)
+        {
+            var current = LevelLoader.SelectedLevelConfig;
+            if (levelCatalog == null || progressService == null || current == null
+                || current.Id != LevelLoader.LevelIndex || current.Difficulty != LevelLoader.SelectedDifficulty
+                || !levelCatalog.TryGetLevel(current.Id, current.Difficulty, out var registered)
+                || registered != current || !progressService.CanStartLevel(current)) return false;
+        }
+        else if (!LevelLoader.TrySelectNextLevel(levelCatalog, progressService)) return false;
+        if (repeat && checkpoints != null && !checkpoints.TryPrepareRestart()) return false;
+        transitionStarted = true;
+        return true;
+    }
+
+    private void ReturnToSelection()
+    {
+        if (LevelLoader.SelectedMode == BattleMode.Infinite && waveManager != null
+            && !waveManager.AbandonInfiniteBattle()) return;
+        transitionStarted = true;
+        LoadMapScene();
     }
 
     private static void LoadFightingScene()

@@ -5,13 +5,27 @@ using UnityEngine;
 using Zenject;
 
 
-public class WaveManager : MonoBehaviour
+public partial class WaveManager : MonoBehaviour
 {
+    [Zenject.InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
     [Inject] DiContainer container;
+    [InjectOptional] private WaveCheckpointService checkpoints;
+    [InjectOptional] private RunBuffManager runBuffs;
+    private string runId;
+    private int runSeed;
     [Inject] LevelCatalog levelCatalog;
     [Inject] private PlayerController playerController;
     [Inject] private EnemyManager enemyManager;
     [Inject] private EnemyProjectileCollisionRegistry projectileCollisionRegistry;
+    [InjectOptional] private EnemyProjectileEcsSpawner projectileSpawner;
+    [InjectOptional] private BossProjectilePool bossProjectilePool;
+    [InjectOptional] private PlayerProjectileEcsSpawner playerProjectileSpawner;
+    [InjectOptional] private PlayerProjectileCollisionRegistry playerProjectileRegistry;
+    [Inject] private LevelProgressService levelProgressService;
+    [Inject] private PlayerResourceWallet resourceWallet;
+    [SerializeField] private Pause battlePause;
+    [InjectOptional] private AudioVolumeService audioService;
+    public Pause BattlePause => battlePause;
     [SerializeField] private GameObject GameOver;
     [SerializeField] private GameObject EndGame;
     [SerializeField] private WaveProgressPopup waveProgressPopup;
@@ -43,6 +57,7 @@ public class WaveManager : MonoBehaviour
     private List<GameObject> wavePrefabs;
     private List<int> waveConfigIndices;
     private readonly List<GameObject> preloadedWaveInstances = new();
+    private Transform preloadedWavesRoot;
     private LevelConfig selectedLevelConfig;
     private GameObject currentWaveInstance;
     private InfoAboutSubWave currentInlineSubWave;
@@ -50,12 +65,16 @@ public class WaveManager : MonoBehaviour
     private Coroutine waveRoutine;
     private bool canStartWaves;
     private bool battleFailed;
+    private bool battleCompleted;
+    public bool IsBattleFinished => battleFailed || battleCompleted;
+    public LevelCompletionResult CompletionResult { get; private set; }
 
     private WaveProgressPopup WaveProgressPopup =>
         waveProgressPopup ??= WaveProgressPopup.FindScenePopup();
 
     private void Awake()
     {
+        audioService?.BeginBattlePlayback();
         Time.timeScale = 1f;
         wavePrefabs = new List<GameObject>();
 
@@ -70,7 +89,15 @@ public class WaveManager : MonoBehaviour
             $"Selected level: id={selectedLevelConfig.Id}, name={selectedLevelConfig.name}, configured waves={selectedLevelConfig.Waves?.Count ?? 0}");
 
         waveConfigIndices = new List<int>();
-        for (int configIndex = 0;
+        if (IsAnomalyTest)
+        {
+            if (!SetAnomalyTestWave()) { LogError("Anomaly test wave is missing."); return; }
+        }
+        else if (IsInfinite)
+        {
+            if (!InitializeInfiniteWaves()) return;
+        }
+        else for (int configIndex = 0;
              configIndex < selectedLevelConfig.Waves.Count;
              configIndex++)
         {
@@ -94,22 +121,111 @@ public class WaveManager : MonoBehaviour
             return;
         }
 
-        canStartWaves = true;
+        var resume = checkpoints?.PendingResume;
+        runId = resume != null ? resume.runId : Guid.NewGuid().ToString("N");
+        runSeed = IsAnomalyTest ? AnomalyTestSeed : IsInfinite ? infinite.Current.runSeed : resume != null ? resume.seed : Guid.NewGuid().GetHashCode();
+        if (resume != null) currentWaveIndex = IsInfinite ? resume.waveIndex : waveConfigIndices.IndexOf(resume.waveIndex);
+        canStartWaves = currentWaveIndex >= 0;
         PreloadWaves();
     }
     void Start()
     {
-        Time.timeScale = 1f;
+        if (IsBattleFinished) return;
+        audioService?.BeginBattlePlayback();
 
         if (!canStartWaves || waveRoutine != null)
             return;
 
-        waveRoutine = StartCoroutine(ActivateWaveRoutine(showPopupBeforeWave: true));
+        waveRoutine = StartCoroutine(BeginBattle());
     }
+    private IEnumerator BeginBattle()
+    {
+        // Ship, weapon and ability Start methods must finish before applying the boundary state.
+        yield return null;
+        if (IsBattleFinished) yield break;
+        var resume = checkpoints?.PendingResume;
+        if (checkpoints != null && checkpoints.HasUnfinishedRun && resume == null)
+        {
+            canStartWaves = false;
+            LevelLoader.RequestMapOnMainMenuLoad();
+            Time.timeScale = 1f;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(LevelLoader.MainMenuSceneName);
+            yield break;
+        }
+        playerController?.BeginGrazing(!IsAnomalyTest && LevelLoader.SelectedMode == BattleMode.Classic);
+        if (!IsAnomalyTest) checkpoints?.BeginBattle();
+        if (!IsInfinite || infinite.Current.phase == InfiniteRunPhase.Playing) BeginAnomalies(resume?.anomalies);
+        if (resume != null)
+        {
+            bool restored = false;
+            try { restored = playerController != null && playerController.RestoreRunState(resume.player); }
+            catch (Exception error) { Debug.LogWarning("Cannot restore wave checkpoint: " + error.Message); }
+            if (!restored)
+            {
+                canStartWaves = false;
+                ClassicAnalytics?.CheckpointRestored(resume, false);
+                checkpoints.MarkRestoreFailed();
+                checkpoints.EndBattle();
+                LevelLoader.RequestMapOnMainMenuLoad();
+                Time.timeScale = 1f;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(LevelLoader.MainMenuSceneName);
+                yield break;
+            }
+            PointsCollector.Points = resume.points; PointsCollector.MaxPoints = resume.maxPoints;
+            PointsCollector.Bonuses = resume.bonuses; PointsCollector.MaxBonuses = resume.maxBonuses;
+        }
+        if (IsInfinite)
+        {
+            runBuffs?.BindTeam(playerController);
+            if (infinite.ContractExpired)
+            {
+                FinishBattleDefeat(forceTeamDeath: true);
+                yield break;
+            }
+        }
+        ClassicAnalytics?.BeginRun(runId, selectedLevelConfig, checkpoints?.Loadouts, resume);
+        if (resume != null) ClassicAnalytics?.CheckpointRestored(resume, true);
+        bool boundarySaved = CaptureCheckpoint();
+        if (IsInfinite && !boundarySaved)
+        {
+            while (checkpoints.PersistenceStatus == SavePersistenceStatus.PendingRetry)
+            { if (IsBattleFinished) yield break; yield return null; }
+            if (checkpoints.PersistenceStatus != SavePersistenceStatus.Saved) yield break;
+        }
+        if (IsInfinite && infinite.Current.phase != InfiniteRunPhase.Playing)
+        {
+            waveRoutine = StartCoroutine(AdvanceInfiniteLevel());
+            yield break;
+        }
+        yield return ActivateWaveRoutine(showPopupBeforeWave: true);
+    }
+
+    private bool CaptureCheckpoint()
+    {
+        if (IsAnomalyTest) return false;
+        if (IsInfinite) return CaptureInfiniteCheckpoint();
+        if (checkpoints == null || playerController == null || playerController.CurrentShip == null
+            || currentWaveIndex < 0 || currentWaveIndex >= wavePrefabs.Count) return false;
+        return checkpoints.Capture(new WaveCheckpointData { analytics = ClassicAnalytics?.Capture(), runId = runId, seed = runSeed,
+            levelId = selectedLevelConfig.Id, difficulty = selectedLevelConfig.Difficulty,
+            waveIndex = waveConfigIndices[currentWaveIndex], waveName = wavePrefabs[currentWaveIndex].name,
+            loadouts = checkpoints.Loadouts, player = playerController.CaptureRunState(), anomalies = AnomalySnapshot(),
+            points = PointsCollector.Points, maxPoints = PointsCollector.MaxPoints,
+            bonuses = PointsCollector.Bonuses, maxBonuses = PointsCollector.MaxBonuses });
+    }
+    private int WaveSeed(int index) => IsInfinite ? infinite.Current.level.waves[index].seed : unchecked(runSeed * 397 ^ waveConfigIndices[index]);
+
     public void CompleteCurrentWave()
     {
-        if (battleFailed)
+        if (IsBattleFinished)
             return;
+        if (IsInfinite && !TryLatchInfiniteWave()) return;
+        if (IsInfinite && infinite.ContractExpired)
+        {
+            FinishBattleDefeat(forceTeamDeath: true);
+            return;
+        }
+        ClassicAnalytics?.FinishWave(true);
         TryStartWaveClearExplosion();
         playerController?.ReviveDefeatedShips();
         OnWaveCleared?.Invoke();
@@ -118,7 +234,10 @@ public class WaveManager : MonoBehaviour
 
     public void GoToNextWave()
     {
+        if (IsBattleFinished) return;
+        if (IsInfinite) { AdvanceInfiniteWave(); return; }
         currentWaveIndex++;
+        CaptureCheckpoint();
         Log($"GoToNextWave called. Next index={currentWaveIndex}, total={wavePrefabs?.Count ?? 0}");
 
         if (waveRoutine != null)
@@ -129,6 +248,7 @@ public class WaveManager : MonoBehaviour
 
     private IEnumerator ActivateWaveRoutine(bool showPopupBeforeWave)
     {
+        if (IsBattleFinished) yield break;
         if (currentWaveIndex < wavePrefabs.Count)
         {
             Log(
@@ -137,13 +257,18 @@ public class WaveManager : MonoBehaviour
             if (showPopupBeforeWave && WaveProgressPopup != null)
             {
                 while (slowMotionRemaining > 0f || Time.timeScale <= 0f)
+                {
+                    if (IsBattleFinished) yield break;
                     yield return null;
+                }
+                if (IsBattleFinished) yield break;
 
                 yield return WaveProgressPopup.ShowAndWait(
                     currentWaveIndex + 1,
                     wavePrefabs.Count);
             }
 
+            if (IsBattleFinished) yield break;
             Activate();
         }
         else
@@ -154,6 +279,10 @@ public class WaveManager : MonoBehaviour
     }
     private void Activate()
     {
+        if (IsBattleFinished) return;
+        if (IsInfinite) { infiniteWaveActive = true; infiniteAdvancing = false; infiniteTransitionScheduled = false; }
+        UnityEngine.Random.InitState(WaveSeed(currentWaveIndex));
+        CaptureCheckpoint();
         waveStartKillCount = enemyManager != null ? enemyManager.EnemyKillCount : 0;
         waveClearEffectStarted = false;
         CleanupCurrentInlineSubWave();
@@ -189,6 +318,7 @@ public class WaveManager : MonoBehaviour
         if (!wasPreloaded)
             ConfigureWaveInstance(currentWaveInstance, currentWaveIndex);
 
+        ClassicAnalytics?.BeginWave(waveConfigIndices[currentWaveIndex], prefab.name);
         IWaveEncounter encounter =
             currentWaveInstance.GetComponent<IWaveEncounter>();
         if (encounter != null)
@@ -227,6 +357,7 @@ public class WaveManager : MonoBehaviour
 
     private void WhenInlineSubWaveCleared()
     {
+        if (IsBattleFinished) return;
         Log($"Inline subwave cleared: {currentWaveInstance?.name}");
         CleanupCurrentInlineSubWave();
 
@@ -293,22 +424,24 @@ public class WaveManager : MonoBehaviour
         preloadedWaveInstances.Clear();
         StopWaveClearEffects();
         GameObject root = new GameObject("[Preloaded Waves]");
-        Transform preloadedWavesRoot = root.transform;
+        preloadedWavesRoot = root.transform;
         preloadedWavesRoot.SetParent(transform, false);
         root.SetActive(false);
 
         for (int waveIndex = 0; waveIndex < wavePrefabs.Count; waveIndex++)
         {
             GameObject prefab = wavePrefabs[waveIndex];
-            if (!CanPreload(prefab))
+            if (waveIndex < currentWaveIndex || !CanPreload(prefab))
             {
                 preloadedWaveInstances.Add(null);
                 continue;
             }
 
-            GameObject instance = container.InstantiatePrefab(
-                prefab,
-                preloadedWavesRoot);
+            var previousRandom = UnityEngine.Random.state;
+            UnityEngine.Random.InitState(WaveSeed(waveIndex));
+            GameObject instance;
+            try { instance = container.InstantiatePrefab(prefab, preloadedWavesRoot); }
+            finally { UnityEngine.Random.state = previousRandom; }
             if (instance == null)
             {
                 LogWarning(
@@ -318,13 +451,16 @@ public class WaveManager : MonoBehaviour
                 continue;
             }
 
-            ConfigureWaveInstance(instance, waveIndex);
-
-            Wave wave = instance.GetComponent<Wave>();
-            if (wave != null)
-                wave.Prepare(this);
-            else
-                instance.GetComponent<InfoAboutSubWave>()?.PrepareForActivation();
+            previousRandom = UnityEngine.Random.state;
+            UnityEngine.Random.InitState(WaveSeed(waveIndex));
+            try
+            {
+                ConfigureWaveInstance(instance, waveIndex);
+                Wave wave = instance.GetComponent<Wave>();
+                if (wave != null) wave.Prepare(this);
+                else instance.GetComponent<InfoAboutSubWave>()?.PrepareForActivation();
+            }
+            finally { UnityEngine.Random.state = previousRandom; }
 
             preloadedWaveInstances.Add(instance);
         }
@@ -356,17 +492,101 @@ public class WaveManager : MonoBehaviour
 
     private void ConfigureWaveInstance(GameObject waveInstance, int waveIndex)
     {
+        if (IsInfinite) { infinite.ConfigureWave(waveInstance, waveIndex); return; }
+        if (IsAnomalyTest) return;
         ConfigureMetalDrops(waveInstance, waveIndex);
         ConfigureEnemyDifficulty(waveInstance);
     }
     void ReturnToMap()
     {
+        if (IsBattleFinished) return;
+        if (IsInfinite) { AdvanceInfiniteWave(); return; }
+        battleCompleted = true;
+        playerController?.EndGrazing();
+        EndAnomalies();
+        EndBattleAudio();
+        if (IsAnomalyTest)
+        {
+            StopEcsProjectiles();
+            Debug.Log("Anomaly test wave cleared. Restart from Tools > Battle Anomalies, or exit Play Mode.");
+            return;
+        }
+        ClassicAnalytics?.FinishRun(Game.Infrastructure.Analytics.BattleAnalyticsOutcome.Victory);
+        checkpoints?.EndBattle();
+        StopEcsProjectiles();
+        // Store before applying rewards: callbacks and recreated UI must share this result.
+        CompletionResult = new LevelCompletionResult(selectedLevelConfig, LevelLoader.LevelIndex,
+            levelProgressService, resourceWallet, runId);
+        CompletionResult.Commit();
         EndGame.SetActive(true);
     }
     public void MainHeroIsDead()
     {
+        if (IsBattleFinished) return;
+        if (IsInfinite && runBuffs != null && playerController != null)
+        {
+            // Ignore stale/reentrant team-death notifications after a successful revival.
+            if (playerController.HasRunBuffTeam && !playerController.CanReviveRunBuffTeam) return;
+            if (runBuffs.TryReviveTeam(playerController)) return;
+        }
+        FinishBattleDefeat();
+    }
+
+    private void FinishBattleDefeat(bool forceTeamDeath = false)
+    {
+        if (IsBattleFinished) return;
+        // Latch before cancellation: OnDisable/event callbacks may try to advance the wave.
         battleFailed = true;
-        GameOver.SetActive(true);
+        playerController?.EndGrazing();
+        if (forceTeamDeath) playerController?.ForceRunBuffDefeat();
+        EndAnomalies();
+        EndBattleAudio();
+        if (IsInfinite) infinite?.Finish(false);
+        ClassicAnalytics?.FinishRun(Game.Infrastructure.Analytics.BattleAnalyticsOutcome.Defeat);
+        if (!IsAnomalyTest)
+        {
+            checkpoints?.FinishDefeat();
+            checkpoints?.EndBattle();
+        }
+        canStartWaves = false;
+        if (waveRoutine != null) StopCoroutine(waveRoutine);
+        waveRoutine = null;
+        CleanupCurrentInlineSubWave();
+        if (waveProgressPopup != null) waveProgressPopup.Hide();
+        StopWaveClearEffects();
+        StopEcsProjectiles();
+        bossProjectilePool?.StopBattle();
+        if (currentWaveInstance != null) StopBattleObject(currentWaveInstance);
+        foreach (var wave in preloadedWaveInstances) if (wave != null) StopBattleObject(wave);
+        // Enemies can be detached from their subwave hierarchy by existing movement code.
+        if (enemyManager?.enemyList != null)
+            foreach (var enemy in enemyManager.enemyList.ToArray())
+                if (enemy != null) StopBattleObject(enemy.gameObject);
+        // One terminal cleanup of legacy scene projectiles; no per-frame scene search.
+        foreach (var projectile in FindObjectsByType<EnemyProjectile>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (projectile.gameObject.scene == gameObject.scene)
+            { StopBattleObject(projectile.gameObject); projectile.DestroyForSystemCleanup(); }
+        if (GameOver != null) GameOver.SetActive(true);
+    }
+
+    private void StopEcsProjectiles()
+    {
+        // Stop event consumers before structural cleanup can invalidate captured buffers.
+        projectileCollisionRegistry?.StopBattle();
+        playerProjectileRegistry?.StopBattle();
+        projectileSpawner?.StopBattle();
+        playerProjectileSpawner?.Dispose();
+    }
+
+    private static void StopBattleObject(GameObject target)
+    {
+        foreach (var behaviour in target.GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (behaviour == null) continue;
+            behaviour.CancelInvoke();
+            behaviour.StopAllCoroutines();
+        }
+        target.SetActive(false);
     }
 
     private void TryStartWaveClearExplosion()
@@ -392,6 +612,7 @@ public class WaveManager : MonoBehaviour
 
     private void Update()
     {
+        if (battleFailed) return;
         TickWaveClearEffects(Time.unscaledDeltaTime);
     }
 
@@ -459,7 +680,13 @@ public class WaveManager : MonoBehaviour
         projectileClearExplosions.Clear();
     }
 
-    private void OnDisable() => StopWaveClearEffects();
+    private void EndBattleAudio()
+    {
+        audioService?.EndBattlePlayback();
+        battlePause?.DismissForBattleEnd();
+    }
+
+    private void OnDisable() { EndBattleAudio(); ClassicAnalytics?.EndObservation(); checkpoints?.EndBattle(); StopWaveClearEffects(); }
 
     private void OnDrawGizmosSelected()
     {
@@ -491,6 +718,9 @@ public class WaveManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        EndAnomalies();
+        FinishInfiniteSceneExit();
+        runBuffs?.UnbindTeam(playerController);
         if (waveRoutine != null)
             StopCoroutine(waveRoutine);
 

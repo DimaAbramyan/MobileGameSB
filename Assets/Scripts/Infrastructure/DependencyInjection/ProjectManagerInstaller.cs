@@ -12,7 +12,10 @@ public class ProjectManagerInstaller : MonoInstaller
     [SerializeField] private ResourceCatalog resourceCatalog;
     [SerializeField] private AudioServiceHost audioHostPrefab;
     [SerializeField] private AudioVolumeSettings audioVolumeSettings = new();
+    [SerializeField] private BattleMusicCatalog battleMusicCatalog;
     [SerializeField] private AnalyticsConfiguration analyticsConfiguration = new();
+    [SerializeField] private InfiniteModeConfig infiniteModeConfig;
+    [SerializeField] private CosmeticCatalog cosmeticCatalog;
 
     public override void InstallBindings()
     {
@@ -47,6 +50,13 @@ public class ProjectManagerInstaller : MonoInstaller
         Container.Bind<PlayerResourceWallet>()
                  .AsSingle();
 
+        Container.Bind<FragmentRewardService>().AsSingle();
+        if (cosmeticCatalog != null)
+        {
+            Container.Bind<CosmeticCatalog>().FromInstance(cosmeticCatalog).AsSingle();
+            Container.Bind<CosmeticService>().AsSingle();
+        }
+
         Container.Bind<ContentProgressService>()
                  .AsSingle();
 
@@ -60,6 +70,17 @@ public class ProjectManagerInstaller : MonoInstaller
 
         Container.Bind<TeamSelectionService>()
                  .AsSingle();
+
+        if (infiniteModeConfig != null)
+        {
+            Container.Bind<InfiniteModeConfig>().FromInstance(infiniteModeConfig).AsSingle();
+            Container.Bind<IInfiniteLevelGenerator>().To<TemplateInfiniteLevelGenerator>().AsSingle();
+            Container.Bind<IInfiniteWaveSource>().To<TemplateInfiniteWaveSource>().AsSingle();
+            Container.Bind<InfiniteRunService>().AsSingle();
+            Container.BindInterfacesAndSelfTo<RunBuffManager>().AsSingle();
+            Container.Bind<InfiniteEntryService>().AsSingle().NonLazy();
+        }
+        Container.BindInterfacesAndSelfTo<WaveCheckpointService>().AsSingle();
 
         Container.Bind<BattleLaunchService>()
                  .AsSingle();
@@ -75,6 +96,7 @@ public class ProjectManagerInstaller : MonoInstaller
         Container.Bind<AnalyticsConfiguration>().FromInstance(analyticsConfiguration).AsSingle();
         Container.Bind<IUnityAnalyticsBackend>().To<UnityAnalyticsBackend>().AsSingle();
         Container.BindInterfacesTo<UnityAnalyticsService>().AsSingle().NonLazy();
+        Container.BindInterfacesAndSelfTo<GameplayAnalytics>().AsSingle();
 
         GameObject[] ships = Resources.LoadAll<GameObject>("UI/Ships");
         GameObject[] weapons = Resources.LoadAll<GameObject>("UI/Weapons");
@@ -87,6 +109,9 @@ public class ProjectManagerInstaller : MonoInstaller
                  .AsSingle();
 
         audioVolumeSettings ??= new AudioVolumeSettings();
+        // Project composition loads this catalog once, before gameplay.
+        var battleMusic = battleMusicCatalog != null ? battleMusicCatalog : BattleMusicCatalog.LoadConfigured();
+        if (battleMusic != null) Container.Bind<BattleMusicCatalog>().FromInstance(battleMusic).AsSingle();
         audioVolumeSettings.Validate();
         Container.Bind<AudioVolumeSettings>()
                  .FromInstance(audioVolumeSettings)

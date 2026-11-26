@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Zenject;
 
-public class WeaponController : MonoBehaviour
+public partial class WeaponController : MonoBehaviour
 {
     [Inject] SoundManager soundManager;
 
@@ -153,7 +153,7 @@ public class WeaponController : MonoBehaviour
             if (weapon == null) continue;
             if (weapon.TryToShoot())
             {
-                weapon.Reload(GetEffectiveReloadMultiplier(weapon));
+                weapon.Reload(GetReloadMultiplierBeforeOverdrive(weapon));
                 //soundManager.PlaySound(weapon.weaponData.AudioClipProjectileShot, transform.position);
             }
         }
@@ -163,8 +163,14 @@ public class WeaponController : MonoBehaviour
         reloadMultiplier = newReloadMultiplier;
     }
 
-    public float GetEffectiveReloadMultiplier(Weapon weapon) => reloadMultiplier /
-        (weapon.IdenticalWeaponFireRateMultiplier * CurrentFireRateMultiplier);
+    public float GetEffectiveReloadMultiplier(Weapon weapon) =>
+        GetReloadMultiplierBeforeOverdrive(weapon) / OverdriveFireRate;
+
+    private float OverdriveFireRate => parentShip != null ? parentShip.RunOverdriveMultiplier : 1f;
+    private float GetReloadMultiplierBeforeOverdrive(Weapon weapon) => reloadMultiplier /
+        (weapon.IdenticalWeaponFireRateMultiplier * CurrentFireRateMultiplier * RunFireRateMultiplier);
+
+    private float RunFireRateMultiplier => parentShip != null ? parentShip.RunFireRateMultiplier : 1f;
 
     private float CurrentFireRateMultiplier =>
         Time.time < temporaryFireRateMultiplierUntil
@@ -172,7 +178,7 @@ public class WeaponController : MonoBehaviour
             : 1f;
 
     public float BeamVisualTransitionRate =>
-        CurrentFireRateMultiplier / Mathf.Max(0.01f, reloadMultiplier);
+        CurrentFireRateMultiplier * RunFireRateMultiplier * OverdriveFireRate / Mathf.Max(0.01f, reloadMultiplier);
 
     public void ActivateFireRateMultiplier(float multiplier, float duration)
     {
@@ -186,6 +192,12 @@ public class WeaponController : MonoBehaviour
         temporaryFireRateMultiplierUntil = Mathf.Max(
             temporaryFireRateMultiplierUntil,
             Time.time + duration);
+    }
+
+    internal void ExtendTemporaryFireRate(float seconds)
+    {
+        if (Time.time < temporaryFireRateMultiplierUntil)
+            temporaryFireRateMultiplierUntil += seconds;
     }
     public void HideWeapons()
     {
@@ -205,7 +217,7 @@ public class WeaponController : MonoBehaviour
             if (weapon == null)
                 continue;
 
-            soundManager.PlayContiniousSound(weapon.weaponData.AudioClipDefault, transform.position);
+            soundManager.PlayContiniousSound(weapon.weaponData.AudioClipDefault, transform.position, this);
             weapon.ShowWeapon();
         }
     }
@@ -280,7 +292,7 @@ public class WeaponController : MonoBehaviour
             if (ableToShoot)
                 soundManager.PlayContiniousSound(
                     weapon.weaponData.AudioClipDefault,
-                    transform.position);
+                    transform.position, this);
             else
                 soundManager.StopContiniousSound(
                     weapon.weaponData.AudioClipDefault,

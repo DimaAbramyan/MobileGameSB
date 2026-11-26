@@ -3,7 +3,7 @@ using UnityEngine;
 using Zenject;
 
 [DefaultExecutionOrder(-600)]
-public class BlackHoleActive : ActiveAbility
+public partial class BlackHoleActive : ActiveAbility
 {
     [Inject] private EnemyProjectileCollisionRegistry projectileCollisionRegistry;
     [Inject] private PlayerController playerController;
@@ -29,6 +29,7 @@ public class BlackHoleActive : ActiveAbility
     public bool RewriteAttackSpeed => settings.RewriteAttackSpeed;
     public bool EnablePassiveAbility => settings.EnablePassiveAbility;
     public bool IsActive => active && IsOwnerValid && Time.time < activeUntil;
+    protected override bool HasBlockingActiveEffect => IsActive;
     private bool IsOwnerValid => activeShip != null && activeShip.isActiveAndEnabled
         && activeShip.IsVisible && !activeShip.IsDestroyed
         && (playerController == null || playerController.CurrentShip == activeShip);

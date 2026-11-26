@@ -22,6 +22,7 @@ public sealed partial class DirectedWaveAttackBehaviourEditor : Editor
 
     private void OnEnable()
     {
+        WaveInspectorSections.RestoreProperties(serializedObject);
         executionMode = serializedObject.FindProperty("executionMode");
         attackSequence = serializedObject.FindProperty("attackSequence");
         attackSettings = serializedObject.FindProperty("attackSettings");
@@ -44,6 +45,27 @@ public sealed partial class DirectedWaveAttackBehaviourEditor : Editor
         selectedEnemySlots = serializedObject.FindProperty("selectedEnemySlots");
     }
 
+    private void OnDisable()
+    {
+        if (target != null) WaveInspectorSections.RememberProperties(serializedObject);
+    }
+
+    private void DrawFoldoutControls()
+    {
+        bool changed = GUI.changed;
+        bool expand, collapse;
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            expand = GUILayout.Button("Expand All", EditorStyles.miniButtonLeft);
+            collapse = GUILayout.Button("Collapse All", EditorStyles.miniButtonRight);
+        }
+        GUI.changed = changed;
+        if (!expand && !collapse) return;
+        WaveInspectorSections.SetAll(serializedObject, expand);
+        Repaint();
+        GUIUtility.ExitGUI();
+    }
+
     private static readonly Unity.Profiling.ProfilerMarker InspectorLayoutMarker = new("WaveEditor.Inspector.Layout");
     private static readonly Unity.Profiling.ProfilerMarker InspectorRepaintMarker = new("WaveEditor.Inspector.Repaint");
     public override void OnInspectorGUI()
@@ -51,6 +73,7 @@ public sealed partial class DirectedWaveAttackBehaviourEditor : Editor
         using var inspectorSample = Event.current.type == EventType.Layout ? InspectorLayoutMarker.Auto()
             : Event.current.type == EventType.Repaint ? InspectorRepaintMarker.Auto() : default;
         serializedObject.Update();
+        DrawFoldoutControls();
         DrawAttackGroupsPanel();
         BindAttackGroupProperties();
         if (EditingAttackGroup)

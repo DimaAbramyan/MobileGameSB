@@ -5,12 +5,13 @@ using UnityEngine;
 
 namespace Game.Performance
 {
-    public enum PerformanceWorkload { Projectiles, Churn, Collision, Homing, Angular, Orbit, Child, Laser, Waves, Combat, Soak }
+    public enum PerformanceWorkload { Projectiles, Churn, Collision, Homing, Angular, Orbit, Child, Laser, Waves, Combat, Soak, Trails, SurfaceMatte, SurfaceMixed, SurfaceShared, CatalogUi }
 
     [Serializable]
     public sealed class PerformanceCase
     {
         public string id = "ecs_500";
+        public string group = "";
         public bool enabled = true;
         public PerformanceWorkload workload;
         [Range(1, 10000)] public int projectiles = 500;
@@ -30,6 +31,11 @@ namespace Game.Performance
         [Range(1, 10)] public int repetitions = 3;
         public int seed = 53;
         public GameObject wavePrefab;
+        [Range(0, 32)] public int trailEmitters;
+        [Range(0, 96)] public int visualShips;
+        public bool changeTrailStyleAndColor;
+        public bool maximumTrailDensity;
+        [Range(8, 256)] public int catalogCards = 64;
     }
 
     [CreateAssetMenu(menuName = "Performance/Android Performance Suite", fileName = "AndroidPerformanceSuite")]
@@ -40,6 +46,14 @@ namespace Game.Performance
         public Enemy enemy;
         public ParentShip ship;
         public List<PerformanceCase> scenarios = new();
+        [Header("Optional audit fixtures (excluded from ordinary Players)")]
+        public PixelTrailProfile[] auditTrailProfiles;
+        public HullContentDefinition auditHull;
+        public WeaponContentDefinition auditWeapon;
+        public GameObject auditStatPanel;
+        public ScriptableObject auditStatMeta;
+        public CraftUIButton auditCardPrefab;
+        public CraftUIButton auditCardStyle;
         [Range(1000, 20000)] public int maximumLiveProjectiles = 10000;
         [Range(256, 400000)] public int maximumSamples = 200000;
         [Range(.1f, 10f)] public float memoryInterval = 1f;

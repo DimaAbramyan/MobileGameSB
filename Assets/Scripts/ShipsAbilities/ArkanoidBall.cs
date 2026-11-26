@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Zenject;
 
-public sealed class ArkanoidBall : EnemyProjectileInterceptor
+public sealed partial class ArkanoidBall : EnemyProjectileInterceptor
 {
     public static float GetContactDamage(float damage, float multiplier) => damage * multiplier;
     public static float GetStasisTickDamage(float damagePerSecond, float interval, float multiplier)
@@ -66,6 +66,7 @@ public sealed class ArkanoidBall : EnemyProjectileInterceptor
     private Vector2 spawnOffset;
     private float abilityDamageMultiplier = 1f;
     private bool isStasisActive;
+    internal bool IsStasisActive => isStasisActive;
     private bool isRespawning;
     private ArkanoidShipMetaContract bounceSettings;
     private float bounceBoostElapsed = float.PositiveInfinity;
@@ -497,7 +498,8 @@ public sealed class ArkanoidBall : EnemyProjectileInterceptor
             GetWorldRadius(),
             stasisEnemyFilter,
             stasisHits);
-        float damage = GetStasisTickDamage(stasisDamagePerSecond, stasisTickInterval, abilityDamageMultiplier);
+        float damage = GetStasisTickDamage(stasisDamagePerSecond, stasisTickInterval,
+            abilityDamageMultiplier * (owner != null ? owner.RunActiveAbilityDamageMultiplier : 1f));
 
         for (int i = 0; i < count; i++)
         {

@@ -23,14 +23,40 @@ public static class EnemyProjectileScreenBounce
     // Finite mode follows each contact in time order. After the last allowed
     // reflection, consume the remaining movement without reflecting again.
     public static float2 ResolveLimited(float2 from, float2 to, float2 min, float2 max,
-        EnemyChildAttackBoundaries edges, int remainingBounces, out float2 sign, out float4 contacts, out int completed)
+        EnemyChildAttackBoundaries edges, int remainingBounces, out float2 sign, out float4 contacts, out int completed,
+        float speedAfterBounce = 1f)
+        => ResolveLimitedWithPortal(from, to, min, max, edges, remainingBounces, default,
+            out sign, out contacts, out completed, out _, out _, speedAfterBounce);
+
+    public static float2 ResolveLimitedWithPortal(float2 from, float2 to, float2 min, float2 max,
+        EnemyChildAttackBoundaries edges, int remainingBounces, SpatialPortalPair pair,
+        out float2 sign, out float4 contacts, out int completed, out SpatialPortalEntrySweep portalEntry,
+        out float2 portalExit, float speedAfterBounce = 1f)
     {
         sign = new float2(1f); contacts = new float4(float.PositiveInfinity); completed = 0;
+        portalEntry = default;
+        portalExit = default;
         float2 position = from, travel = to - from;
         float elapsed = 0f, remainingTime = 1f;
-        while (completed < remainingBounces)
+        while (true)
         {
-            if (!TryNextContact(position, travel, min, max, edges, out float first, out float2 reflection)) break;
+            float first = float.PositiveInfinity;
+            float2 reflection = new(1f);
+            bool hitsWall = completed < remainingBounces
+                && TryNextContact(position, travel, min, max, edges, out first, out reflection);
+            if (pair.IsActive && !portalEntry.Exists
+                && SpatialPortalGeometry.TryTransit(pair, position, travel, out float portalFraction, out float2 exit)
+                && (!hitsWall || portalFraction < first))
+            {
+                portalEntry = new SpatialPortalEntrySweep { Exists = true, Start = position,
+                    End = position + travel * portalFraction, Fraction = elapsed + remainingTime * portalFraction };
+                portalExit = position = exit;
+                elapsed = portalEntry.Fraction;
+                travel *= 1f - portalFraction;
+                remainingTime *= 1f - portalFraction;
+                continue;
+            }
+            if (!hitsWall) break;
             bool hitX = reflection.x < 0f, hitY = reflection.y < 0f;
             position += travel * first;
             elapsed += remainingTime * first;
@@ -46,7 +72,7 @@ public static class EnemyProjectileScreenBounce
                 contacts[index] = math.min(contacts[index], elapsed);
                 position.y = travel.y < 0f ? min.y : max.y;
             }
-            travel *= (1f - first) * reflection;
+            travel *= ((1f - first) * speedAfterBounce) * reflection;
             sign *= reflection;
             remainingTime *= 1f - first;
             completed++;
@@ -154,9 +180,10 @@ public partial class EnemyProjectileScreenBounceSystem : SystemBase
         var speeds = SystemAPI.GetComponentLookup<EnemyProjectileCustomSpeed>(false);
         var bodies = SystemAPI.GetComponentLookup<EnemyCompositeBounds>(false);
         var bursts = SystemAPI.GetComponentLookup<EnemyProjectileBurstAtPoint>(false);
+        SystemAPI.TryGetSingleton<SpatialPortalPair>(out var portals);
         bool cached = false, available = false; float cachedZ = 0f; Rect bounds = default;
         foreach (var (screen, pose, previous, data, velocity, movement, entity) in SystemAPI.Query<RefRW<EnemyProjectileScreenState>,
-            RefRW<LocalTransform>, RefRO<EnemyProjectilePreviousPosition>, RefRO<EnemyProjectileStaticData>,
+            RefRW<LocalTransform>, RefRW<EnemyProjectilePreviousPosition>, RefRO<EnemyProjectileStaticData>,
             RefRW<EnemyProjectileVelocity>, RefRW<EnemyProjectileMovement>>()
             .WithAll<EnemyProjectileBounceEnabled>().WithNone<EnemyLaserState,EnemyProjectileHiddenAnchor>().WithEntityAccess())
         {
@@ -179,18 +206,35 @@ public partial class EnemyProjectileScreenBounceSystem : SystemBase
             { var body = bodies[entity]; min += to - body.Min; max -= body.Max - to; }
             else { min += radius; max -= radius; }
             float2 sign; float4 contacts; float2 result;
+            float speedFactor = 1f;
+            SpatialPortalEntrySweep portalEntry = default;
+            float2 portalExit = default;
             if (settings.OverrideBaseBounceTime)
             {
-                result = EnemyProjectileScreenBounce.ResolveLimited(from, to, min, max, settings.BounceEdges,
-                    settings.MaximumBounces - screen.ValueRO.CompletedBounces, out sign, out contacts, out int completed);
+                // Anomaly ricochet and portals share the same ordered sweep. Authored bounce
+                // callbacks continue to use their original screen-contact representation.
+                SpatialPortalPair pair = screen.ValueRO.AnomalyBounceSpeed > 0f
+                    && data.ValueRO.ExcludeFromPortals == 0 && !previous.ValueRO.PortalEntry.Exists
+                    ? portals : default;
+                result = EnemyProjectileScreenBounce.ResolveLimitedWithPortal(from, to, min, max, settings.BounceEdges,
+                    settings.MaximumBounces - screen.ValueRO.CompletedBounces, pair, out sign, out contacts,
+                    out int completed, out portalEntry, out portalExit,
+                    screen.ValueRO.AnomalyBounceSpeed > 0f ? screen.ValueRO.AnomalyBounceSpeed : 1f);
                 screen.ValueRW.CompletedBounces += completed;
+                if (completed != 0 && screen.ValueRO.AnomalyBounceSpeed > 0f)
+                    speedFactor = math.pow(screen.ValueRO.AnomalyBounceSpeed, completed);
             }
             else
                 result = EnemyProjectileScreenBounce.Resolve(from, to, min, max, settings.BounceEdges, out sign, out contacts);
             screen.ValueRW.BounceContacts = contacts;
             screen.ValueRW.BounceFrom = from; screen.ValueRW.BounceTo = to;
             screen.ValueRW.BounceMin = min; screen.ValueRW.BounceMax = max; screen.ValueRW.BounceZ = z;
-            if (!math.any(math.isfinite(contacts))) continue;
+            if (portalEntry.Exists)
+            {
+                previous.ValueRW.Value = portalExit;
+                previous.ValueRW.PortalEntry = portalEntry;
+            }
+            if (!portalEntry.Exists && !math.any(math.isfinite(contacts))) continue;
             pose.ValueRW.Position = new float3(result, z);
             if (bodies.HasComponent(entity))
             {
@@ -208,8 +252,9 @@ public partial class EnemyProjectileScreenBounceSystem : SystemBase
                     part.Position += new float3(translation, 0f); EntityManager.SetComponentData(member, part);
                 }
             }
-            velocity.ValueRW.Value *= sign;
+            velocity.ValueRW.Value *= sign * speedFactor;
             EnemyProjectileScreenBounce.ReflectMotion(ref movement.ValueRW, sign, to, result);
+            movement.ValueRW.LateralSpeed *= speedFactor;
             if (bursts.HasComponent(entity))
             { var burst = bursts[entity]; burst.TargetPosition = result + (burst.TargetPosition - to) * sign; bursts[entity] = burst; }
             if (speeds.HasComponent(entity)) { var speed = speeds[entity]; speed.Direction *= sign; speeds[entity] = speed; }

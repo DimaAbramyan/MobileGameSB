@@ -20,6 +20,10 @@ public sealed class EnemyProjectileAuthoring : MonoBehaviour
       [SerializeField] private Vector2 visualScale = Vector2.one;
       [SerializeField, Min(0.01f)] private float collisionScale = 1f;
 
+    [SerializeField, Tooltip("Exclude this projectile from Spatial Portals, for example when using a custom persistent trail.")]
+    private bool excludeFromPortals;
+    public bool ExcludesPortals => excludeFromPortals || SpatialPortalGeometry.HasTrail(this);
+
     [Header("Flight Behavior")]
     [SerializeField] private EnemyProjectileFlightMode flightMode;
 
@@ -130,7 +134,8 @@ public sealed class EnemyProjectileAuthoring : MonoBehaviour
                   BaseDamage = authoring.baseDamage,
                   Radius = authoring.EffectiveRadius,
                 BaseLifetime = authoring.baseLifetime,
-                BaseSpeed = authoring.baseSpeed
+                BaseSpeed = authoring.baseSpeed,
+                ExcludeFromPortals = (byte)(authoring.ExcludesPortals ? 1 : 0)
             });
 
             Vector2 spriteSize = authoring.visualRenderer != null

@@ -6,6 +6,22 @@ using Zenject;
 public sealed class BossProjectilePool : MonoBehaviour
 {
     [Inject] private DiContainer container;
+    private bool battleStopped;
+    public void StopBattle()
+    {
+        if (battleStopped) return;
+        battleStopped = true;
+        ClearActiveProjectiles();
+    }
+    public void ClearActiveProjectiles()
+    {
+        foreach (var entry in poolsByPrefab.Values)
+        {
+            var active = new BossProjectile[entry.Active.Count];
+            entry.Active.CopyTo(active);
+            foreach (var projectile in active) if (projectile != null) Release(projectile);
+        }
+    }
     [SerializeField, Min(0)] private int defaultInitialSize = 32;
 
     private sealed class PoolEntry
@@ -24,7 +40,7 @@ public sealed class BossProjectilePool : MonoBehaviour
         Quaternion rotation,
         in BossProjectileLaunchData launchData)
     {
-        if (prefab == null)
+        if (battleStopped || prefab == null)
             return null;
 
         PoolEntry entry = GetOrCreatePool(prefab);

@@ -302,7 +302,7 @@ public static partial class EnemyShootingPreview
 
     private static void DrawEmitter(EnemyShootingSettings shooting, EnemyPreviewEmitter emitter, bool detailed)
     {
-        bool separate = shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle;
+        bool separate = (shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle || shooting.EmissionLayout.IsLinear);
         if (separate || emitter.Index == 0)
         {
             Handles.color = EmitterColor;

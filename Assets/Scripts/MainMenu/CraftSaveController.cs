@@ -192,7 +192,11 @@ public sealed class CraftSaveController : MonoBehaviour
         if (updatesEditedCraft)
         {
             ship.shipName = craftCreationFlow.EditingCraftName;
-            saveManager.SaveShip(ship);
+            if (!saveManager.TryUpdateShip(ship, out error))
+            {
+                SetFeedback(error, true);
+                return;
+            }
         }
         else if (!saveManager.TrySaveNewShip(ship, out error))
         {
@@ -243,7 +247,10 @@ public sealed class CraftSaveController : MonoBehaviour
             string.Empty)
         {
             hullContentId = hull.Id,
-            colors = palette
+            colors = palette,
+            surface = craftCreationFlow.SelectedSurface,
+            pattern = craftCreationFlow.SelectedPattern,
+            trail = craftCreationFlow.SelectedTrail
         };
 
         return true;

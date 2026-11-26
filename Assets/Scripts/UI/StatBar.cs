@@ -42,8 +42,12 @@ public class StatBar : MonoBehaviour
     {
         currentValue = value;
 
-        if (maxValue <= 0 || slider == null)
+        if (slider == null) return;
+        if (maxValue <= 0f)
+        {
+            slider.value = 0f;
             return;
+        }
         float normalized = Mathf.Clamp01(value / maxValue)*100;
         //Debug.Log("Максимальное здоровье: " + maxValue.ToString());
         slider.value = normalized;

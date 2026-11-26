@@ -8,12 +8,14 @@ public static class EnemyLaserGeometryUtility
     // mode Length Offset extends that distance beyond the first screen edge.
     // Settings are borrowed read-only; callers retain/reuse their segment buffer.
     public static void BuildPath(Vector2 start, Vector2 direction, float length, float width,
-        Rect bounds, EnemyProjectileScreenSettings screen, List<EnemyLaserState> segments)
+        Rect bounds, EnemyProjectileScreenSettings screen, List<EnemyLaserState> segments, bool autoLengthForBounces = false, SpatialPortalPair portals = default)
     {
         segments.Clear();
         float2 position = new(start.x, start.y);
         float2 heading = math.normalizesafe(new float2(direction.x, direction.y), new float2(0f, -1f));
         float remaining = float.IsFinite(length) ? Mathf.Max(0f, length) : 0f;
+        bool automatic = autoLengthForBounces && bounds.width > .00001f && bounds.height > .00001f;
+        if (automatic) remaining = ToScreenEdge(start, direction, bounds);
         bool bounce = screen.BounceOnScreenBounds && screen.BounceEdges != EnemyChildAttackBoundaries.None
             && bounds.width > .00001f && bounds.height > .00001f;
         int completed = 0;
@@ -32,11 +34,35 @@ public static class EnemyLaserGeometryUtility
             }
         }
         float2 min = new(bounds.xMin, bounds.yMin), max = new(bounds.xMax, bounds.yMax);
-        while (bounce && remaining > 0f && screen.CanBounce(completed)
-            && EnemyProjectileScreenBounce.TryNextContact(position, heading * remaining, min, max,
-                screen.BounceEdges, out float fraction, out float2 reflection))
+        int portalPasses = 0;
+        while (remaining > 0f || automatic)
         {
-            float distance = remaining * fraction;
+            float wallDistance = float.PositiveInfinity;
+            float2 reflection = new(1f);
+            float reach = automatic ? remaining + .0001f : remaining;
+            if (bounce && (automatic ? completed < screen.MaximumBounces : screen.CanBounce(completed))
+                && EnemyProjectileScreenBounce.TryNextContact(position, heading * reach, min, max,
+                    screen.BounceEdges, out float wallFraction, out reflection))
+                wallDistance = reach * wallFraction;
+
+            if (portals.IsActive && SpatialPortalGeometry.TryTransit(portals, position, heading * remaining,
+                    out float portalFraction, out float2 exit))
+            {
+                float portalDistance = remaining * portalFraction;
+                if (portalDistance < wallDistance)
+                {
+                    AddSegment(segments, position, heading, portalDistance, width);
+                    if (portalPasses >= portals.MaximumLaserPasses) return;
+                    portalPasses++;
+                    position = exit;
+                    remaining = automatic ? ToScreenEdge(new Vector2(position.x, position.y),
+                        new Vector2(heading.x, heading.y), bounds) : remaining - portalDistance;
+                    continue;
+                }
+            }
+
+            if (!math.isfinite(wallDistance)) break;
+            float distance = wallDistance;
             if (distance > 0f) AddSegment(segments, position, heading, distance, width);
             position += heading * distance;
             // Snap the contact to prevent round-off creating repeated zero-length bounces.
@@ -45,6 +71,9 @@ public static class EnemyLaserGeometryUtility
             heading *= reflection;
             remaining -= distance;
             completed++;
+            // The same contact/reflection walk serves manual and automatic beams.
+            // Automatic beams replenish exactly one leg, ending at the next wall.
+            if (automatic) remaining = ToScreenEdge(new Vector2(position.x, position.y), new Vector2(heading.x, heading.y), bounds);
         }
         if (remaining > 0f || segments.Count == 0) AddSegment(segments, position, heading, remaining, width);
     }

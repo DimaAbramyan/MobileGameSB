@@ -12,6 +12,238 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86f0ef5653a76f74e87639ed347e72b5, type: 3}
   m_Name: AcidSprayerMeta
   m_EditorClassIdentifier: Assembly-CSharp::WeaponMetaConfig
+  statDisplay:
+    baseStats:
+      rows:
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.ReloadTime
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.Damage
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.Range
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.ProjectileSpeed
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.Angle
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.InitialDirectionAngle
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.ShotsPerSecond
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+    secondaryStats:
+      rows: []
+  description:
+    text: 'Damage: {stat1}. Reload: {stat2} s. Range: {stat3}.'
+    localizedText:
+      m_TableReference:
+        m_TableCollectionName: UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: hangar.weapon.example.detail
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    boldValues: 0
+    valueColor: {r: 1, g: 1, b: 1, a: 1}
+    colorValues: 0
+    insertions:
+    - token: stat1
+      binding:
+        label: Stat
+        value: "\u2014"
+        labelLocalizationKey: 
+        useBinding: 1
+        sourcePath: weapon/basic
+        statId: WeaponMetaBasicStats.Damage
+        sourceAsset: {fileID: 11400000}
+        overrideLabel: 0
+        valueFormat: 
+    - token: stat2
+      binding:
+        label: Stat
+        value: "\u2014"
+        labelLocalizationKey: 
+        useBinding: 1
+        sourcePath: weapon/basic
+        statId: WeaponMetaBasicStats.ReloadTime
+        sourceAsset: {fileID: 11400000}
+        overrideLabel: 0
+        valueFormat: 
+    - token: stat3
+      binding:
+        label: Stat
+        value: "\u2014"
+        labelLocalizationKey: 
+        useBinding: 1
+        sourcePath: weapon/basic
+        statId: WeaponMetaBasicStats.Range
+        sourceAsset: {fileID: 11400000}
+        overrideLabel: 0
+        valueFormat: 
+  summary:
+    overrideExisting: 1
+    stats:
+      baseStats:
+        rows:
+        - cells:
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: weapon/basic
+            statId: WeaponMetaBasicStats.Damage
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+          - label: Stat
+            value: "\u2014"
+            labelLocalizationKey: 
+            useBinding: 1
+            sourcePath: weapon/basic
+            statId: WeaponMetaBasicStats.ReloadTime
+            sourceAsset: {fileID: 11400000}
+            overrideLabel: 0
+            valueFormat: 
+      secondaryStats:
+        rows: []
+    passiveStats:
+      baseStats:
+        rows: []
+      secondaryStats:
+        rows: []
+    activeStats:
+      baseStats:
+        rows: []
+      secondaryStats:
+        rows: []
+    description:
+      text: 'Damage: {stat1}. Reload: {stat2} s.'
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: hangar.weapon.example.summary
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions:
+      - token: stat1
+        binding:
+          label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.Damage
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+      - token: stat2
+        binding:
+          label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.ReloadTime
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+    passiveDescription:
+      text: 
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: 
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: 
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions: []
+    activeDescription:
+      text: 
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: 
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: 
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions: []
+  localizedDisplayName:
+    m_TableReference:
+      m_TableCollectionName: 
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
   energyCost: 3
   projectileSlots:
   - id: 68b5f12fb75d4f9093d7deaea655a2b4

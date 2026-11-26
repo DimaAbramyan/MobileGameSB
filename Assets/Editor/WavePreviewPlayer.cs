@@ -50,6 +50,7 @@ public sealed partial class WavePreviewPlayer : IDisposable
         : Mathf.Clamp01((float)(CurrentFrame - seekStartFrame) / (destinationFrame - seekStartFrame));
     public int PresentationVersion { get; private set; }
     public Wave Source => source;
+    public BattleAnomalyPlan AnomalyPlan { get; set; }
     public WaveConductorShootingPreview Simulation => simulation;
     public IReadOnlyList<WavePreviewEvent> Events => events;
     public int OmittedEvents { get; private set; }
@@ -255,7 +256,8 @@ public sealed partial class WavePreviewPlayer : IDisposable
     {
         if (simulation != null) return;
         simulation = new WaveConductorShootingPreview(source, history.Evaluate(0), eventSink: Record,
-            spawnSeed: NumericRandomPreviewControls.SeedOffset);
+            spawnSeed: NumericRandomPreviewControls.SeedOffset,
+            anomalyPlan: AnomalyPlan);
         simulation.DeferRenderCapture = true;
         simulation.EnableSnapshots();
         simulation.PrepareInitialState();

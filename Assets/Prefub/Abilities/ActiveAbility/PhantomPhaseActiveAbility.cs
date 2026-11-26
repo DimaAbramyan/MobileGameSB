@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class PhantomPhaseActiveAbility : ActiveAbility
+public partial class PhantomPhaseActiveAbility : ActiveAbility
 {
     [SerializeField, HideInInspector, Min(0.05f)]
     private float maximumPhaseDuration = 3f;
@@ -13,6 +13,7 @@ public class PhantomPhaseActiveAbility : ActiveAbility
     [SerializeField, Range(0f, 1f)] private float phasedAlpha = 0.4f;
 
     private Coroutine phaseCoroutine;
+    private float runPhaseUntil;
     private ParentShip activeOwner;
     private WeaponController weaponController;
     private SpriteRenderer[] renderers;
@@ -47,8 +48,9 @@ public class PhantomPhaseActiveAbility : ActiveAbility
             SetVisualsTransparent(owner);
 
         isPhased = true;
+        runPhaseUntil = Time.time + maximumPhaseDuration;
 
-        if (AbilityMode != UltimateAbilityMode.Toggle)
+        if (AuthoredAbilityMode != UltimateAbilityMode.Toggle)
             phaseCoroutine = StartCoroutine(PhaseTimer());
 
         return true;
@@ -61,11 +63,11 @@ public class PhantomPhaseActiveAbility : ActiveAbility
 
     private IEnumerator PhaseTimer()
     {
-        yield return new WaitForSeconds(maximumPhaseDuration);
+        yield return new WaitForSeconds(Mathf.Max(0, runPhaseUntil - Time.time));
         EndPhase();
     }
 
-    private void EndPhase()
+    private void EndPhase(bool purge = true)
     {
         if (!isPhased)
             return;
@@ -84,7 +86,7 @@ public class PhantomPhaseActiveAbility : ActiveAbility
 
         activeOwner?.ExitIntangibleState();
 
-        if (purgeProjectilesWhenReappearing && activeOwner != null)
+        if (purge && purgeProjectilesWhenReappearing && activeOwner != null)
         {
             PhantomProjectilePurgePassive purgePassive =
                 activeOwner.GetComponentInChildren<PhantomProjectilePurgePassive>(true);
@@ -117,7 +119,7 @@ public class PhantomPhaseActiveAbility : ActiveAbility
             TryActivate(keyboardOwner);
 
         if (Input.GetKeyUp(keyboardTestKey))
-            Release(keyboardOwner);
+            TryRelease(keyboardOwner);
     }
 
     private void SetVisualsTransparent(ParentShip owner)

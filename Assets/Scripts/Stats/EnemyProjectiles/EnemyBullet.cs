@@ -23,7 +23,12 @@ public class EnemyBullet : EnemyProjectile
     public override void TransformPosition()
     {
 
-        transform.position += _position * this._speed * EffectiveSpeedMultiplier * Time.deltaTime;
+        Vector3 from = transform.position;
+        Vector3 next = from + _position * _speed * EffectiveSpeedMultiplier * Time.deltaTime;
+        if (TryMoveThroughPortal(from, next, out var destination))
+            _start_pos += destination.y - next.y;
+        else CheckGrazing(next - from);
+        transform.position = destination;
 
         DestroyProjByRange();
     }

@@ -60,6 +60,8 @@ namespace Game.Infrastructure.Analytics
         public bool GrantConsent() => SetConsent(true);
         public bool RevokeConsent() => SetConsent(false);
 
+        public bool TryRecordGameplayEvent(GameplayAnalyticsEvent analyticsEvent) => TryRecordEvent(analyticsEvent);
+
         public bool TryRecordEvent(Event analyticsEvent)
         {
             if (disposed || analyticsEvent == null || !CanRecordEvents)

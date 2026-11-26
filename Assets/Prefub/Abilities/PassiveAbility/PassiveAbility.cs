@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public abstract class PassiveAbility : MonoBehaviour
+public abstract partial class PassiveAbility : MonoBehaviour
 {
     public virtual IStatValueProvider DisplayStatSnapshot => null;
     [SerializeField]

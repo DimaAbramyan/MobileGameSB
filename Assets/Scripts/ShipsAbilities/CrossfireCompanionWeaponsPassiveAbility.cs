@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public sealed class CrossfireCompanionWeaponsPassiveAbility : PassiveAbility
+public sealed partial class CrossfireCompanionWeaponsPassiveAbility : PassiveAbility
 {
     [Header("Synchronized firing")]
     [SerializeField, Min(1)] private int triggerEveryShots = 1;

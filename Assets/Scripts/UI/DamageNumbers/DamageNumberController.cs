@@ -176,12 +176,13 @@ public sealed class DamageNumberController : MonoBehaviour
 
     private void CreateDamageNumber(DamageNumberRequest request)
     {
-        if (request.Damage <= 0f)
+        bool hasText = !string.IsNullOrEmpty(request.Text);
+        if (request.Damage <= 0f && !hasText)
         {
             return;
         }
 
-        if (TryUpdateAggregate(request))
+        if (!hasText && TryUpdateAggregate(request))
             return;
 
         if (activeNumbers.Count >= maxActiveNumbers)
@@ -208,12 +209,13 @@ public sealed class DamageNumberController : MonoBehaviour
             data,
             request.AggregationKey,
             request.Target));
-        aggregateNumberIds[request.AggregationKey] = numberId;
+        if (!hasText) aggregateNumberIds[request.AggregationKey] = numberId;
         view.Show(
             new Vector3(data.Position.x, data.Position.y, data.Position.z),
             data.Damage,
             GetColor(data.ModifierPercent, 1f),
-            GetScale(data.ModifierPercent));
+            GetScale(data.ModifierPercent),
+            request.Text);
     }
 
     private bool TryUpdateAggregate(DamageNumberRequest request)

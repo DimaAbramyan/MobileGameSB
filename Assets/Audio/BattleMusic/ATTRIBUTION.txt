@@ -1,0 +1,41 @@
+bright glitch d'n'b theme piano — obscure music.
+Source: https://opengameart.org/content/bright-glitch-dnb-theme-piano
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Optional creator credit: Gichco / obscure music (OpenGameArt).
+Original audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.
+
+Another Step Back — Of Far Different Nature.
+Source: https://opengameart.org/content/another-step-back
+CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
+Music: 'Another Step Back' by Of Far Different Nature (https://fardifferent.bandcamp.com/).
+Original audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.
+
+Gain — Of Far Different Nature.
+Source: https://opengameart.org/content/escape-album-14-tracks-deep-massive
+CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
+Music: 'Gain' by Of Far Different Nature (https://fardifferent.bandcamp.com/).
+Original audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.
+
+Hammer — Yubatake.
+Source: https://opengameart.org/content/hammer-2
+CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
+Credit: Yubatake / OpenGameArt.org.
+Original audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.
+
+Glory Days — Tricks & Traps.
+Source: https://opengameart.org/content/free-rhythm-game-music-pack-1
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Original audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.
+
+Foggy Day (feat. Sub-d) — < e s c p >.
+Source: https://escp-music.bandcamp.com/track/foggy-day-feat-sub-d
+CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
+Music by | e s c p | https://www.escp.space
+CC0 bass sample by Sub-d (https://freesound.org/).
+Original audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.
+
+Ride That Train — < e s c p >.
+Source: https://escp-music.bandcamp.com/track/ride-that-train
+CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
+Music by | e s c p | https://www.escp.space
+Original audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.

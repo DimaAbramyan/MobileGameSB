@@ -52,6 +52,9 @@ public sealed class LevelConfig : ScriptableObject
     [SerializeField, Min(0)] private int goldReward;
     [SerializeField, Min(0)] private int coreReward;
 
+    [SerializeField] private List<FragmentRewardEntry> fragmentRewards = new();
+    [SerializeField] private List<CosmeticRewardEntry> cosmeticRewards = new();
+
     [Header("Metal Drops")]
     [SerializeField] private MetalPickup metalPickupPrefab;
     [SerializeField] private List<WaveMetalDropSettings> waveMetalDrops = new();
@@ -85,6 +88,8 @@ public sealed class LevelConfig : ScriptableObject
     public string DisplayName => displayName;
     public LevelConfig RequiredLevel => requiredLevel;
     public bool BonusLevel => bonusLevel;
+    public IReadOnlyList<FragmentRewardEntry> FragmentRewards => fragmentRewards;
+    public IReadOnlyList<CosmeticRewardEntry> CosmeticRewards => cosmeticRewards;
     public int GoldReward => goldReward;
     public int CoreReward => coreReward;
     public MetalPickup MetalPickupPrefab => metalPickupPrefab;

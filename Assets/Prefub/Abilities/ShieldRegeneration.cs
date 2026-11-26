@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class ShieldRegeneration : MonoBehaviour
+public partial class ShieldRegeneration : MonoBehaviour
 {
     private ParentShip parentShip;
     private float shieldRegenCooldown;
@@ -8,8 +8,10 @@ public class ShieldRegeneration : MonoBehaviour
     private bool regenerationEnabled;
     // Restarted by either incoming damage or a completed recovery step.
     private float lastDamageTime;
+    private bool recoveryInProgress;
+    private float RecoveryInterval => shieldRegenCooldown / (recoveryInProgress ? parentShip.RunShieldRegenerationMultiplier : 1f);
 
-    private bool CanRegenerate => Time.time - lastDamageTime >= shieldRegenCooldown;
+    private bool CanRegenerate => Time.time - lastDamageTime >= RecoveryInterval;
 
     private void Awake()
     {
@@ -36,6 +38,7 @@ public class ShieldRegeneration : MonoBehaviour
 
     public void RestartCooldown()
     {
+        recoveryInProgress = false;
         lastDamageTime = Time.time;
         UpdateCooldownProgress();
     }
@@ -45,7 +48,7 @@ public class ShieldRegeneration : MonoBehaviour
         if (parentShip == null)
             return;
 
-        if (parentShip.IsDestroyed || parentShip.CurrentHealthPoints <= 0f)
+        if (parentShip.ShieldsSuppressed || parentShip.IsDestroyed || parentShip.CurrentHealthPoints <= 0f)
             return;
 
         UpdateCooldownProgress();
@@ -59,6 +62,7 @@ public class ShieldRegeneration : MonoBehaviour
 
         parentShip.NotifyShieldRegenerationStarted();
         parentShip.HealShield(1f);
+        recoveryInProgress = parentShip.CurrentShieldPoints < parentShip.MaximumShieldPoints;
         lastDamageTime = Time.time;
         UpdateCooldownProgress();
 
@@ -79,9 +83,15 @@ public class ShieldRegeneration : MonoBehaviour
         if (parentShip == null)
             return;
 
-        float progress = shieldRegenCooldown <= 0f
+        if (parentShip.ShieldsSuppressed)
+        {
+            parentShip.SetShieldRegenerationCooldownProgress(0f);
+            return;
+        }
+        float interval = RecoveryInterval;
+        float progress = interval <= 0f
             ? 1f
-            : (Time.time - lastDamageTime) / shieldRegenCooldown;
+            : (Time.time - lastDamageTime) / interval;
         parentShip.SetShieldRegenerationCooldownProgress(progress);
     }
 }

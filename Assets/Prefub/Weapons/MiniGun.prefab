@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 3864294040416813480}
   - component: {fileID: 1137429717882655063}
   - component: {fileID: 6099996349661636549}
+  - component: {fileID: 3100884205995624785}
   m_Layer: 0
   m_Name: MiniGun
   m_TagString: Untagged
@@ -60,7 +61,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: f5faa76c311bebb4482fc3bdbcdffcca, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -81,17 +82,17 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 2
+  m_SortingOrder: 100
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0}
+  m_Sprite: {fileID: 21300000, guid: 493b3f463e7a28d47a2cf0c377077927, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.5, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 1
 --- !u!114 &6099996349661636549
 MonoBehaviour:
@@ -108,6 +109,22 @@ MonoBehaviour:
   projectilePrefab: {fileID: 7717844111302252331, guid: 706e464bd5135fc41a46c7b729c11279, type: 3}
   projectileSpawn: {fileID: 2367555223665310854}
   weaponData: {fileID: 11400000, guid: adbac86bad3425b4ba6323b0b17f1d63, type: 2}
+--- !u!114 &3100884205995624785
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3783366818579219487}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 438214888e276c3489cfddc4d7f91733, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShipColorMaterialApplier
+  targetRenderers:
+  - {fileID: 1137429717882655063}
+  colorMask: {fileID: 2800000, guid: c0b32e43887ca3641a0c9fae46f37c04, type: 3}
+  useSpriteTextureAsMask: 1
 --- !u!1 &8832773770129793890
 GameObject:
   m_ObjectHideFlags: 0

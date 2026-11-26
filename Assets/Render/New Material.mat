@@ -37,22 +37,23 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: eadeca093fc68a94cb65bfe7f5d5fdb2, type: 3}
+        m_Texture: {fileID: 2800000, guid: 07fb5fe33c0704443880274d7a3da4d1, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMap:
-        m_Texture: {fileID: 2800000, guid: 2e010029f0eb53349bc3f49607176563, type: 3}
+        m_Texture: {fileID: 2800000, guid: 493b3f463e7a28d47a2cf0c377077927, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SpaceShipMask:
-        m_Texture: {fileID: 2800000, guid: d52602dcbc009e14d85c3c5a4e52a455, type: 3}
+        m_Texture: {fileID: 2800000, guid: 493b3f463e7a28d47a2cf0c377077927, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _AccentColor: {r: 0.6601516, g: 0.3706199, b: 1, a: 1}
-    - _PrimaryColor: {r: 0.7120013, g: 1, b: 0.52695405, a: 1}
-    - _SecondaryColor: {r: 0, g: 0.67687464, b: 1, a: 1}
+    - _AccentColor: {r: 0.42432484, g: 0.6981132, b: 0.4503961, a: 1}
+    - _PrimaryColor: {r: 0, g: 0.92346954, b: 1, a: 1}
+    - _SecondaryColor: {r: 0.47409168, g: 0.47708893, b: 0.28226686, a: 1}
+    - _WhiteReference: {r: 1, g: 0.958221, b: 0.958221, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

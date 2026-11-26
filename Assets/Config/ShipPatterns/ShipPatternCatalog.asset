@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 685a4eea186b55b4fb7fe00176768b70, type: 3}
+  m_Name: ShipPatternCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ShipPatternCatalog
+  patterns:
+  - {fileID: 11400000, guid: 1baa43c8a077dc04abaee8edd56e3cb2, type: 2}
+  - {fileID: 11400000, guid: ab8ff34eef45c564ca64fe8078fd857c, type: 2}
+  - {fileID: 11400000, guid: ae2ba2f59fcf8be4da478d254913e9f9, type: 2}
+  - {fileID: 11400000, guid: 4bb2f96cf37eb324385b69c30d0c014d, type: 2}
+  - {fileID: 11400000, guid: 23edab456eb25404587c1b7b88fedc20, type: 2}
+  - {fileID: 11400000, guid: a4e542ebf32616b41a6028f214cfa8e0, type: 2}
+  - {fileID: 11400000, guid: f987ed8ca2ed8f3418951634ce1232f2, type: 2}
+  - {fileID: 11400000, guid: 0a10f601dfe6af74991490623c7dbcda, type: 2}
+  - {fileID: 11400000, guid: d6fb8cd62c645a54b90d0e2328a27c28, type: 2}

@@ -21,6 +21,7 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
         public WavePreviewStateGraph InitialState;
         public WaveShootingPreviewSession.VisualState InitialVisuals;
         public List<WavePreviewEvent> InitialEvents;
+        public Transform Parent;
     }
 
     private readonly Wave owner;
@@ -30,12 +31,16 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
     private readonly Stopwatch timer = new();
     private readonly GameObject root;
     private readonly GameObject target;
+    private readonly LightAbsorptionView lightAbsorption;
+    private readonly LightAbsorptionSettings lightSettings;
     private readonly Mesh targetMesh;
     private readonly Material targetMaterial;
     private bool disposed;
     internal bool DeferRenderCapture { get; set; }
     private readonly Action<WavePreviewEvent> eventSink;
     private readonly int? spawnSeed;
+    private readonly WaveComposition composition;
+    private Vector3[] compositionTranslations;
     private readonly int presetRevision = EnemyPresetRevision.Value;
     public float Time { get; private set; }
     public int StepCount { get; private set; }
@@ -66,6 +71,7 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
         get { int count = 0; for (int i = 0; i < cues.Count; i++) if (cues[i].Started) count += cues[i].Session.EnemyCount; return count; }
     }
     public int ProjectileCount => projectiles.Count;
+    public BattleAnomalySimulation Anomalies { get; }
     public long Omitted
     {
         get
@@ -82,10 +88,17 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
     public EnemyProjectilePreviewWorld ProjectileWorld => projectiles;
 
     public WaveConductorShootingPreview(Wave owner, Vector3 targetPosition, Sprite targetSprite = null,
-        Action<WavePreviewEvent> eventSink = null, int? spawnSeed = null)
+        Action<WavePreviewEvent> eventSink = null, int? spawnSeed = null, BattleAnomalyPlan anomalyPlan = null)
     {
         this.owner = owner;
+        composition = owner.GetComponent<WaveComposition>();
+        if (composition != null && !composition.enabled) composition = null;
         this.eventSink = eventSink; this.spawnSeed = spawnSeed;
+        if (anomalyPlan?.HasAnomalies == true)
+        {
+            Anomalies = new BattleAnomalySimulation(anomalyPlan);
+            projectiles.ConfigureAnomalies(anomalyPlan, Anomalies);
+        }
         root = new GameObject("Wave Conductor Preview (temporary)") { hideFlags = HideFlags.HideAndDontSave };
         var scene = owner.gameObject.scene.IsValid() ? owner.gameObject.scene
             : UnityEngine.SceneManagement.SceneManager.GetActiveScene();
@@ -93,11 +106,20 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
         target = new GameObject("Preview Player") { hideFlags = HideFlags.HideAndDontSave };
         target.transform.SetParent(root.transform);
         TargetPosition = targetPosition;
+        lightSettings = anomalyPlan?.Find(BattleAnomalyKind.LightAbsorption)?.lightAbsorption;
+        if (lightSettings != null) lightAbsorption = new LightAbsorptionView(lightSettings, target.transform);
         WaveShootingPreviewSession.CreateTargetVisual(target, targetSprite, out targetMesh, out targetMaterial);
         AssemblyReloadEvents.beforeAssemblyReload += Dispose;
         EditorApplication.playModeStateChanged += OnPlayModeChanged;
         try
         {
+            if (composition != null)
+            {
+                if (!composition.TryResolve(WavePreviewGameplayCamera.GameplayCamera, owner.transform.position.z,
+                        out compositionTranslations, out string error, owner.transform))
+                    throw new InvalidOperationException("Invalid composition: " + error);
+                configurationObjects.Add((composition.Layout, EditorUtility.GetDirtyCount(composition.Layout)));
+            }
             var warning = owner.GetComponent<WaveDangerWarningController>();
             float warningDelay = warning != null && warning.ShouldPlayWarning ? warning.WarningDuration : 0f;
             var schedule = owner.ScheduledSubWaves;
@@ -127,10 +149,26 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
     {
         if (source == null || !source.TryGetComponent(out DirectedEnemySubWave wave))
         { UnsupportedCueCount++; return; }
-        cues.Add(new Cue { Index = index, Wave = wave, Delay = delay,
+        Transform parent = owner.transform;
+        if (composition != null)
+        {
+            var placement = new GameObject("Slot " + composition.Layout.Slots[index].Id) { hideFlags = HideFlags.HideAndDontSave };
+            placement.transform.SetParent(root.transform, false);
+            placement.transform.SetPositionAndRotation(owner.transform.position + compositionTranslations[index], owner.transform.rotation);
+            placement.transform.localScale = owner.transform.lossyScale;
+            parent = placement.transform;
+        }
+        cues.Add(new Cue { Index = index, Wave = wave, Delay = delay, Parent = parent,
             AttackRevision = wave.AttackPatternBehaviour != null ? wave.AttackPatternBehaviour.ConfigurationRevision : 0,
             SpawnOrder = WaveShootingPreviewSession.BuildSpawnOrder(wave,
-                spawnSeed.HasValue ? unchecked((int)NumericRandomStream.Hash((uint)spawnSeed.Value ^ (uint)index)) : (int?)null) });
+                composition != null ? composition.GetSlotSeed(index)
+                : spawnSeed.HasValue ? unchecked((int)NumericRandomStream.Hash((uint)spawnSeed.Value ^ (uint)index)) : (int?)null) });
+    }
+
+    public Transform GetPreviewParent(int cueIndex)
+    {
+        for (int i = 0; i < cues.Count; i++) if (cues[i].Index == cueIndex) return cues[i].Parent;
+        return owner.transform;
     }
 
     public int[] GetSpawnOrder(int cueIndex)
@@ -165,6 +203,12 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
             ObserveCoordinator();
             for (int i = 0; i < cues.Count; i++)
                 if (cues[i].Started) cues[i].Session.PrepareSharedStep(Time - cues[i].Delay, emissionBudget, deferPresentation);
+            if (Anomalies != null && EnemyEmissionOriginSettings.TryGetGameplayBounds(
+                    WavePreviewGameplayCamera.GameplayCamera, TargetPosition.z, out var bounds))
+            {
+                Anomalies.Step(step, bounds, TargetPosition);
+                if (Anomalies.PortalSettings != null) projectiles.SetSpatialPortals(Anomalies.Portals);
+            }
             projectiles.Step((StepCount + 1) * step, step, TargetPosition);
             Time = ++StepCount * step;
             afterStep?.Invoke(StepCount);
@@ -180,6 +224,7 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
     {
         using var profileScope = WavePreviewProfiler.Measure(WavePreviewProfiler.Area.Visibility);
         if (disposed) return;
+        if (lightAbsorption != null) lightAbsorption.Visible = visible;
         projectiles.SetVisible(visible);
         if (target.TryGetComponent<Renderer>(out var renderer)) renderer.forceRenderingOff = !visible;
         for (int i = 0; i < cues.Count; i++) cues[i].Session?.SetVisible(visible && cues[i].Started);
@@ -220,7 +265,7 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
                 eventSink?.Invoke(observation);
             };
             cue.Session = new WaveShootingPreviewSession(cue.Wave, false, true, 0, TargetPosition,
-                suppliedSpawnOrder: cue.SpawnOrder, previewParent: owner.transform,
+                suppliedSpawnOrder: cue.SpawnOrder, previewParent: cue.Parent,
                 sharedProjectiles: projectiles, sharedTarget: target,
                 eventSink: eventSink != null ? observe : null, eventTimeOffset: cue.Delay, eventCue: cue.Index);
             initializing = false;
@@ -236,9 +281,11 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
         projectiles.RegisterCamera(view.camera);
         SetVisible(visible);
         if (!visible) return;
+        lightAbsorption?.Attach(view.camera, WavePreviewGameplayCamera.GameplayCamera);
         if (Event.current.type == EventType.Repaint)
         {
             Handles.color = Color.cyan;
+            DrawAnomalyPreview();
             Handles.DrawWireDisc(TargetPosition, Vector3.forward, .4f);
             Handles.Label(TargetPosition + Vector3.down * .55f, "Preview Player · shared by all subwaves");
         }
@@ -255,6 +302,7 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        lightAbsorption?.Dispose();
         coordinatorPlayer?.Dispose();
         AssemblyReloadEvents.beforeAssemblyReload -= Dispose;
         EditorApplication.playModeStateChanged -= OnPlayModeChanged;

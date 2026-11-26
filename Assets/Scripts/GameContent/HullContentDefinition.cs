@@ -3,6 +3,9 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "HullContent", menuName = "Game Content/Hull")]
 public sealed class HullContentDefinition : CraftContentDefinition
 {
+    public PixelTrailCatalog trailCatalog;
+    public ShipSurfaceCatalog surfaceCatalog;
+    public ShipPatternCatalog patternCatalog;
     [SerializeField] private ShipData data;
     [SerializeField, Tooltip("Whether this hull can be selected for a new craft. Existing saved ships remain loadable.")]
     private bool isAvailableForCrafting = true;

@@ -14,6 +14,9 @@ public sealed class WeaponSelectionInfoController : MonoBehaviour
     [SerializeField] private StatDescriptionView descriptionView;
     [SerializeField] private Weapon runtimeWeapon;
     [SerializeField] private WeaponController runtimeWeaponController;
+    [SerializeField] private HangarItemDescriptionView summaryView;
+    [SerializeField] private ItemDetailedDescriptionPresenter detailedPresenter;
+    private WeaponContentDefinition inspectedWeapon;
     private WeaponContentDefinition shownWeapon;
     private CraftUIButton pointerPreview, navigationPreview;
     public WeaponContentDefinition DisplayedWeapon { get; private set; }
@@ -74,6 +77,7 @@ public sealed class WeaponSelectionInfoController : MonoBehaviour
 
     private void OnDisable()
     {
+        inspectedWeapon = null;
         if (contentProgressService != null) contentProgressService.ProgressChanged -= RefreshCurrent;
         pointerPreview = navigationPreview = null;
         if (craftCreationFlow != null)
@@ -92,10 +96,17 @@ public sealed class WeaponSelectionInfoController : MonoBehaviour
 
     public void SetRuntimeSource(Weapon weapon, WeaponController controller = null)
     { runtimeWeapon = weapon; runtimeWeaponController = controller; RefreshCurrent(); }
+    public void OpenDetailedDescription()
+    {
+        if (DisplayedWeapon == null) return;
+        if (detailedPresenter == null) { Debug.LogError("Weapon detailed description presenter is not connected.", this); return; }
+        detailedPresenter.Open(DisplayedWeapon, contentProgressService, statBlocksView);
+    }
 
     public void Preview(CraftUIButton button, bool pointer)
     {
         if (button == null || !(button.Content is WeaponContentDefinition)) return;
+        if (detailedPresenter != null && craftCreationFlow != null) inspectedWeapon = (WeaponContentDefinition)button.Content;
         if (pointer) pointerPreview = button; else navigationPreview = button;
         RefreshCurrent();
     }
@@ -108,7 +119,7 @@ public sealed class WeaponSelectionInfoController : MonoBehaviour
     private void RefreshCurrent()
     {
         WeaponContentDefinition weapon = craftCreationFlow != null
-            ? craftCreationFlow.GetWeaponForSlot(craftCreationFlow.FocusedWeaponSlotId) ?? craftCreationFlow.FocusedWeapon
+            ? inspectedWeapon ?? craftCreationFlow.GetWeaponForSlot(craftCreationFlow.FocusedWeaponSlotId) ?? craftCreationFlow.FocusedWeapon
             : shownWeapon;
         var preview = pointerPreview != null ? pointerPreview : navigationPreview;
         if (preview != null && preview.Content is WeaponContentDefinition hovered) weapon = hovered;
@@ -117,14 +128,16 @@ public sealed class WeaponSelectionInfoController : MonoBehaviour
 
     private void RefreshAssignedWeapon(string slotId)
     {
+        inspectedWeapon = null;
         RefreshCurrent();
     }
     private void RefreshAssignment(string slotId, WeaponContentDefinition weapon)
     {
+        inspectedWeapon = null;
         if (craftCreationFlow != null && craftCreationFlow.FocusedWeaponSlotId == slotId) RefreshCurrent();
     }
 
-    private void Refresh(WeaponContentDefinition _) => RefreshCurrent();
+    private void Refresh(WeaponContentDefinition _) { inspectedWeapon = null; RefreshCurrent(); }
 
     private void RefreshDetails(WeaponContentDefinition weapon)
     {
@@ -214,6 +227,7 @@ public sealed class WeaponSelectionInfoController : MonoBehaviour
         SetText(energyCostInfoText, $"Energy cost: {data.EnergyCost}");
         if (descriptionView != null) descriptionView.SetFallback(GetDescription(weapon));
         else SetText(descriptionText, GetDescription(weapon));
+        summaryView?.Bind(weapon, upgradeLevel, statBlocksView?.ValueResolver);
     }
 
     private void Clear()

@@ -97,6 +97,9 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
     private SerializedProperty formationOffsetStep;
     private SerializedProperty formationOffsetOrigin;
     private SerializedProperty formationCenterOffsetMode;
+    private SerializedProperty wingBend;
+    private DirectedWaveWingBend sceneWingBend;
+    private bool sceneWingBendReady;
     private SerializedProperty spacing;
     private SerializedProperty columns;
     private SerializedProperty rows;
@@ -313,6 +316,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         formationOffsetStep = FindBehaviourProperty("formationOffsetStep");
         formationOffsetOrigin = FindBehaviourProperty("formationOffsetOrigin");
         formationCenterOffsetMode = FindBehaviourProperty("formationCenterOffsetMode");
+        wingBend = FindBehaviourProperty("wingBend");
         spacing = FindBehaviourProperty("spacing");
         columns = FindBehaviourProperty("columns");
         rows = FindBehaviourProperty("rows");
@@ -440,6 +444,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
 
     private void UpdatePropertySources()
     {
+        sceneWingBendReady = false;
         serializedObject.Update();
         formationBehaviourSerializedObject?.Update();
         phaseEntryBehaviourSerializedObject?.Update();
@@ -621,7 +626,8 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         UpdatePropertySources();
 
         DirectedEnemySubWave wave = (DirectedEnemySubWave)target;
-        if (wave.UsesSeparateBehaviourComponents)
+        bool componentView = DrawComponentViewToggle(wave);
+        if (componentView)
         {
             DrawComponentComposition(wave);
             DrawPreviewHelp();
@@ -634,7 +640,8 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         }
 
         DrawIntro();
-        DrawLegacyComponentSetupOffer(wave);
+        if (!wave.UsesSeparateBehaviourComponents)
+            DrawLegacyComponentSetupOffer(wave);
         DrawSpawn();
         DrawPath();
         DrawFormation();
@@ -702,6 +709,17 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
             patrolInspectorChangeThisEvent,
             deferPatrolInvalidation);
         isEmbeddedBehaviourInspector = false;
+    }
+
+    private bool DrawComponentViewToggle(DirectedEnemySubWave wave)
+    {
+        if (!wave.UsesSeparateBehaviourComponents) return false;
+        string key = "DirectedSubWave.ComponentView." + wave.GetInstanceID();
+        bool previous = SessionState.GetBool(key, false);
+        bool current = EditorGUILayout.Toggle(new GUIContent("Component View",
+            "Show component links instead of the full SubWave settings. This only changes the Inspector."), previous);
+        if (current != previous) SessionState.SetBool(key, current);
+        return current;
     }
 
     private void DrawLegacyComponentSetupOffer(DirectedEnemySubWave wave)
@@ -1418,7 +1436,10 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
                     }
                 }
 
-                EditorGUILayout.HelpBox(
+                var completionFlag = completion.FindPropertyRelative("completeWhenAllEnemiesAreDefeated");
+                string warning = completionFlag != null && !completionFlag.hasMultipleDifferentValues ? WaveContextWarnings.Completion(completionFlag.boolValue) : null;
+                if (warning != null) EditorGUILayout.HelpBox(warning, MessageType.Info);
+                else EditorGUILayout.HelpBox(
                     "The current Completion contract is preserved exactly: "
                     + "the subwave completes after all spawned enemies are defeated. "
                     + "Additional completion rules can be added here later without changing existing waves.",
@@ -2381,6 +2402,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
                         }
                     }
                 }
+                DrawWingBendSettings();
                 using (var offset = new WaveInspectorSections.Scope(serializedObject, "FormationOffsets", "Per-Slot Offsets"))
                 {
                     if (offset.IsExpanded)
@@ -2410,6 +2432,30 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         }
 
         EditorGUILayout.EndFoldoutHeaderGroup();
+    }
+
+    private void DrawWingBendSettings()
+    {
+        var layout = (DirectedWaveFormationLayout)formationLayout.enumValueIndex;
+        if (!DirectedWaveWingBend.Supports(layout))
+            return;
+        using var section = new WaveInspectorSections.Scope(serializedObject, "FormationWingBend", "Wing Bend");
+        if (!section.IsExpanded)
+            return;
+        EditorGUILayout.PropertyField(wingBend.FindPropertyRelative("enabled"), new GUIContent("Enabled"));
+        if (!wingBend.FindPropertyRelative("enabled").boolValue)
+            return;
+        EditorGUILayout.LabelField("Left Wing", EditorStyles.boldLabel);
+        EditorGUILayout.PropertyField(wingBend.FindPropertyRelative("leftAngle"), new GUIContent("Angle",
+            "Positive angles bend both wings toward the same side. Only positions change."));
+        EditorGUILayout.PropertyField(wingBend.FindPropertyRelative("leftInnerBoundary"), new GUIContent("Inner Boundary",
+            "0: influence grows from the center. 1: only the outermost points bend."));
+        EditorGUILayout.LabelField("Right Wing", EditorStyles.boldLabel);
+        EditorGUILayout.PropertyField(wingBend.FindPropertyRelative("rightAngle"), new GUIContent("Angle"));
+        EditorGUILayout.PropertyField(wingBend.FindPropertyRelative("rightInnerBoundary"), new GUIContent("Inner Boundary"));
+        EditorGUILayout.PropertyField(wingBend.FindPropertyRelative("falloff"), new GUIContent("Falloff"));
+        if (layout == DirectedWaveFormationLayout.VerticalLine)
+            EditorGUILayout.HelpBox("Wings use local Y: Left is below the center, Right is above it.", MessageType.Info);
     }
 
     private void DrawEnemySlotSelectionControls()
@@ -3183,7 +3229,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
                     EditorGUILayout.LabelField($"Point {i}", EditorStyles.boldLabel);
 
                     GUI.enabled = i > 0;
-                    if (GUILayout.Button("↑", GUILayout.Width(28f)))
+                    if (GUILayout.Button("в†‘", GUILayout.Width(28f)))
                     {
                         MoveCustomFinalPoint(i, i - 1);
                         GUI.enabled = true;
@@ -3191,7 +3237,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
                     }
 
                     GUI.enabled = i < customFormationPoints.arraySize - 1;
-                    if (GUILayout.Button("↓", GUILayout.Width(28f)))
+                    if (GUILayout.Button("в†“", GUILayout.Width(28f)))
                     {
                         MoveCustomFinalPoint(i, i + 1);
                         GUI.enabled = true;
@@ -3795,7 +3841,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         SessionState.SetBool(legacyRotationKey, legacyRotationExpanded);
         if (legacyRotationExpanded)
         {
-            EditorGUILayout.HelpBox("Legacy override changes the enemy's own Layout Rotation. A shared Wave Attack Pattern can replace it. Configure new layouts in Attack Pattern → Shooting Behaviour → Layout Rotation.", MessageType.Info);
+            EditorGUILayout.HelpBox("Legacy override changes the enemy's own Layout Rotation. A shared Wave Attack Pattern can replace it. Configure new layouts in Attack Pattern в†’ Shooting Behaviour в†’ Layout Rotation.", MessageType.Info);
             EditorGUILayout.PropertyField(
                 overrideRotation,
                 new GUIContent("Use Legacy Rotation Override"));
@@ -3851,7 +3897,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         // New additive fields have no legacy counterpart; old waves can use them
         // without migrating their existing formation configuration.
         if (IsUsingLegacyConfigurationCompatibility()
-            && propertyName is "formationOffsetStep" or "formationOffsetOrigin" or "formationCenterOffsetMode")
+            && propertyName is "formationOffsetStep" or "formationOffsetOrigin" or "formationCenterOffsetMode" or "wingBend")
             return serializedObject.FindProperty($"formation.{propertyName}");
 
         if (IsUsingLegacyConfigurationCompatibility())
@@ -3897,7 +3943,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
                 or "spawnOrderStartAngle" or "parentEnemiesToSubWave"
                 or "formationLayout" or "formationFrozen"
                 or "formationCoordinateSpace" or "formationCenter" or "spacing"
-                or "formationOffsetStep" or "formationOffsetOrigin" or "formationCenterOffsetMode"
+                or "formationOffsetStep" or "formationOffsetOrigin" or "formationCenterOffsetMode" or "wingBend"
                 or "columns" or "rows" or "gridMatrixCells" or "arcRadius"
                 or "arcDegrees" or "shapePointCount" or "shapeRadius"
                 or "shapeFlattening" or "customFormationPoints"
@@ -4386,6 +4432,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         }
         // The points already contain the offset; applying it again would move them twice.
         formationOffsetStep.vector2Value = Vector2.zero;
+        wingBend.FindPropertyRelative("enabled").boolValue = false;
     }
 
     private void DrawPostBehavior()
@@ -4630,7 +4677,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
 
             using (new EditorGUI.DisabledScope(index <= 0))
             {
-                if (GUILayout.Button("↑", GUILayout.Width(28f)))
+                if (GUILayout.Button("в†‘", GUILayout.Width(28f)))
                 {
                     postCommands.MoveArrayElement(index, index - 1);
                     SetActivePostCommandIndex(index - 1);
@@ -4639,7 +4686,7 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
 
             using (new EditorGUI.DisabledScope(index >= postCommands.arraySize - 1))
             {
-                if (GUILayout.Button("↓", GUILayout.Width(28f)))
+                if (GUILayout.Button("в†“", GUILayout.Width(28f)))
                 {
                     postCommands.MoveArrayElement(index, index + 1);
                     SetActivePostCommandIndex(index + 1);
@@ -5243,13 +5290,13 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
 
                         using (new EditorGUI.DisabledScope(i <= 0))
                         {
-                            if (GUILayout.Button("↑", GUILayout.Width(28f)))
+                            if (GUILayout.Button("в†‘", GUILayout.Width(28f)))
                                 loopCommands.MoveArrayElement(i, i - 1);
                         }
 
                         using (new EditorGUI.DisabledScope(i >= loopCommands.arraySize - 1))
                         {
-                            if (GUILayout.Button("↓", GUILayout.Width(28f)))
+                            if (GUILayout.Button("в†“", GUILayout.Width(28f)))
                                 loopCommands.MoveArrayElement(i, i + 1);
                         }
 
@@ -6234,10 +6281,10 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         {
             bool catchingUp = previewRequestedTime - previewSampleElapsed > WaveShootingPreviewSession.StepInterval;
             EditorGUILayout.LabelField(catchingUp ? "Calculating" : previewPlaying ? "Playing" : "Paused",
-                $"{previewSampleElapsed:0.00} / {previewRequestedTime:0.00} s · {(previewFormationOnly ? "Formation" : "Timeline")}");
+                $"{previewSampleElapsed:0.00} / {previewRequestedTime:0.00} s В· {(previewFormationOnly ? "Formation" : "Timeline")}");
             if (shootingSession != null)
             {
-                EditorGUILayout.LabelField("Shooting Preview", $"{shootingSession.EnemyCount} enemies · {shootingSession.ProjectileCount}/2048 projectiles");
+                EditorGUILayout.LabelField("Shooting Preview", $"{shootingSession.EnemyCount} enemies В· {shootingSession.ProjectileCount}/2048 projectiles");
                 if (shootingSession.SequenceStatus != null)
                     EditorGUILayout.LabelField("Attack Sequence", shootingSession.SequenceStatus);
                 if (shootingSession.SequenceChildWaitTimeouts > 0)
@@ -6976,7 +7023,8 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         count = Mathf.Max(0, count);
         Vector3[] positions = new Vector3[count];
         for (int i = 0; i < count; i++)
-            positions[i] = GetFormationWorldPosition(i, wave);
+            positions[i] = ToWorld(wave, GetUnbentFormationLocalPosition(i, wave),
+                (DirectedWaveCoordinateSpace)formationCoordinateSpace.enumValueIndex);
 
         return DirectedWaveSpawnOrderResolver.Build(
             positions,
@@ -7988,7 +8036,34 @@ public sealed partial class DirectedEnemySubWaveEditor : Editor
         }
     }
 
-    private Vector3 GetFormationLocalPosition(
+    private Vector3 GetFormationLocalPosition(int index, DirectedEnemySubWave wave)
+    {
+        Vector3 position = GetUnbentFormationLocalPosition(index, wave);
+        if (formationFrozen.boolValue || !wingBend.FindPropertyRelative("enabled").boolValue
+            || !DirectedWaveWingBend.Supports((DirectedWaveFormationLayout)formationLayout.enumValueIndex))
+            return position;
+        if (!sceneWingBendReady)
+        {
+            var settings = new DirectedWaveWingBendSettings
+            {
+                enabled = true,
+                leftAngle = wingBend.FindPropertyRelative("leftAngle").floatValue,
+                rightAngle = wingBend.FindPropertyRelative("rightAngle").floatValue,
+                leftInnerBoundary = wingBend.FindPropertyRelative("leftInnerBoundary").floatValue,
+                rightInnerBoundary = wingBend.FindPropertyRelative("rightInnerBoundary").floatValue,
+                falloff = (DirectedWaveWingBendFalloff)wingBend.FindPropertyRelative("falloff").enumValueIndex
+            };
+            var bounds = new Bounds(GetUnbentFormationLocalPosition(0, wave), Vector3.zero);
+            for (int i = 1; i < GetEditorEffectiveEnemyCount(); i++)
+                bounds.Encapsulate(GetUnbentFormationLocalPosition(i, wave));
+            sceneWingBend = new DirectedWaveWingBend(settings,
+                (DirectedWaveFormationLayout)formationLayout.enumValueIndex, formationCenter.vector3Value, bounds);
+            sceneWingBendReady = true;
+        }
+        return sceneWingBend.Apply(position);
+    }
+
+    private Vector3 GetUnbentFormationLocalPosition(
         int index,
         DirectedEnemySubWave wave)
     {

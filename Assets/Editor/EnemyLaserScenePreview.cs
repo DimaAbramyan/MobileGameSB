@@ -12,7 +12,7 @@ public static class EnemyLaserScenePreview
         Vector3 start = position + (Vector3)geometry.LaserOffset;
         EnemyEmissionOriginSettings.TryGetGameplayBounds(WavePreviewGameplayCamera.GameplayCamera, start.z, out var bounds);
         float length = geometry.LengthAt(geometry.ResolveLength(start, direction, bounds), 0f);
-        DrawPath(start, direction, length, geometry.WidthAt(0f), bounds, shooting.ScreenBoundary, new Color(1f, .4f, .15f, .12f));
+        DrawPath(start, direction, length, geometry.WidthAt(0f), bounds, shooting.ScreenBoundary, new Color(1f, .4f, .15f, .12f), shooting.Laser.AutoLengthForBounces);
         if (shooting.ScreenBoundary.BounceOnScreenBounds && shooting.Laser.EnableTelegraph)
         {
             geometry = shooting.Laser.TelegraphGeometry;
@@ -20,13 +20,13 @@ public static class EnemyLaserScenePreview
             length = geometry.LengthAt(geometry.ResolveLength(start, direction, bounds), 0f);
             var colour = shooting.Laser.TelegraphColor;
             colour.a *= shooting.Laser.TelegraphOpacity;
-            DrawPath(start, direction, length, geometry.WidthAt(0f), bounds, shooting.ScreenBoundary, colour);
+            DrawPath(start, direction, length, geometry.WidthAt(0f), bounds, shooting.ScreenBoundary, colour, shooting.Laser.AutoLengthForBounces);
         }
     }
     private static void DrawPath(Vector3 start, Vector3 direction, float length, float width, Rect bounds,
-        EnemyProjectileScreenSettings screen, Color colour)
+        EnemyProjectileScreenSettings screen, Color colour, bool automatic)
     {
-        EnemyLaserGeometryUtility.BuildPath(start, direction, length, width, bounds, screen, segments);
+        EnemyLaserGeometryUtility.BuildPath(start, direction, length, width, bounds, screen, segments, automatic);
         for (int i = 0; i < segments.Count; i++)
         {
             var segment = segments[i];
@@ -87,7 +87,7 @@ public static class EnemyLaserScenePreview
                 continue;
             }
             if (shooting.ScreenBoundary.BounceOnScreenBounds) Draw(shooting, emitter.Position, direction);
-            EnemyLaserGeometryUtility.BuildPath(start, direction, length, width, bounds, shooting.ScreenBoundary, segments);
+            EnemyLaserGeometryUtility.BuildPath(start, direction, length, width, bounds, shooting.ScreenBoundary, segments, shooting.Laser.AutoLengthForBounces);
             var last = segments[segments.Count - 1];
             var tipDirection = new Vector3(last.Direction.x, last.Direction.y);
             var endpoint = new Vector3(last.Start.x, last.Start.y, start.z) + tipDirection * last.Length;

@@ -35,7 +35,7 @@ public sealed class ChainLightningWeapon : Weapon
         Vector3 sourcePosition = projectileSpawn.position;
         Vector3 searchOrigin = sourcePosition;
         int maxTargets = CurrentStats.MaxTargets;
-        float searchRadius = CurrentStats.TargetSearchRadius;
+        float searchRadius = CurrentStats.TargetSearchRadius * WeaponRunModifiers.WeaponRange;
 
         for (int targetIndex = 0; targetIndex < maxTargets; targetIndex++)
         {
@@ -53,7 +53,7 @@ public sealed class ChainLightningWeapon : Weapon
             dealDamageManager.DealDamage(
                 target,
                 Owner,
-                CurrentStats.Damage,
+                CurrentStats.Damage * (Owner != null ? Owner.RunWeaponDamageMultiplier : 1f),
                 weaponData.DamageType);
             searchOrigin = targetPosition;
         }

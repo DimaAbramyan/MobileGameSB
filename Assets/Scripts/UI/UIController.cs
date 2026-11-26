@@ -206,10 +206,9 @@ public class UIController : MonoBehaviour
             if (boundShip == null)
                 return;
 
-            SetValueText(
-                shieldValueText,
-                currentShield,
-                boundShip.MaximumShieldPoints);
+            if (boundShip.ShieldsSuppressed && shieldValueText != null)
+                shieldValueText.SetText("—");
+            else SetValueText(shieldValueText, currentShield, boundShip.MaximumShieldPoints);
         }
 
         private static void SetValueText(TMP_Text text, float current, float maximum)

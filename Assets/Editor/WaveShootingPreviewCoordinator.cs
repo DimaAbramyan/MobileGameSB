@@ -87,7 +87,7 @@ public sealed partial class WaveShootingPreviewSession : IWaveAttackCoordinatorP
             }
         }
         for (int i = volleys.Count - 1; i >= 0; i--)
-            if (!volleys[i].Slot.Entrance) { volleyPool.Push(volleys[i]); volleys.RemoveAt(i); }
+            if (!volleys[i].Slot.Entrance) { volleys[i].LaunchOrder.Cancel(); CancelPredictions(volleys[i]); ReleaseVolleyCompletion(volleys[i]); volleyPool.Push(volleys[i]); volleys.RemoveAt(i); }
         InitializeCoordinatorCycles();
     }
     private void TickCoordinatorSequence(float time)

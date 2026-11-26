@@ -10,6 +10,8 @@ public sealed class RunLootController : MonoBehaviour
     [SerializeField] private LootView lootPrefab;
 
     private PlayerResourceWallet resourceWallet;
+    private ResourceSaveData restoredLoot;
+    [InjectOptional] private WaveCheckpointService checkpoints;
     private readonly Dictionary<ResourceKind, PlayerResource> runResources = new();
     private readonly Dictionary<ResourceKind, LootView> lootViews = new();
 
@@ -21,6 +23,7 @@ public sealed class RunLootController : MonoBehaviour
 
         UnsubscribeWallet();
         resourceWallet = wallet;
+        restoredLoot = checkpoints?.PendingResume?.loot;
         SubscribeWallet();
     }
 
@@ -28,6 +31,22 @@ public sealed class RunLootController : MonoBehaviour
     {
         if (lootGained == null)
             lootGained = transform;
+    }
+
+    private void Start()
+    {
+        var restored = restoredLoot;
+        if (restored == null || resourceWallet == null) return;
+        RestoreLoot(ResourceKind.Metal, restored.metal);
+        RestoreLoot(ResourceKind.Gold, restored.gold);
+        RestoreLoot(ResourceKind.Chip, restored.cores);
+    }
+    private void RestoreLoot(ResourceKind kind, int amount)
+    {
+        if (amount <= 0) return;
+        var resource = new PlayerResource(resourceWallet.Get(kind).Definition, amount);
+        runResources[kind] = resource;
+        ShowResource(resource);
     }
 
     private void OnEnable()
@@ -68,7 +87,11 @@ public sealed class RunLootController : MonoBehaviour
 
         runResource.Add(amount);
 
-        if (!lootViews.TryGetValue(resource.Kind, out LootView lootView)
+        ShowResource(runResource);
+    }
+    private void ShowResource(PlayerResource runResource)
+    {
+        if (!lootViews.TryGetValue(runResource.Kind, out LootView lootView)
             || lootView == null)
         {
             if (lootPrefab == null || lootGained == null)
@@ -80,7 +103,7 @@ public sealed class RunLootController : MonoBehaviour
             }
 
             lootView = Instantiate(lootPrefab, lootGained);
-            lootViews[resource.Kind] = lootView;
+            lootViews[runResource.Kind] = lootView;
         }
 
         lootView.Set(runResource);

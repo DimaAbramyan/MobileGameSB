@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class ShipSelect : MonoBehaviour
+public partial class ShipSelect : MonoBehaviour
 {
     private PlayerController playerController;
     private readonly List<ShipVisual> shipVisuals = new List<ShipVisual>();
@@ -46,6 +46,7 @@ public class ShipSelect : MonoBehaviour
 
         public void Hide()
         {
+            Ship.GetComponent<ShipColorMaterialApplier>()?.SetVisible(false);
             if (sprite != null)
                 sprite.enabled = false;
             if (collider != null)
@@ -60,6 +61,7 @@ public class ShipSelect : MonoBehaviour
 
         public void Show()
         {
+            Ship.GetComponent<ShipColorMaterialApplier>()?.SetVisible(true);
             if (sprite != null)
                 sprite.enabled = true;
             if (collider != null)
@@ -112,9 +114,26 @@ public class ShipSelect : MonoBehaviour
         ActivateShip(availableShips[0]);
     }
 
+    internal void SetTeamShieldSuppression(float multiplier)
+    {
+        foreach (var visual in shipVisuals)
+            if (visual.Ship != null) visual.Ship.SetShieldSuppression(multiplier);
+    }
+
+    internal BattleAnomalySimulation AnomalySimulation { get; set; }
+    internal void SetTeamProjectileDamageMultiplier(float multiplier)
+    {
+        foreach (var visual in shipVisuals)
+            if (visual.Ship != null) visual.Ship.AnomalyProjectileDamageMultiplier = multiplier;
+    }
+
+    internal bool NebulaBlocksSwitch => AnomalySimulation != null && playerController != null
+        && playerController.CurrentShip != null && !playerController.CurrentShip.IsDestroyed
+        && AnomalySimulation.BlocksSwitch(playerController.CurrentShip.transform.position);
+
     public void SwitchShip()
     {
-        if (playerController == null || playerController.ShipSwitchLocked)
+        if (playerController == null || playerController.ShipSwitchLocked || NebulaBlocksSwitch)
             return;
 
         List<ParentShip> availableShips = GetAvailableShips();
@@ -154,8 +173,12 @@ public class ShipSelect : MonoBehaviour
         ship.GetComponent<WeaponController>()?.HideWeapons();
         ship.gameObject.SetActive(false);
 
-        if (playerController == null || playerController.CurrentShip != ship)
-            return playerController != null && playerController.CurrentShip != null;
+        if (playerController == null) return false;
+        // Another ship may die inside OnDied before this callback finishes.
+        // A stale non-null CurrentShip must not hide the subsequent team defeat.
+        var current = playerController.CurrentShip;
+        if (current != ship && current != null && !current.IsDestroyed && !defeatedShips.Contains(current))
+            return true;
 
         List<ParentShip> availableShips = GetAvailableShips();
         if (availableShips.Count == 0)

@@ -8,7 +8,10 @@ public sealed class ShieldCreateAbility : ActiveAbility
     [SerializeField, HideInInspector] private ShieldAbilityPrefab shieldPrefab;
 
     // Start runs after ParentShip.Awake has applied the configured recovery settings.
-    private void Start() => RestartRecovery();
+    private void Start()
+    {
+        if (!HasRestoredRecoveryState && !IsOverclocked) RestartRecovery();
+    }
 
     protected override void ApplySpecificShipMetaStats(
         ShipMetaRuntimeStats stats)

@@ -259,11 +259,15 @@ public sealed class EnemyShootingSettingsDrawer : PropertyDrawer
     private static string GroupKey(SerializedProperty property, bool projectile) =>
         "EnemyShootingInspector." + property.serializedObject.targetObject.GetInstanceID() + "." + property.propertyPath
         + (projectile ? ".Projectile" : ".Behaviour");
-    public static bool IsGroupExpanded(SerializedProperty property, bool projectile) => SessionState.GetBool(GroupKey(property, projectile), true);
+    public static bool IsGroupExpanded(SerializedProperty property, bool projectile) => WaveInspectorSections.UsesDirectedState(property.serializedObject)
+        ? WaveInspectorSections.ReadState(property.serializedObject, "Category:" + property.propertyPath + (projectile ? ".Projectile" : ".Behaviour"))
+        : SessionState.GetBool(GroupKey(property, projectile), true);
     public static void SetGroupExpanded(SerializedProperty property, bool projectile, bool expanded)
     {
         if (IsGroupExpanded(property, projectile) == expanded) return;
-        SessionState.SetBool(GroupKey(property, projectile), expanded);
+        if (WaveInspectorSections.UsesDirectedState(property.serializedObject))
+            WaveInspectorSections.WriteState(property.serializedObject, "Category:" + property.propertyPath + (projectile ? ".Projectile" : ".Behaviour"), expanded);
+        else SessionState.SetBool(GroupKey(property, projectile), expanded);
     }
 
     public static float SettingsHeight(SerializedProperty shooting, SerializedProperty timing = null, bool hasDelay = false)
@@ -277,6 +281,7 @@ public sealed class EnemyShootingSettingsDrawer : PropertyDrawer
         if (!IsGroupExpanded(shooting, projectile)) return height;
         bool linked = EnemyPresetInspector.Linked(shooting, projectile);
         var display = linked ? EnemyPresetInspector.DisplayShooting(shooting, timing) : shooting;
+        using var foldoutState = new WaveInspectorSections.DisplayStateScope(shooting, display);
         height += EnemyPresetInspector.Height(shooting, timing, projectile);
         height += WaveInspectorSections.Height(shooting, projectile ? VisibleProjectileSections(display, shooting) : VisibleBehaviourSections(display, shooting),
             field => FieldHeight(display, field));
@@ -287,13 +292,14 @@ public sealed class EnemyShootingSettingsDrawer : PropertyDrawer
                 height += EnemyAttackPatternFields.TimingHeight(linked ? EnemyPresetInspector.DisplayTiming(shooting, timing) : timing, hasDelay) - Line;
         }
         else { height += Line; if (GetDnaWarning(display) != null) height += 62f; }
+        height += WaveContextWarnings.Height(WaveContextWarnings.Shooting(display, projectile));
         return height;
     }
 
     public static string SpeedSource(SerializedProperty shooting)
     {
         if (shooting.FindPropertyRelative("projectileType").intValue == (int)EnemyProjectileType.Laser)
-            return "Laser: released direction is locked. Timing uses the existing attack schedule.";
+            return "Laser: Follow Layout Rotation controls active direction; movement speed settings do not move the beam.";
         if (shooting.FindPropertyRelative("initialSpeedMode").enumValueIndex == (int)EnemyProjectileInitialSpeedMode.Random)
             return "Initial speed: Random range (base speed is unused)";
         if (shooting.FindPropertyRelative("overrideProjectileBaseSpeed").boolValue)
@@ -368,6 +374,7 @@ public sealed class EnemyShootingSettingsDrawer : PropertyDrawer
         EnemyPresetInspector.Draw(ref position, property, timing, projectile);
         bool linked = EnemyPresetInspector.Linked(property, projectile);
         var display = linked ? EnemyPresetInspector.DisplayShooting(property, timing) : property;
+        using var foldoutState = new WaveInspectorSections.DisplayStateScope(property, display);
         if (!projectile && timing != null && WaveInspectorSections.Header(ref position, property, "Attack Timing"))
         {
             using (new EditorGUI.DisabledScope(linked))
@@ -401,6 +408,8 @@ public sealed class EnemyShootingSettingsDrawer : PropertyDrawer
                 position.y += 62f;
             }
         }
+        string contextWarning = WaveContextWarnings.Shooting(display, projectile);
+        WaveContextWarnings.Draw(ref position, contextWarning, WaveContextWarnings.ShootingSeverity(contextWarning));
         EditorGUI.indentLevel--;
     }
 
@@ -566,7 +575,7 @@ public sealed class EnemyShootingSettingsDrawer : PropertyDrawer
         var type = (EnemyEmissionLayoutType)layout.FindPropertyRelative("type").enumValueIndex;
         int directions = type == EnemyEmissionLayoutType.Radial || type == EnemyEmissionLayoutType.Sector
             ? Mathf.Max(1, layout.FindPropertyRelative("directionsCount").intValue)
-            : type == EnemyEmissionLayoutType.Circle ? Mathf.Max(1, layout.FindPropertyRelative("emitterCount").intValue) : 1;
+            : (type == EnemyEmissionLayoutType.Circle || type == EnemyEmissionLayoutType.Linear) ? Mathf.Max(1, layout.FindPropertyRelative("emitterCount").intValue) : 1;
         int perDirection = property.FindPropertyRelative("shotGunMode").intValue
             == (int)EnemyProjectileShotGunMode.ShotGun
             ? property.FindPropertyRelative("shotGunProjectileCount").intValue

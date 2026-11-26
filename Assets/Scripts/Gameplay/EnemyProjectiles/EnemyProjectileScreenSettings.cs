@@ -19,7 +19,7 @@ public struct EnemyProjectileScreenSettings
     public const EnemyChildAttackBoundaries DefaultBounceEdges = EnemyChildAttackBoundaries.Left | EnemyChildAttackBoundaries.Right;
     public bool BounceOnScreenBounds => bounceOnScreenBounds;
     public bool OverrideBaseBounceTime => overrideBaseBounceTime;
-    public int MaximumBounces => extraBounceCount >= int.MaxValue - 1 ? int.MaxValue : Mathf.Max(0, extraBounceCount) + 1;
+    public int MaximumBounces => extraBounceCount >= int.MaxValue - 1 ? int.MaxValue : Mathf.Max(0, extraBounceCount + 1);
     public bool CanBounce(int completed) => !overrideBaseBounceTime || completed < MaximumBounces;
     public EnemyChildAttackBoundaries BounceEdges => (EnemyChildAttackBoundaries)(bounceEdges ^ (int)DefaultBounceEdges) & EnemyChildAttackBoundaries.All;
     public bool DestroyOutsideScreen => !disabled;
@@ -31,6 +31,6 @@ public struct EnemyProjectileScreenSettings
     {
         disabled = !enabled; offsetMode = mode; boundaryOffset = offset; bounceOnScreenBounds = bounce;
         bounceEdges = (int)(edges ^ DefaultBounceEdges); overrideBaseBounceTime = overrideBounceTime;
-        extraBounceCount = Mathf.Max(1, maximumBounces) - 1;
+        extraBounceCount = Mathf.Max(0, maximumBounces) - 1;
     }
 }

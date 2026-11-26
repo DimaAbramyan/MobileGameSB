@@ -8,6 +8,11 @@ public class Projectile : MonoBehaviour
     [Inject] protected SoundManager audioManager;
     [Inject] private DealDamageManager dealDamageManager;
     [Inject] private EnemyManager enemyManager;
+    [InjectOptional] private PlayerProjectileCollisionRegistry projectileRegistry;
+    [SerializeField, Tooltip("Exclude this projectile from Spatial Portals, for example when using a custom persistent trail.")]
+    private bool excludeFromPortals;
+    private bool canUsePortals;
+    public bool ExcludesPortals => excludeFromPortals || SpatialPortalGeometry.HasTrail(this);
 
     private ProjectilePoolController poolController;
     private bool isActive;
@@ -60,13 +65,20 @@ public class Projectile : MonoBehaviour
     private readonly List<IProjectileRuntimeLifecycleHandler> lifecycleHandlers = new();
     private bool isExternalLifetimeManaged;
     public ParentShip Owner { get; set; }
+    internal bool IsWeaponProjectile { get; private set; }
     Vector3 startPosition;
     public float GetDamage() => damage;
+    internal float ScaleImpactDamage(float amount)
+    {
+        if (Owner == null) return amount;
+        return amount * Owner.AnomalyProjectileDamageMultiplier * (IsWeaponProjectile ? Owner.RunWeaponDamageMultiplier : 1f);
+    }
     public float GetSpeed() => speed;
     public IReadOnlyList<EnemyDebuffApplication> EnemyDebuffs => enemyDebuffs;
 
     public void Awake()
     {
+        canUsePortals = !ExcludesPortals;
         spriteRenderer = GetComponent<SpriteRenderer>();
         physicsBody = GetComponent<Rigidbody2D>();
         projectileColliders = GetComponentsInChildren<Collider2D>(true);
@@ -108,6 +120,7 @@ public class Projectile : MonoBehaviour
         disableColliderAfterFirstPhysicsStep = false;
         completedPhysicsSteps = 0;
         Owner = null;
+        IsWeaponProjectile = false;
         ignoredDamageTarget = null;
         hasSecondaryProjectileRuntimeStats = false;
         secondaryProjectileRuntimeStats = default;
@@ -167,10 +180,13 @@ public class Projectile : MonoBehaviour
         if (fadeTime <= 0f)
             ReturnToPool();
     }
-    public void Init(ProjectileParams param, ProjectileRuntimeConfig runtimeConfig, ParentShip owner)
+    public void Init(ProjectileParams param, ProjectileRuntimeConfig runtimeConfig, ParentShip owner,
+        bool isWeaponProjectile = false)
     {
         isActive = true;
-        speed = param.speed;
+        var modifiers = owner != null ? owner.WeaponRunModifiers : RunBuffModifiers.Identity;
+        speed = param.speed * modifiers.ProjectileSpeed;
+        transform.localScale = initialScale * modifiers.ProjectileSize;
         damage = param.damage;
         baseDamage = param.damage;
         damageMultiplierByDistance = runtimeConfig.damageMultiplierByDistance;
@@ -179,8 +195,8 @@ public class Projectile : MonoBehaviour
         maxLength = runtimeConfig.secondaryProjectile != null
                     && runtimeConfig.secondarySpawnTrigger
                     == SecondaryProjectileSpawnTrigger.AfterTravelDistance
-            ? Mathf.Max(param.maxLength, runtimeConfig.secondaryTravelDistance)
-            : param.maxLength;
+            ? Mathf.Max(param.maxLength, runtimeConfig.secondaryTravelDistance) * modifiers.WeaponRange
+            : param.maxLength * modifiers.WeaponRange;
         DamageType = runtimeConfig.damageType;
         remainingLifetime = Mathf.Max(0.02f, runtimeConfig.projectileLifetime);
         lifetimeFadeDuration = Mathf.Clamp(
@@ -211,8 +227,9 @@ public class Projectile : MonoBehaviour
         transform.rotation = Quaternion.Euler(0, 0, angle+90);
         startPosition = transform.position;
         runtimeBehaviors = new ProjectileRuntimeBehaviorSet(dealDamageManager, enemyManager);
-        runtimeBehaviors.Build(runtimeConfig, this);
+        runtimeBehaviors.Build(runtimeConfig, this, modifiers);
         Owner = owner;
+        IsWeaponProjectile = isWeaponProjectile;
         isExternalLifetimeManaged = false;
         for (int index = 0; index < lifecycleHandlers.Count; index++)
             lifecycleHandlers[index].Initialize(this, runtimeConfig);
@@ -268,7 +285,7 @@ public class Projectile : MonoBehaviour
                 maxAngle = 0f
             },
             runtimeConfig,
-            Owner);
+            Owner, IsWeaponProjectile);
         spawnedProjectile.ignoredDamageTarget = ignoredTarget;
         return true;
     }
@@ -307,7 +324,15 @@ public class Projectile : MonoBehaviour
 
         UpdateColliderLifetime();
         runtimeBehaviors?.Move(this);
-        traveledDistance += Vector3.Distance(lastTravelPosition, transform.position);
+        Vector3 next = transform.position;
+        traveledDistance += Vector3.Distance(lastTravelPosition, next);
+        if (canUsePortals && Owner != null && projectileRegistry != null
+            && SpatialPortalGeometry.TryMoveTransform(projectileRegistry.SpatialPortals, lastTravelPosition, next, out var destination))
+        {
+            startPosition += destination - next;
+            if (physicsBody != null) physicsBody.position = destination;
+            transform.position = destination;
+        }
         lastTravelPosition = transform.position;
         runtimeBehaviors?.Tick(this);
         if ((transform.position - startPosition).sqrMagnitude > maxLength * maxLength)

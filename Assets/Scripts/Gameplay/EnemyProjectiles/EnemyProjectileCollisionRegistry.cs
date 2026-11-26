@@ -26,6 +26,19 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
     public void RemoveWaveClearPurgeField(int id) => waveClearPurgeFields.Remove(id);
     private readonly List<EnemyProjectileSpawnRequest> burstSpawnRequests = new(32);
     private readonly List<BlackHoleActive> regionSpeedFields = new(2);
+    private readonly HashSet<EnemyProjectile> legacyProjectiles = new();
+    internal bool AnomalyProtectsProjectiles { get; private set; }
+
+    internal void SetAnomalyProjectileProtection(bool enabled)
+    {
+        if (AnomalyProtectsProjectiles == enabled) return;
+        AnomalyProtectsProjectiles = enabled;
+        foreach (var projectile in legacyProjectiles)
+            if (projectile != null) projectile.RefreshCharacteristicVisual();
+    }
+
+    internal void RegisterLegacyProjectile(EnemyProjectile projectile) => legacyProjectiles.Add(projectile);
+    internal void UnregisterLegacyProjectile(EnemyProjectile projectile) => legacyProjectiles.Remove(projectile);
 
     public void RegisterRegionSpeedField(BlackHoleActive ability)
     {
@@ -62,6 +75,12 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
     private int nextTargetId = 1;
     private int nextBurstProjectileConfigId = 1;
     private EnemyProjectileEcsSpawner burstProjectileSpawner;
+    private readonly Dictionary<int, EnemyProjectileEcsSpawner> compositionSpawners = new();
+    private readonly Dictionary<int, List<EnemyProjectileSpawnRequest>> compositionBurstRequests = new();
+    public void RegisterCompositionSpawner(int id, EnemyProjectileEcsSpawner spawner)
+    { compositionSpawners.Add(id, spawner); compositionBurstRequests.Add(id, new List<EnemyProjectileSpawnRequest>()); }
+    public void UnregisterCompositionSpawner(int id)
+    { compositionSpawners.Remove(id); compositionBurstRequests.Remove(id); }
 
     [Inject] private PlayerController playerController;
 
@@ -175,12 +194,37 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
         return configId;
     }
 
+    private bool battleStopped;
+    public void ClearForLevelTransition()
+    {
+        if (battleStopped || entityWorld == null || !entityWorld.IsCreated || !entityManager.Exists(registryEntity)) return;
+        entityManager.CompleteAllTrackedJobs();
+        entityManager.GetBuffer<EnemyProjectileResolutionEvent>(registryEntity).Clear();
+        entityManager.GetBuffer<EnemyProjectileBurstSpawnRequest>(registryEntity).Clear();
+        burstSpawnRequests.Clear();
+        waveClearPurgeFields.Clear();
+    }
+
+    internal SpatialPortalPair SpatialPortals { get; set; }
+
+    public void StopBattle()
+    {
+        battleStopped = true;
+        enabled = false;
+        if (entityWorld == null || !entityWorld.IsCreated || !entityManager.Exists(registryEntity)) return;
+        entityManager.GetBuffer<EnemyProjectileResolutionEvent>(registryEntity).Clear();
+        entityManager.GetBuffer<EnemyProjectileBurstSpawnRequest>(registryEntity).Clear();
+        entityManager.DestroyEntity(registryEntity);
+    }
+
     private void FixedUpdate()
     {
+        if (battleStopped) return;
         if (!EnsureRegistryEntity())
             return;
 
         ResolveEvents();
+        if (battleStopped) return;
         ResolveBurstSpawnRequests();
         UpdateTargetSnapshot();
     }
@@ -189,7 +233,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
     {
         if (entityWorld != null && entityWorld.IsCreated)
         {
-            EntityQuery projectiles = entityManager.CreateEntityQuery(
+            using EntityQuery projectiles = entityManager.CreateEntityQuery(
                 ComponentType.ReadOnly<EnemyProjectileStaticData>());
             entityManager.DestroyEntity(projectiles);
 
@@ -260,7 +304,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
             bool anchor=EnemyProjectileTargetPositionUtility.IsHidden(entityManager,entity);
             if(anchor && !systemCleanup)continue;
             if (entityManager.HasComponent<EnemyCompositeCenter>(entity) && !(anchor&&systemCleanup)) continue;
-            if (!systemCleanup && entityManager.GetComponentData<EnemyProjectileStaticData>(entity).Characteristic
+            if (!systemCleanup && entityManager.GetComponentData<EnemyProjectileStaticData>(entity).DestructionCharacteristic
                 == EnemyProjectileCharacteristic.Indestructible) continue;
             if (entityManager.GetComponentData<EnemyProjectileResolution>(entity).Kind
                 != EnemyProjectileResolutionKind.None) continue;
@@ -283,6 +327,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
 
     private bool EnsureRegistryEntity()
     {
+        if (battleStopped || (entityWorld != null && !entityWorld.IsCreated)) return false;
         if (entityWorld != null
             && entityWorld.IsCreated
             && entityManager.Exists(registryEntity))
@@ -333,15 +378,22 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
                 case EnemyProjectileResolutionKind.Intercepted:
                     target.Interceptor?.NotifyEnemyProjectileIntercepted();
                     break;
+                case EnemyProjectileResolutionKind.Grazed:
+                    playerController?.TryAwardGrazing(target.Ship);
+                    break;
                 case EnemyProjectileResolutionKind.HitPlayer:
                     if (IsCurrentShip(target.Ship))
                     {
-                        if (resolutionEvent.UseConfiguredDamage == 2) target.Ship.TryTakeConfiguredDamage(resolutionEvent.Damage,resolutionEvent.DamageType);
+                        if (resolutionEvent.IsPeriodic != 0) target.Ship.TryTakePeriodicDamage(resolutionEvent.Damage);
+                        else if (resolutionEvent.UseConfiguredDamage == 2) target.Ship.TryTakeConfiguredDamage(resolutionEvent.Damage,resolutionEvent.DamageType);
                         else if (resolutionEvent.UseConfiguredDamage != 0) target.Ship.TryTakeConfiguredDamage(resolutionEvent.Damage);
                         else target.Ship.TryTakeDamage(resolutionEvent.Damage);
                     }
                     break;
             }
+            // A lethal hit can finish the battle and structurally destroy projectiles.
+            // Never touch the captured buffer again after that callback.
+            if (battleStopped) return;
         }
 
         events.Clear();
@@ -355,21 +407,30 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
         for (int index = 0; index < requests.Length; index++)
         {
             EnemyProjectileBurstSpawnRequest request = requests[index];
-            if (burstProjectileSpawner == null
-                || !burstProjectileConfigsById.TryGetValue(
+            if (!burstProjectileConfigsById.TryGetValue(
                     request.BurstProjectileConfigId,
                     out EnemyBullet projectile))
             {
                 continue;
             }
 
-            burstProjectileSpawner.AppendBurstSpawnRequest(burstSpawnRequests, request, projectile);
+            if (request.CompositionOwner != 0)
+            {
+                if (compositionSpawners.TryGetValue(request.CompositionOwner, out var scoped))
+                    scoped.AppendBurstSpawnRequest(compositionBurstRequests[request.CompositionOwner], request, projectile);
+            }
+            else burstProjectileSpawner?.AppendBurstSpawnRequest(burstSpawnRequests, request, projectile);
         }
 
         // Structural spawns invalidate dynamic buffer handles.
         requests.Clear();
         if (burstSpawnRequests.Count > 0)
             burstProjectileSpawner.TrySpawnBatch(burstSpawnRequests);
+        foreach (var pair in compositionBurstRequests)
+        {
+            if (pair.Value.Count > 0) compositionSpawners[pair.Key].TrySpawnBatch(pair.Value);
+            pair.Value.Clear();
+        }
     }
 
     private void UpdateTargetSnapshot()
@@ -487,7 +548,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
                 bool isHullCircle = target.Kind == EnemyProjectileCollisionTargetKind.PlayerShip
                     && collider is CircleCollider2D;
                 float2 hullCenter = new float2(bounds.center.x, bounds.center.y);
-                snapshot.Add(new EnemyProjectileCollisionTarget
+                var colliderTarget = new EnemyProjectileCollisionTarget
                 {
                     TargetId = target.Id,
                     Kind = target.Kind,
@@ -498,9 +559,53 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
                     Radius = isHullCircle ? Mathf.Max(bounds.extents.x, bounds.extents.y) : 0f,
                     Min = new float2(bounds.min.x, bounds.min.y),
                     Max = new float2(bounds.max.x, bounds.max.y)
-                });
+                };
+                if (target.Kind == EnemyProjectileCollisionTargetKind.PlayerShip && playerController.GrazingActive)
+                {
+                    GrazingGeometry.SetShape(ref colliderTarget, collider, bounds);
+                    playerController.ConfigureGrazingTarget(ref colliderTarget, target.Ship);
+                }
+                snapshot.Add(colliderTarget);
             }
         }
+    }
+
+    internal void CheckLegacyGrazing(ref GrazingPass pass, Collider2D projectile, Vector2 displacement)
+    {
+        if (battleStopped || pass.Awarded || playerController == null || !playerController.GrazingActive
+            || projectile == null || !projectile.isActiveAndEnabled) return;
+        var ship = playerController.CurrentShip;
+        var hitbox = ship != null ? ship.DamageHitboxCollider : null;
+        if (hitbox == null || !hitbox.isActiveAndEnabled) return;
+
+        var target = GrazingGeometry.Target(hitbox);
+        if (hitbox is BoxCollider2D or CapsuleCollider2D) target.IsBox = 1;
+        target.TargetId = ship.GetInstanceID();
+        playerController.ConfigureGrazingTarget(ref target, ship);
+        if (target.GrazingPadding <= 0f) return;
+
+        var bounds = projectile.bounds;
+        float radius = projectile is CircleCollider2D
+            ? Mathf.Max(bounds.extents.x, bounds.extents.y) : ((Vector2)bounds.extents).magnitude;
+        var travel = new float2(displacement.x, displacement.y);
+        var previous = new EnemyProjectilePreviousPosition { Value = new float2(bounds.center.x, bounds.center.y) };
+        var end = previous.Value + travel;
+        if (target.IsCircle != 0 && projectile is BoxCollider2D or CapsuleCollider2D)
+        {
+            // Move the ship circle against the stationary projectile shape in relative coordinates.
+            var box = GrazingGeometry.Target(projectile);
+            box.IsBox = 1;
+            box.TargetId = target.TargetId;
+            box.GrazingPadding = target.GrazingPadding;
+            box.GrazingEligible = target.GrazingEligible;
+            radius = target.Radius;
+            previous.Value = target.Center;
+            end = previous.Value - travel;
+            target = box;
+        }
+        bool hit = ProjectileInterceptorSystem.IntersectsPortalSweep(previous, end, target, radius + (target.IsBox != 0 ? target.Radius : 0f));
+        if (GrazingGeometry.Resolve(ref pass, target, previous, end, radius, hit))
+            playerController.TryAwardGrazing(ship);
     }
 
     private void UnregisterDeadTarget(RegisteredTarget target)

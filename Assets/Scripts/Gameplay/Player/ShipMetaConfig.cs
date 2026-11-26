@@ -809,6 +809,22 @@ public sealed class ShipMetaConfig : ScriptableObject, IStatDisplaySource
     [SerializeField] private StatDescriptionSettings passiveAbilityDescription = new();
     public StatDescriptionSettings ActiveAbilityDescription => activeAbilityDescription ??= new();
     public StatDescriptionSettings PassiveAbilityDescription => passiveAbilityDescription ??= new();
+    [SerializeField] private StatSummarySettings summary = new();
+    [SerializeField] private ShipDetailedStatSettings detailedStats = new();
+    [SerializeField] private UnityEngine.Localization.LocalizedString localizedDisplayName = new();
+    public StatSummarySettings Summary => summary ??= new();
+    public ShipDetailedStatSettings DetailedStats => detailedStats ??= new();
+    public UnityEngine.Localization.LocalizedString LocalizedDisplayName => localizedDisplayName;
+    [SerializeField] private UnityEngine.Localization.LocalizedString detailedActiveAbilityName = new();
+    [SerializeField] private UnityEngine.Localization.LocalizedString detailedPassiveAbilityName = new();
+    [SerializeField] private Sprite detailedPortraitSprite;
+    public UnityEngine.Localization.LocalizedString DetailedActiveAbilityName => detailedActiveAbilityName;
+    public UnityEngine.Localization.LocalizedString DetailedPassiveAbilityName => detailedPassiveAbilityName;
+    public Sprite DetailedPortraitSprite => detailedPortraitSprite;
+    [SerializeField, Min(0.01f), Tooltip("Visual size multiplier for Studio preview. 1 is the original size.")]
+    private float visualScale = 1f;
+    public float VisualScale => float.IsFinite(visualScale) ? Mathf.Max(0.01f, visualScale) : 1f;
+
     [SerializeField] private ShipData sourceShipData;
     [SerializeField] private ParentShip sourceHullPrefab;
     [SerializeField, Min(1)] private int maxLevels = 1;

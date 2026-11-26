@@ -8,6 +8,12 @@ public class DealDamageManager
 
     public event Action<DamageNumberRequest> DamageApplied;
 
+    public void ShowDodge(Vector3 worldPosition)
+    {
+        DamageApplied?.Invoke(new DamageNumberRequest(worldPosition, 0f, 0f,
+            text: RunBuffLocale.IsRussian ? "Уклонение" : "Dodge"));
+    }
+
     public EnemyDamageResult DealDamage(
         iDamagable target,
         Projectile projectile)
@@ -20,14 +26,10 @@ public class DealDamageManager
             if (!receiver.CanReceiveProjectileDamage(projectile))
                 return EnemyDamageResult.None;
 
-            float damage = projectile.GetDamage();
-            if (projectile.Owner?.PassiveAbility
-                is IOutgoingDamageModifier modifier)
-            {
-                damage = modifier.ModifyOutgoingDamage(
-                    projectile.DamageType,
-                    damage);
-            }
+            // Resonance stores incoming energy. The actual shockwave is scaled when it hits.
+            float damage = receiver is ResonanceSphereProjectile ? projectile.GetDamage()
+                : projectile.ScaleImpactDamage(projectile.GetDamage());
+            damage = ModifyOutgoingDamage(projectile.Owner, projectile.DamageType, damage);
 
             receiver.ReceiveProjectileDamage(projectile, damage);
             return EnemyDamageResult.None;
@@ -36,7 +38,7 @@ public class DealDamageManager
         EnemyDamageResult result = DealDamageInternal(
             target,
             projectile.Owner,
-            projectile.GetDamage(),
+            projectile.ScaleImpactDamage(projectile.GetDamage()),
             projectile.DamageType,
             false,
             projectile.transform.position);
@@ -133,8 +135,9 @@ public class DealDamageManager
         EnemyDamageType damageType,
         bool damageShieldFirst = false)
     {
-        return DealDamageInternal(target, owner, damage, damageType,
-            !damageShieldFirst, null, damageShieldFirst);
+        // Enemy damage-over-time and heat reactions use the weapon owner recorded by the debuff.
+        return DealDamageInternal(target, owner, damage * (owner != null ? owner.RunWeaponDamageMultiplier : 1f),
+            damageType, !damageShieldFirst, null, damageShieldFirst);
     }
 
     private EnemyDamageResult DealDamageInternal(
@@ -150,8 +153,7 @@ public class DealDamageManager
             return EnemyDamageResult.None;
 
         float damageBeforeModifier = damage;
-        if (owner?.PassiveAbility is IOutgoingDamageModifier modifier)
-            damage = modifier.ModifyOutgoingDamage(damageType, damage);
+        damage = ModifyOutgoingDamage(owner, damageType, damage);
 
         if (damage <= 0f)
             return EnemyDamageResult.None;
@@ -181,6 +183,13 @@ public class DealDamageManager
         if (enemy == null || !result.DidDamage) return;
         DamageApplied?.Invoke(new DamageNumberRequest(enemy.DamageNumberCenter, result.TotalDamage,
             CalculateDamageModifierPercent(originalDamage, result.TotalDamage), enemy.GetInstanceID(), enemy));
+    }
+
+    public float ModifyOutgoingDamage(ParentShip owner, EnemyDamageType damageType, float damage)
+    {
+        if (owner?.PassiveAbility is IOutgoingDamageModifier modifier)
+            damage = modifier.ModifyOutgoingDamage(damageType, damage);
+        return owner != null ? damage * owner.GetRunOutgoingDamageMultiplier(damageType) : damage;
     }
 
     private static float CalculateDamageModifierPercent(

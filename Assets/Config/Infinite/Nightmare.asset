@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b6d248c7fda5cb4fad644cc76f33958, type: 3}
+  m_Name: Nightmare
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteDifficultyProfile
+  id: 39f590fa46ef4936a7cbf0447f2b1fa2
+  version: 1
+  displayName:
+    m_TableReference:
+      m_TableCollectionName: UI
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: infinite.profile.Nightmare
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  description:
+    m_TableReference:
+      m_TableCollectionName: UI
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: infinite.description.Nightmare
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  growthDescription:
+    m_TableReference:
+      m_TableCollectionName: UI
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: infinite.growth.Nightmare
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  entryMetalCost: 500
+  plannedRewardMultiplier: 2
+  initialThreatBudget: 16
+  threatGrowthPerLevel: 2
+  enemyStatScaling: 1
+  allowedMechanics: 15
+  encounterComplexity: 1
+  maxConcurrentThreats: 96
+  references:
+    version: 2
+    RefIds: []

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 412cb1481e271444599970f6f2d11338, type: 3}
+  m_Name: InfiniteMap
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteMapConfig
+  layerCount: 8
+  minNodesPerLayer: 2
+  maxNodesPerLayer: 4
+  minOutgoingConnections: 1
+  maxOutgoingConnections: 3
+  previewSeed: 53
+  anomalyCatalog: {fileID: 11400000, guid: a444f26d09d04aa098ec8fd8f46aff66, type: 2}
+  infiniteMode: {fileID: 11400000, guid: 3b71649f6f848664995b51018caff9b5, type: 2}
+  hullCatalog: {fileID: 11400000, guid: 47812359f2474868afe50422ca5c424a, type: 2}
+  weaponCatalog: {fileID: 11400000, guid: 44362313c16b8a84391763a04f29e079, type: 2}

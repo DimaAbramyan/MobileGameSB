@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Zenject;
 
-public sealed class TwinCloneController : MonoBehaviour
+public sealed partial class TwinCloneController : MonoBehaviour
 {
     [Header("Collision")]
     [SerializeField] private bool destroyOnEnemyProjectile = true;

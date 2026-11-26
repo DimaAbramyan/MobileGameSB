@@ -39,6 +39,7 @@ namespace Game.Performance
         private float nextCombat, nextWaveRestart;
         private float nextChildSeed;
         private bool disposed;
+        private PerformanceVisualWorkload visuals;
         public World World { get; private set; }
         public int ProjectileCount => World != null && World.IsCreated ? projectiles.CalculateEntityCount() : 0;
         public int EntityCount => World != null && World.IsCreated ? World.EntityManager.UniversalQuery.CalculateEntityCount() : 0;
@@ -49,6 +50,7 @@ namespace Game.Performance
         public long Omitted => spawner?.OmittedChildProjectiles ?? 0;
         public int RemainingOwnedEnemies => root == null ? 0 : root.GetComponentsInChildren<Enemy>(true).Length;
         public bool OwnedWorldAlive => World != null && World.IsCreated;
+        public bool VisualResourcesReleased => visuals == null || visuals.ResourcesReleased;
         public int CoordinatorTransitions { get; private set; }
         private int lastActiveHash;
         private int shipSwitches, extraHealthGrants;
@@ -122,6 +124,7 @@ namespace Game.Performance
                 laser = new EnemyLaserSettings();
                 JsonUtility.FromJsonOverwrite("{\"enableTelegraph\":true,\"telegraphDuration\":0.4,\"laserDuration\":0.8,\"fadeOutDuration\":0.1,\"followOrigin\":false}", laser);
             }
+            if (PerformanceVisualWorkload.Required(scenario)) visuals = new PerformanceVisualWorkload(config, scenario, root.transform);
             if (UsesWaves) CreateWave();
             ScriptBehaviourUpdateOrder.AppendWorldToCurrentPlayerLoop(World);
             nextWaveRestart = Time.time + 15f;
@@ -199,6 +202,7 @@ namespace Game.Performance
         public void Tick(float delta)
         {
             if (disposed) return;
+            visuals?.Tick();
             enemies.enemyList?.RemoveAll(e => e == null);
             foreach (var service in tickables) service.Tick();
             int count = ProjectileCount;
@@ -300,6 +304,9 @@ namespace Game.Performance
             // Destroying a wave also removes parented enemies; drop stale managed registry entries.
             enemies.enemyList?.RemoveAll(e => e == null);
         }
+        public void BeginMeasurement() => visuals?.BeginMeasurement();
+        public void SampleDiagnostics() => visuals?.Sample();
+        public void FinishDiagnostics(PerformanceRepeat result) => visuals?.Finish(result);
         public void Observe(PerformanceRepeat result)
         {
             result.peakProjectiles = Math.Max(result.peakProjectiles, ProjectileCount);
@@ -337,6 +344,7 @@ namespace Game.Performance
                 }
                 finally
                 {
+                    visuals?.Dispose();
                     if (root != null)
                     { root.SetActive(false); if (Application.isPlaying) Object.Destroy(root); else Object.DestroyImmediate(root); }
                     for (int i = services.Count - 1; i >= 0; i--) services[i].Dispose();

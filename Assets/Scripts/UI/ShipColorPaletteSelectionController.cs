@@ -9,7 +9,10 @@ public sealed class ShipColorPaletteSelectionController : MonoBehaviour
     {
         Primary,
         Secondary,
-        Accent
+        Accent,
+        Trail,
+        Material,
+        Pattern
     }
 
     [Header("Data")]
@@ -49,6 +52,38 @@ public sealed class ShipColorPaletteSelectionController : MonoBehaviour
 
     public ShipColorPalette Palette => palette != null ? palette.Clone() : new ShipColorPalette();
     public ColorChannel SelectedChannel => selectedChannel;
+    private Color trailColor = new Color(1,.188f,.188f,1);
+    public event Action<ColorChannel> ChannelChanged;
+    public event Action<Color> TrailColorChanged;
+    public event Action TrailEditCompleted;
+    public void SetTrailColor(Color color)
+    {
+        trailColor = color;
+        if (selectedChannel == ColorChannel.Trail)
+            selectedColorNumber = FindColorNumber(color);
+        RefreshVisuals();
+    }
+    public void SelectTrail()=>SelectChannel(ColorChannel.Trail);
+    private Color materialEffectColor = new(.65f, .35f, 1f, 1f);
+    public event Action<Color> MaterialEffectColorChanged;
+    public void SetMaterialEffectColor(Color color)
+    {
+        materialEffectColor = color;
+        if (selectedChannel == ColorChannel.Material) selectedColorNumber = FindColorNumber(color);
+        RefreshVisuals();
+    }
+    public void SelectMaterial() => SelectChannel(ColorChannel.Material);
+
+
+    private Color patternColor = Color.white;
+    public event Action<Color> PatternColorChanged;
+    public void SetPatternColor(Color color)
+    {
+        patternColor = color;
+        if (selectedChannel == ColorChannel.Pattern) selectedColorNumber = FindColorNumber(color);
+        RefreshVisuals();
+    }
+    public void SelectPattern() => SelectChannel(ColorChannel.Pattern);
 
     private void Awake()
     {
@@ -87,6 +122,7 @@ public sealed class ShipColorPaletteSelectionController : MonoBehaviour
         selectedChannel = channel;
         selectedColorNumber = FindColorNumber(GetSelectedColor());
         RefreshVisuals();
+        ChannelChanged?.Invoke(channel);
     }
 
     public void RefreshAvailableColors()
@@ -147,14 +183,19 @@ public sealed class ShipColorPaletteSelectionController : MonoBehaviour
 
         RefreshVisuals();
         SelectedColorChanged?.Invoke(selectedChannel, selectedColor);
-        PaletteChanged?.Invoke(Palette);
-        PaletteEditCompleted?.Invoke();
+        if(selectedChannel==ColorChannel.Trail){TrailColorChanged?.Invoke(trailColor);TrailEditCompleted?.Invoke();}
+        else if (selectedChannel == ColorChannel.Material) MaterialEffectColorChanged?.Invoke(materialEffectColor);
+        else if (selectedChannel == ColorChannel.Pattern) PatternColorChanged?.Invoke(patternColor);
+        else {PaletteChanged?.Invoke(Palette);PaletteEditCompleted?.Invoke();}
     }
 
     private void SetSelectedColor(Color color)
     {
         switch (selectedChannel)
         {
+            case ColorChannel.Trail: trailColor=color;break;
+            case ColorChannel.Material: materialEffectColor=color;break;
+            case ColorChannel.Pattern: patternColor=color;break;
             case ColorChannel.Secondary:
                 palette.secondary = color;
                 break;
@@ -171,6 +212,9 @@ public sealed class ShipColorPaletteSelectionController : MonoBehaviour
     {
         return selectedChannel switch
         {
+            ColorChannel.Trail => trailColor,
+            ColorChannel.Material => materialEffectColor,
+            ColorChannel.Pattern => patternColor,
             ColorChannel.Secondary => palette.secondary,
             ColorChannel.Accent => palette.accent,
             _ => palette.primary

@@ -69,6 +69,13 @@ MonoBehaviour:
     formationOffsetStep: {x: 0, y: 0}
     formationOffsetOrigin: 2
     formationCenterOffsetMode: 0
+    wingBend:
+      enabled: 0
+      leftAngle: 0
+      leftInnerBoundary: 0
+      rightAngle: 0
+      rightInnerBoundary: 0
+      falloff: 0
     columns: 8
     rows: 4
     gridMatrixCells: 0101010101010101010101010101010101010101010101010101010101010101
@@ -558,6 +565,7 @@ MonoBehaviour:
       enabled: 0
       min: 0
       max: 0
+      randomizeOn: 0
       initialized: 0
     waveBurstSettings:
       attackPatterns: 0
@@ -594,6 +602,26 @@ MonoBehaviour:
         rotationAngle: 360
         rotationFromAngle: 0
         resetRotationOnEnable: 1
+        onAttackFinished: 0
+        rotateOnlyDuringAttack: 0
+        rotationSpeedDegreesPerSecondRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        rotationAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        rotationFromAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
       facingLayoutVersion: 1
       facingPatternId: 
       facingSpeed: 360
@@ -612,6 +640,7 @@ MonoBehaviour:
               enabled: 0
               min: 0
               max: 0
+              randomizeOn: 0
               initialized: 0
             randomizeOn: 0
             referenceMode: 0
@@ -624,6 +653,7 @@ MonoBehaviour:
               enabled: 0
               min: 0
               max: 0
+              randomizeOn: 0
               initialized: 0
             randomizeOn: 0
             referenceMode: 0
@@ -647,6 +677,73 @@ MonoBehaviour:
           resetOrderOnAttackStart: 1
           centerOffset: {x: 0, y: 0, z: 0}
           rotateShootingPointOffset: 0
+          linearLaunchOrder: 0
+          positionOffsetXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          positionOffsetYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          centerOffsetXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          centerOffsetYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          directionsCountRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          emitterCountRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          radiusRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          startAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          endAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          startDelayRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          launchIntervalRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
         layoutRotationEnabled: 0
         emissionLayoutVersion: 1
         projectileType: 0
@@ -707,16 +804,28 @@ MonoBehaviour:
               m_PreInfinity: 2
               m_PostInfinity: 2
               m_RotationOrder: 4
+          activitySequence:
+            enableActivitySequence: 0
+            repeatUntilLaserDuration: 0
+            pauseRotationDuringInactivePhases: 0
+            phases: []
           laserDuration: 2
           activationDelay: 0
           fadeInDuration: 0.1
           fadeOutDuration: 0.2
+          autoLengthForBounces: 0
           followOrigin: 0
+          followLayoutRotation: 0
+          completeFullRotationBeforeEndingAttack: 0
           surviveSourceDestruction: 1
           damage: 1
           damageMode: 0
           damageInterval: 0.5
           enableTelegraph: 1
+          predictionMode: 0
+          predictionOffset: 0.5
+          showDuringInactivePhases: 0
+          predictionModeSerialized: 1
           overrideTelegraphGeometry: 0
           telegraphGeometry:
             lengthMode: 0
@@ -775,10 +884,44 @@ MonoBehaviour:
               m_PostInfinity: 2
               m_RotationOrder: 4
           telegraphDuration: 1
+          animationSpeedMultiplier: 1
+          holdAfterAnimation: 0
+          telegraphPhasesSerialized: 1
+          legacyTelegraphTiming: 1
           telegraphColor: {r: 1, g: 0, b: 0, a: 1}
           telegraphOpacity: 0.3
           telegraphFadeIn: 0.1
           telegraphFadeOut: 0.1
+        composite:
+          shape: 0
+          componentCount: 12
+          numberOfSides: 4
+          projectilesPerSide: 4
+          segmentCount: 3
+          projectilesPerSegment: 4
+          gapAngle: 20
+          radiusMode: 0
+          radius: 1
+          spacingGap: 0
+          startAngle: 0
+          rotationMode: 0
+          initialRotation: 0
+          initialRotationRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          angularSpeed: 60
+          minAngle: -45
+          maxAngle: 45
+          componentScale: 1
+          overrideHitRadius: 0
+          hitRadius: 0.1
+          damage: 1
+          damageType: 4
+        overrideProjectileDamage: 0
+        projectileDamage: 1
         overwriteProjectileCharacteristic: 1
         projectileCharacteristic: 0
         overwriteBaseColour: 0
@@ -789,17 +932,27 @@ MonoBehaviour:
           enabled: 0
           min: 0
           max: 0
+          randomizeOn: 0
           initialized: 0
         shotGunInitialSpeedRandom:
           enabled: 0
           min: 0
           max: 0
+          randomizeOn: 0
           initialized: 0
         speedRandomizeOn: 3
         seededInitialSpeedRandom: 0
         numericRandomSeed: 12345
         overrideProjectileLifetime: 0
         projectileLifetime: 1
+        screenBoundary:
+          disabled: 0
+          offsetMode: 0
+          boundaryOffset: 0
+          bounceOnScreenBounds: 0
+          bounceEdges: 0
+          overrideBaseBounceTime: 0
+          extraBounceCount: 0
         useChildAttackPattern: 0
         childAttack:
           rid: -2
@@ -848,6 +1001,34 @@ MonoBehaviour:
           m_RotationOrder: 4
         projectileSpeedCurveTarget: 0
         projectileMovementPattern: 0
+        targetPointSpeedByRemainingDistance:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 0
+            inSlope: 0
+            outSlope: 1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 1
+            inSlope: 1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        targetScreenBoundary: 0
+        targetBoundaries: 15
+        targetBoundaryOffset: 0
+        hideParentOnTargetReached: 0
         projectileAngularSpeed: 90
         projectileLateralSpeed: 1
         projectileOrbitCenterMode: 0
@@ -855,6 +1036,17 @@ MonoBehaviour:
         projectileOrbitRadius: 0
         projectileOrbitRadialSpeed: 0
         projectileDnaWeaveSpeed: 1
+        overrideBaseSize: 0
+        baseSize: 1
+        collisionSettings:
+          disabled: 0
+          disableCondition: 0
+          scaleThresholdDelta: 0
+        enableSpawnOffset: 0
+        baseOffsetX: 0
+        baseOffsetY: 0
+        stepOffsetX: 0
+        stepOffsetY: 0
         projectileSizeBehavior: 0
         projectileSizeChangeY: 0
         projectileSizeChangeSpeed: 1
@@ -915,6 +1107,176 @@ MonoBehaviour:
           rotationAngle: 360
           rotationFromAngle: 0
           resetRotationOnEnable: 1
+          onAttackFinished: 0
+          rotateOnlyDuringAttack: 0
+          rotationSpeedDegreesPerSecondRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+          rotationAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+          rotationFromAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+        projectileOrbitFixedWorldCenterXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitFixedWorldCenterYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        shotGunDirectionXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        shotGunDirectionYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanProjectileCountRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanMinAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanMaxAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        shotGunProjectileCountRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        randomMinAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        randomMaxAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        consistentInitialSpeedChangePerVolleyRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        projectileLifetimeRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSpeedChangeYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileAngularSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileLateralSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitRadiusRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitRadialSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileDnaWeaveSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSizeChangeYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSizeChangeSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileFinalSizeRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        baseOffsetXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        baseOffsetYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        stepOffsetXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        stepOffsetYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
         projectilePreset: {fileID: 0}
         projectilePresetMode: 0
         projectilePresetOverrides: []
@@ -945,12 +1307,43 @@ MonoBehaviour:
         enabled: 0
         min: 0
         max: 0
+        randomizeOn: 0
         initialized: 0
       burstShotCount: 1
       burstShotInterval: 0.15
       legacyShotsPerBurst: 1
       legacyShotInterval: 0.15
       serializedVersion: 2
+      attackStartDelayRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      attackShotCountRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      attackShotIntervalRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 0
+        initialized: 0
+      burstShotCountRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      burstShotIntervalRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 0
+        initialized: 0
     legacyBurstShotCount: 1
     legacyBurstShotInterval: 0.15
     minDiveDepth: 1.5
@@ -1044,6 +1437,30 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
+    attackStartDelayRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 1
+      initialized: 0
+    attacksPerEnemyPerCycleRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 1
+      initialized: 0
+    attacksPerSecondRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 0
+      initialized: 0
+    delayAfterAttackRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 0
+      initialized: 0
   attackPreset: {fileID: 0}
   overridePresetAttacksPerSecond: 0
   presetAttacksPerSecond: 1
@@ -1053,6 +1470,7 @@ MonoBehaviour:
     enabled: 0
     min: 0
     max: 0
+    randomizeOn: 0
     initialized: 0
   baseProjectileSpeedRandomizeOn: 3
   attackPatterns: []
@@ -1076,6 +1494,9 @@ MonoBehaviour:
   allowAutonomousAttackDuringEntrance: 0
   useSelectedEnemySlots: 0
   selectedEnemySlots: 
+  useAttackGroups: 0
+  attackGroups: []
+  attackGroupSlots: []
   references:
     version: 2
     RefIds:
@@ -1257,6 +1678,13 @@ MonoBehaviour:
     formationOffsetStep: {x: 0, y: 0}
     formationOffsetOrigin: 2
     formationCenterOffsetMode: 0
+    wingBend:
+      enabled: 0
+      leftAngle: 0
+      leftInnerBoundary: 0
+      rightAngle: 0
+      rightInnerBoundary: 0
+      falloff: 0
     columns: 8
     rows: 7
     gridMatrixCells: 0000000101000000000001010101000000010101010101000101010101010101010101010101010101010100000101010101000000000101
@@ -1820,6 +2248,7 @@ MonoBehaviour:
       enabled: 0
       min: 0
       max: 0
+      randomizeOn: 0
       initialized: 0
     waveBurstSettings:
       attackPatterns: 1
@@ -1835,6 +2264,7 @@ MonoBehaviour:
                 enabled: 0
                 min: 0
                 max: 0
+                randomizeOn: 0
                 initialized: 0
               randomizeOn: 0
               referenceMode: 0
@@ -1847,6 +2277,7 @@ MonoBehaviour:
                 enabled: 0
                 min: 0
                 max: 0
+                randomizeOn: 0
                 initialized: 0
               randomizeOn: 0
               referenceMode: 0
@@ -1870,6 +2301,73 @@ MonoBehaviour:
             resetOrderOnAttackStart: 1
             centerOffset: {x: 0, y: 0, z: 0}
             rotateShootingPointOffset: 0
+            linearLaunchOrder: 0
+            positionOffsetXRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            positionOffsetYRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            centerOffsetXRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            centerOffsetYRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            directionsCountRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            emitterCountRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            radiusRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            startAngleRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            endAngleRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            startDelayRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
+            launchIntervalRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 0
+              initialized: 0
           layoutRotationEnabled: 0
           emissionLayoutVersion: 1
           projectileType: 0
@@ -1930,16 +2428,28 @@ MonoBehaviour:
                 m_PreInfinity: 2
                 m_PostInfinity: 2
                 m_RotationOrder: 4
+            activitySequence:
+              enableActivitySequence: 0
+              repeatUntilLaserDuration: 0
+              pauseRotationDuringInactivePhases: 0
+              phases: []
             laserDuration: 2
             activationDelay: 0
             fadeInDuration: 0.1
             fadeOutDuration: 0.2
+            autoLengthForBounces: 0
             followOrigin: 0
+            followLayoutRotation: 0
+            completeFullRotationBeforeEndingAttack: 0
             surviveSourceDestruction: 1
             damage: 1
             damageMode: 0
             damageInterval: 0.5
             enableTelegraph: 1
+            predictionMode: 0
+            predictionOffset: 0.5
+            showDuringInactivePhases: 0
+            predictionModeSerialized: 1
             overrideTelegraphGeometry: 0
             telegraphGeometry:
               lengthMode: 0
@@ -1998,10 +2508,44 @@ MonoBehaviour:
                 m_PostInfinity: 2
                 m_RotationOrder: 4
             telegraphDuration: 1
+            animationSpeedMultiplier: 1
+            holdAfterAnimation: 0
+            telegraphPhasesSerialized: 1
+            legacyTelegraphTiming: 1
             telegraphColor: {r: 1, g: 0, b: 0, a: 1}
             telegraphOpacity: 0.3
             telegraphFadeIn: 0.1
             telegraphFadeOut: 0.1
+          composite:
+            shape: 0
+            componentCount: 12
+            numberOfSides: 4
+            projectilesPerSide: 4
+            segmentCount: 3
+            projectilesPerSegment: 4
+            gapAngle: 20
+            radiusMode: 0
+            radius: 1
+            spacingGap: 0
+            startAngle: 0
+            rotationMode: 0
+            initialRotation: 0
+            initialRotationRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 3
+              initialized: 0
+            angularSpeed: 60
+            minAngle: -45
+            maxAngle: 45
+            componentScale: 1
+            overrideHitRadius: 0
+            hitRadius: 0.1
+            damage: 1
+            damageType: 4
+          overrideProjectileDamage: 0
+          projectileDamage: 1
           overwriteProjectileCharacteristic: 0
           projectileCharacteristic: 1
           overwriteBaseColour: 0
@@ -2012,17 +2556,27 @@ MonoBehaviour:
             enabled: 0
             min: 0
             max: 0
+            randomizeOn: 0
             initialized: 0
           shotGunInitialSpeedRandom:
             enabled: 0
             min: 0
             max: 0
+            randomizeOn: 0
             initialized: 0
           speedRandomizeOn: 3
           seededInitialSpeedRandom: 0
           numericRandomSeed: 12345
           overrideProjectileLifetime: 0
           projectileLifetime: 1
+          screenBoundary:
+            disabled: 0
+            offsetMode: 0
+            boundaryOffset: 0
+            bounceOnScreenBounds: 0
+            bounceEdges: 0
+            overrideBaseBounceTime: 0
+            extraBounceCount: 0
           useChildAttackPattern: 0
           childAttack:
             rid: -2
@@ -2071,6 +2625,34 @@ MonoBehaviour:
             m_RotationOrder: 4
           projectileSpeedCurveTarget: 0
           projectileMovementPattern: 3
+          targetPointSpeedByRemainingDistance:
+            serializedVersion: 2
+            m_Curve:
+            - serializedVersion: 3
+              time: 0
+              value: 0
+              inSlope: 0
+              outSlope: 1
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            - serializedVersion: 3
+              time: 1
+              value: 1
+              inSlope: 1
+              outSlope: 0
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            m_PreInfinity: 2
+            m_PostInfinity: 2
+            m_RotationOrder: 4
+          targetScreenBoundary: 0
+          targetBoundaries: 15
+          targetBoundaryOffset: 0
+          hideParentOnTargetReached: 0
           projectileAngularSpeed: 25
           projectileLateralSpeed: 1
           projectileOrbitCenterMode: 2
@@ -2078,6 +2660,17 @@ MonoBehaviour:
           projectileOrbitRadius: 0
           projectileOrbitRadialSpeed: 0
           projectileDnaWeaveSpeed: 3
+          overrideBaseSize: 0
+          baseSize: 1
+          collisionSettings:
+            disabled: 0
+            disableCondition: 0
+            scaleThresholdDelta: 0
+          enableSpawnOffset: 0
+          baseOffsetX: 0
+          baseOffsetY: 0
+          stepOffsetX: 0
+          stepOffsetY: 0
           projectileSizeBehavior: 0
           projectileSizeChangeY: 0
           projectileSizeChangeSpeed: 1
@@ -2138,6 +2731,176 @@ MonoBehaviour:
             rotationAngle: 360
             rotationFromAngle: 0
             resetRotationOnEnable: 1
+            onAttackFinished: 0
+            rotateOnlyDuringAttack: 0
+            rotationSpeedDegreesPerSecondRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 1
+              initialized: 0
+            rotationAngleRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 1
+              initialized: 0
+            rotationFromAngleRandom:
+              enabled: 0
+              min: 0
+              max: 0
+              randomizeOn: 1
+              initialized: 0
+          projectileOrbitFixedWorldCenterXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileOrbitFixedWorldCenterYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          shotGunDirectionXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          shotGunDirectionYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          fanProjectileCountRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          fanMinAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          fanMaxAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          shotGunProjectileCountRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          randomMinAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          randomMaxAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          consistentInitialSpeedChangePerVolleyRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          projectileLifetimeRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileSpeedChangeYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileAngularSpeedRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileLateralSpeedRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileOrbitRadiusRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileOrbitRadialSpeedRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileDnaWeaveSpeedRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileSizeChangeYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileSizeChangeSpeedRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          projectileFinalSizeRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          baseOffsetXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          baseOffsetYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          stepOffsetXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          stepOffsetYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
           projectilePreset: {fileID: 0}
           projectilePresetMode: 0
           projectilePresetOverrides: []
@@ -2145,7 +2908,7 @@ MonoBehaviour:
           attackPatternPresetMode: 0
           attackPatternPresetOverrides: []
           presetFiring:
-            enabled: 0
+            enabled: 1
             fireMode: 0
             aimMode: 0
             stationaryFireSettings:
@@ -2158,17 +2921,48 @@ MonoBehaviour:
           independentProjectileSpeed: 0
         useAttackStartDelay: 0
         attackStartDelay: 1
-        burstAttack: 1
-        attackShotCount: 6
-        attackShotInterval: 0.1
+        burstAttack: 0
+        attackShotCount: 5
+        attackShotInterval: 0.15
         attackCooldown: 1
         attackCooldownRandom:
           enabled: 0
           min: 0
           max: 0
+          randomizeOn: 0
           initialized: 0
         burstShotCount: 1
         burstShotInterval: 0.15
+        attackStartDelayRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        attackShotCountRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        attackShotIntervalRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        burstShotCountRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        burstShotIntervalRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
       facingMode: 0
       facingRotation:
         direction: 0
@@ -2201,6 +2995,26 @@ MonoBehaviour:
         rotationAngle: 360
         rotationFromAngle: 0
         resetRotationOnEnable: 1
+        onAttackFinished: 0
+        rotateOnlyDuringAttack: 0
+        rotationSpeedDegreesPerSecondRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        rotationAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        rotationFromAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
       facingLayoutVersion: 1
       facingPatternId: 
       facingSpeed: 360
@@ -2219,6 +3033,7 @@ MonoBehaviour:
               enabled: 0
               min: 0
               max: 0
+              randomizeOn: 0
               initialized: 0
             randomizeOn: 0
             referenceMode: 0
@@ -2231,6 +3046,7 @@ MonoBehaviour:
               enabled: 0
               min: 0
               max: 0
+              randomizeOn: 0
               initialized: 0
             randomizeOn: 0
             referenceMode: 0
@@ -2254,6 +3070,73 @@ MonoBehaviour:
           resetOrderOnAttackStart: 1
           centerOffset: {x: 0, y: 0, z: 0}
           rotateShootingPointOffset: 0
+          linearLaunchOrder: 0
+          positionOffsetXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          positionOffsetYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          centerOffsetXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          centerOffsetYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          directionsCountRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          emitterCountRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          radiusRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          startAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          endAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          startDelayRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          launchIntervalRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
         layoutRotationEnabled: 0
         emissionLayoutVersion: 1
         projectileType: 0
@@ -2314,16 +3197,28 @@ MonoBehaviour:
               m_PreInfinity: 2
               m_PostInfinity: 2
               m_RotationOrder: 4
+          activitySequence:
+            enableActivitySequence: 0
+            repeatUntilLaserDuration: 0
+            pauseRotationDuringInactivePhases: 0
+            phases: []
           laserDuration: 2
           activationDelay: 0
           fadeInDuration: 0.1
           fadeOutDuration: 0.2
+          autoLengthForBounces: 0
           followOrigin: 0
+          followLayoutRotation: 0
+          completeFullRotationBeforeEndingAttack: 0
           surviveSourceDestruction: 1
           damage: 1
           damageMode: 0
           damageInterval: 0.5
           enableTelegraph: 1
+          predictionMode: 0
+          predictionOffset: 0.5
+          showDuringInactivePhases: 0
+          predictionModeSerialized: 1
           overrideTelegraphGeometry: 0
           telegraphGeometry:
             lengthMode: 0
@@ -2382,10 +3277,44 @@ MonoBehaviour:
               m_PostInfinity: 2
               m_RotationOrder: 4
           telegraphDuration: 1
+          animationSpeedMultiplier: 1
+          holdAfterAnimation: 0
+          telegraphPhasesSerialized: 1
+          legacyTelegraphTiming: 1
           telegraphColor: {r: 1, g: 0, b: 0, a: 1}
           telegraphOpacity: 0.3
           telegraphFadeIn: 0.1
           telegraphFadeOut: 0.1
+        composite:
+          shape: 0
+          componentCount: 12
+          numberOfSides: 4
+          projectilesPerSide: 4
+          segmentCount: 3
+          projectilesPerSegment: 4
+          gapAngle: 20
+          radiusMode: 0
+          radius: 1
+          spacingGap: 0
+          startAngle: 0
+          rotationMode: 0
+          initialRotation: 0
+          initialRotationRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          angularSpeed: 60
+          minAngle: -45
+          maxAngle: 45
+          componentScale: 1
+          overrideHitRadius: 0
+          hitRadius: 0.1
+          damage: 1
+          damageType: 4
+        overrideProjectileDamage: 0
+        projectileDamage: 1
         overwriteProjectileCharacteristic: 0
         projectileCharacteristic: 1
         overwriteBaseColour: 0
@@ -2396,17 +3325,27 @@ MonoBehaviour:
           enabled: 0
           min: 0
           max: 0
+          randomizeOn: 0
           initialized: 0
         shotGunInitialSpeedRandom:
           enabled: 0
           min: 0
           max: 0
+          randomizeOn: 0
           initialized: 0
         speedRandomizeOn: 3
         seededInitialSpeedRandom: 0
         numericRandomSeed: 12345
         overrideProjectileLifetime: 0
         projectileLifetime: 1
+        screenBoundary:
+          disabled: 0
+          offsetMode: 0
+          boundaryOffset: 0
+          bounceOnScreenBounds: 0
+          bounceEdges: 0
+          overrideBaseBounceTime: 0
+          extraBounceCount: 0
         useChildAttackPattern: 0
         childAttack:
           rid: -2
@@ -2455,6 +3394,34 @@ MonoBehaviour:
           m_RotationOrder: 4
         projectileSpeedCurveTarget: 0
         projectileMovementPattern: 3
+        targetPointSpeedByRemainingDistance:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 0
+            inSlope: 0
+            outSlope: 1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 1
+            inSlope: 1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        targetScreenBoundary: 0
+        targetBoundaries: 15
+        targetBoundaryOffset: 0
+        hideParentOnTargetReached: 0
         projectileAngularSpeed: 25
         projectileLateralSpeed: 1
         projectileOrbitCenterMode: 2
@@ -2462,6 +3429,17 @@ MonoBehaviour:
         projectileOrbitRadius: 0
         projectileOrbitRadialSpeed: 0
         projectileDnaWeaveSpeed: 3
+        overrideBaseSize: 0
+        baseSize: 1
+        collisionSettings:
+          disabled: 0
+          disableCondition: 0
+          scaleThresholdDelta: 0
+        enableSpawnOffset: 0
+        baseOffsetX: 0
+        baseOffsetY: 0
+        stepOffsetX: 0
+        stepOffsetY: 0
         projectileSizeBehavior: 0
         projectileSizeChangeY: 0
         projectileSizeChangeSpeed: 1
@@ -2522,6 +3500,176 @@ MonoBehaviour:
           rotationAngle: 360
           rotationFromAngle: 0
           resetRotationOnEnable: 1
+          onAttackFinished: 0
+          rotateOnlyDuringAttack: 0
+          rotationSpeedDegreesPerSecondRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+          rotationAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+          rotationFromAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+        projectileOrbitFixedWorldCenterXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitFixedWorldCenterYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        shotGunDirectionXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        shotGunDirectionYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanProjectileCountRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanMinAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanMaxAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        shotGunProjectileCountRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        randomMinAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        randomMaxAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        consistentInitialSpeedChangePerVolleyRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        projectileLifetimeRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSpeedChangeYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileAngularSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileLateralSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitRadiusRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitRadialSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileDnaWeaveSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSizeChangeYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSizeChangeSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileFinalSizeRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        baseOffsetXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        baseOffsetYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        stepOffsetXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        stepOffsetYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
         projectilePreset: {fileID: 0}
         projectilePresetMode: 0
         projectilePresetOverrides: []
@@ -2552,12 +3700,43 @@ MonoBehaviour:
         enabled: 0
         min: 0
         max: 0
+        randomizeOn: 0
         initialized: 0
       burstShotCount: 1
       burstShotInterval: 0.15
       legacyShotsPerBurst: 1
       legacyShotInterval: 0.15
       serializedVersion: 2
+      attackStartDelayRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      attackShotCountRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      attackShotIntervalRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 0
+        initialized: 0
+      burstShotCountRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      burstShotIntervalRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 0
+        initialized: 0
     legacyBurstShotCount: 1
     legacyBurstShotInterval: 0.15
     minDiveDepth: 1.5
@@ -2651,6 +3830,30 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
+    attackStartDelayRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 1
+      initialized: 0
+    attacksPerEnemyPerCycleRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 1
+      initialized: 0
+    attacksPerSecondRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 0
+      initialized: 0
+    delayAfterAttackRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 0
+      initialized: 0
   attackPreset: {fileID: 0}
   overridePresetAttacksPerSecond: 0
   presetAttacksPerSecond: 1
@@ -2660,6 +3863,7 @@ MonoBehaviour:
     enabled: 0
     min: 0
     max: 0
+    randomizeOn: 0
     initialized: 0
   baseProjectileSpeedRandomizeOn: 3
   attackPatterns: []
@@ -2683,6 +3887,9 @@ MonoBehaviour:
   allowAutonomousAttackDuringEntrance: 0
   useSelectedEnemySlots: 0
   selectedEnemySlots: 
+  useAttackGroups: 0
+  attackGroups: []
+  attackGroupSlots: []
   references:
     version: 2
     RefIds:
@@ -2890,6 +4097,13 @@ MonoBehaviour:
     formationOffsetStep: {x: 0, y: 0}
     formationOffsetOrigin: 2
     formationCenterOffsetMode: 0
+    wingBend:
+      enabled: 0
+      leftAngle: 0
+      leftInnerBoundary: 0
+      rightAngle: 0
+      rightInnerBoundary: 0
+      falloff: 0
     columns: 8
     rows: 4
     gridMatrixCells: 0101010101010101010101010101010101010101010101010101010101010101
@@ -3379,6 +4593,7 @@ MonoBehaviour:
       enabled: 0
       min: 0
       max: 0
+      randomizeOn: 0
       initialized: 0
     waveBurstSettings:
       attackPatterns: 0
@@ -3415,6 +4630,26 @@ MonoBehaviour:
         rotationAngle: 360
         rotationFromAngle: 0
         resetRotationOnEnable: 1
+        onAttackFinished: 0
+        rotateOnlyDuringAttack: 0
+        rotationSpeedDegreesPerSecondRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        rotationAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
+        rotationFromAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 1
+          initialized: 0
       facingLayoutVersion: 1
       facingPatternId: 
       facingSpeed: 360
@@ -3433,6 +4668,7 @@ MonoBehaviour:
               enabled: 0
               min: 0
               max: 0
+              randomizeOn: 0
               initialized: 0
             randomizeOn: 0
             referenceMode: 0
@@ -3445,6 +4681,7 @@ MonoBehaviour:
               enabled: 0
               min: 0
               max: 0
+              randomizeOn: 0
               initialized: 0
             randomizeOn: 0
             referenceMode: 0
@@ -3468,6 +4705,73 @@ MonoBehaviour:
           resetOrderOnAttackStart: 1
           centerOffset: {x: 0, y: 0, z: 0}
           rotateShootingPointOffset: 0
+          linearLaunchOrder: 0
+          positionOffsetXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          positionOffsetYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          centerOffsetXRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          centerOffsetYRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          directionsCountRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          emitterCountRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          radiusRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          startAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          endAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          startDelayRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
+          launchIntervalRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 0
+            initialized: 0
         layoutRotationEnabled: 0
         emissionLayoutVersion: 1
         projectileType: 0
@@ -3528,16 +4832,28 @@ MonoBehaviour:
               m_PreInfinity: 2
               m_PostInfinity: 2
               m_RotationOrder: 4
+          activitySequence:
+            enableActivitySequence: 0
+            repeatUntilLaserDuration: 0
+            pauseRotationDuringInactivePhases: 0
+            phases: []
           laserDuration: 2
           activationDelay: 0
           fadeInDuration: 0.1
           fadeOutDuration: 0.2
+          autoLengthForBounces: 0
           followOrigin: 0
+          followLayoutRotation: 0
+          completeFullRotationBeforeEndingAttack: 0
           surviveSourceDestruction: 1
           damage: 1
           damageMode: 0
           damageInterval: 0.5
           enableTelegraph: 1
+          predictionMode: 0
+          predictionOffset: 0.5
+          showDuringInactivePhases: 0
+          predictionModeSerialized: 1
           overrideTelegraphGeometry: 0
           telegraphGeometry:
             lengthMode: 0
@@ -3596,10 +4912,44 @@ MonoBehaviour:
               m_PostInfinity: 2
               m_RotationOrder: 4
           telegraphDuration: 1
+          animationSpeedMultiplier: 1
+          holdAfterAnimation: 0
+          telegraphPhasesSerialized: 1
+          legacyTelegraphTiming: 1
           telegraphColor: {r: 1, g: 0, b: 0, a: 1}
           telegraphOpacity: 0.3
           telegraphFadeIn: 0.1
           telegraphFadeOut: 0.1
+        composite:
+          shape: 0
+          componentCount: 12
+          numberOfSides: 4
+          projectilesPerSide: 4
+          segmentCount: 3
+          projectilesPerSegment: 4
+          gapAngle: 20
+          radiusMode: 0
+          radius: 1
+          spacingGap: 0
+          startAngle: 0
+          rotationMode: 0
+          initialRotation: 0
+          initialRotationRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 3
+            initialized: 0
+          angularSpeed: 60
+          minAngle: -45
+          maxAngle: 45
+          componentScale: 1
+          overrideHitRadius: 0
+          hitRadius: 0.1
+          damage: 1
+          damageType: 4
+        overrideProjectileDamage: 0
+        projectileDamage: 1
         overwriteProjectileCharacteristic: 1
         projectileCharacteristic: 0
         overwriteBaseColour: 0
@@ -3610,17 +4960,27 @@ MonoBehaviour:
           enabled: 0
           min: 0
           max: 0
+          randomizeOn: 0
           initialized: 0
         shotGunInitialSpeedRandom:
           enabled: 0
           min: 0
           max: 0
+          randomizeOn: 0
           initialized: 0
         speedRandomizeOn: 3
         seededInitialSpeedRandom: 0
         numericRandomSeed: 12345
         overrideProjectileLifetime: 0
         projectileLifetime: 1
+        screenBoundary:
+          disabled: 0
+          offsetMode: 0
+          boundaryOffset: 0
+          bounceOnScreenBounds: 0
+          bounceEdges: 0
+          overrideBaseBounceTime: 0
+          extraBounceCount: 0
         useChildAttackPattern: 0
         childAttack:
           rid: -2
@@ -3669,6 +5029,34 @@ MonoBehaviour:
           m_RotationOrder: 4
         projectileSpeedCurveTarget: 0
         projectileMovementPattern: 0
+        targetPointSpeedByRemainingDistance:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 0
+            inSlope: 0
+            outSlope: 1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 1
+            inSlope: 1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        targetScreenBoundary: 0
+        targetBoundaries: 15
+        targetBoundaryOffset: 0
+        hideParentOnTargetReached: 0
         projectileAngularSpeed: 90
         projectileLateralSpeed: 1
         projectileOrbitCenterMode: 0
@@ -3676,6 +5064,17 @@ MonoBehaviour:
         projectileOrbitRadius: 0
         projectileOrbitRadialSpeed: 0
         projectileDnaWeaveSpeed: 1
+        overrideBaseSize: 0
+        baseSize: 1
+        collisionSettings:
+          disabled: 0
+          disableCondition: 0
+          scaleThresholdDelta: 0
+        enableSpawnOffset: 0
+        baseOffsetX: 0
+        baseOffsetY: 0
+        stepOffsetX: 0
+        stepOffsetY: 0
         projectileSizeBehavior: 0
         projectileSizeChangeY: 0
         projectileSizeChangeSpeed: 1
@@ -3736,6 +5135,176 @@ MonoBehaviour:
           rotationAngle: 360
           rotationFromAngle: 0
           resetRotationOnEnable: 1
+          onAttackFinished: 0
+          rotateOnlyDuringAttack: 0
+          rotationSpeedDegreesPerSecondRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+          rotationAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+          rotationFromAngleRandom:
+            enabled: 0
+            min: 0
+            max: 0
+            randomizeOn: 1
+            initialized: 0
+        projectileOrbitFixedWorldCenterXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitFixedWorldCenterYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        shotGunDirectionXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        shotGunDirectionYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanProjectileCountRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanMinAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        fanMaxAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        shotGunProjectileCountRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        randomMinAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        randomMaxAngleRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        consistentInitialSpeedChangePerVolleyRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        projectileLifetimeRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSpeedChangeYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileAngularSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileLateralSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitRadiusRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileOrbitRadialSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileDnaWeaveSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSizeChangeYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileSizeChangeSpeedRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        projectileFinalSizeRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 3
+          initialized: 0
+        baseOffsetXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        baseOffsetYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        stepOffsetXRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
+        stepOffsetYRandom:
+          enabled: 0
+          min: 0
+          max: 0
+          randomizeOn: 0
+          initialized: 0
         projectilePreset: {fileID: 0}
         projectilePresetMode: 0
         projectilePresetOverrides: []
@@ -3766,12 +5335,43 @@ MonoBehaviour:
         enabled: 0
         min: 0
         max: 0
+        randomizeOn: 0
         initialized: 0
       burstShotCount: 1
       burstShotInterval: 0.15
       legacyShotsPerBurst: 1
       legacyShotInterval: 0.15
       serializedVersion: 2
+      attackStartDelayRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      attackShotCountRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      attackShotIntervalRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 0
+        initialized: 0
+      burstShotCountRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 1
+        initialized: 0
+      burstShotIntervalRandom:
+        enabled: 0
+        min: 0
+        max: 0
+        randomizeOn: 0
+        initialized: 0
     legacyBurstShotCount: 1
     legacyBurstShotInterval: 0.15
     minDiveDepth: 1.5
@@ -3865,6 +5465,30 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
+    attackStartDelayRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 1
+      initialized: 0
+    attacksPerEnemyPerCycleRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 1
+      initialized: 0
+    attacksPerSecondRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 0
+      initialized: 0
+    delayAfterAttackRandom:
+      enabled: 0
+      min: 0
+      max: 0
+      randomizeOn: 0
+      initialized: 0
   attackPreset: {fileID: 0}
   overridePresetAttacksPerSecond: 0
   presetAttacksPerSecond: 1
@@ -3874,6 +5498,7 @@ MonoBehaviour:
     enabled: 0
     min: 0
     max: 0
+    randomizeOn: 0
     initialized: 0
   baseProjectileSpeedRandomizeOn: 3
   attackPatterns: []
@@ -3897,6 +5522,9 @@ MonoBehaviour:
   allowAutonomousAttackDuringEntrance: 0
   useSelectedEnemySlots: 0
   selectedEnemySlots: 
+  useAttackGroups: 0
+  attackGroups: []
+  attackGroupSlots: []
   references:
     version: 2
     RefIds:

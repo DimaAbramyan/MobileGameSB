@@ -23,5 +23,6 @@ namespace Game.Infrastructure.Analytics
         bool GrantConsent();
         bool RevokeConsent();
         bool TryRecordEvent(Event analyticsEvent);
+        bool TryRecordGameplayEvent(GameplayAnalyticsEvent analyticsEvent);
     }
 }

@@ -68,8 +68,8 @@ namespace Game.Performance
             queue.Clear(); queueIndex = 0; cancelRequested = false;
             foreach (var source in configuration.scenarios)
             {
-                if (source == null || !source.enabled || scenarioId != null && source.id != scenarioId) continue;
-                if (source.workload == PerformanceWorkload.Soak && !includeSoak && scenarioId == null) continue;
+                if (source == null || !source.enabled || scenarioId != null && source.id != scenarioId && source.group != scenarioId) continue;
+                if (source.workload == PerformanceWorkload.Soak && !includeSoak && scenarioId != source.id) continue;
                 var scenario = JsonUtility.FromJson<PerformanceCase>(JsonUtility.ToJson(source));
                 scenario.wavePrefab = source.wavePrefab;
                 if (secondsOverride > 0) { scenario.measurementSeconds = secondsOverride; scenario.warmupSeconds = Math.Min(scenario.warmupSeconds, secondsOverride); }
@@ -145,9 +145,10 @@ namespace Game.Performance
                 if (Phase == "recorder_warmup")
                 {
                     if (now - phaseStart >= .25)
-                    { sampler.BeginMeasurement(); Phase = "measure"; phaseStart = now; }
+                    { sampler.BeginMeasurement(); workload.BeginMeasurement(); Phase = "measure"; phaseStart = now; }
                     return;
                 }
+                workload.SampleDiagnostics();
                 if (!sampler.Sample(delta * 1000, now - phaseStart)) throw new InvalidOperationException("Bounded frame sample budget exhausted.");
                 if (now - phaseStart >= scenario.measurementSeconds) EndRepeat("completed");
             }
@@ -179,6 +180,7 @@ namespace Game.Performance
             if (Phase == "cleanup") return;
             current.status = current.status == "failed" ? "failed" : status;
             sampler?.Finish(); sampler?.Dispose(); sampler = null;
+            workload?.FinishDiagnostics(current);
             if (workload != null) workload.Observe(current);
             current.memoryLive = Profiler.GetTotalAllocatedMemoryLong();
             long start = Stopwatch.GetTimestamp();
@@ -196,7 +198,7 @@ namespace Game.Performance
             current.defaultWorldUnchanged = ReferenceEquals(defaultWorld, World.DefaultGameObjectInjectionWorld);
             current.projectilesAfter = cleanupWorkload?.ProjectileCount ?? 0;
             current.enemiesAfter = cleanupWorkload?.RemainingOwnedEnemies ?? 0;
-            current.cleanupVerified = cleanupWorkload != null && !cleanupWorkload.OwnedWorldAlive && current.projectilesAfter == 0 && current.enemiesAfter == 0;
+            current.cleanupVerified = cleanupWorkload != null && !cleanupWorkload.OwnedWorldAlive && current.projectilesAfter == 0 && current.enemiesAfter == 0 && cleanupWorkload.VisualResourcesReleased;
             if (current.worldsAfter != current.worldsBefore || !current.defaultWorldUnchanged || !current.cleanupVerified)
             { current.status = "failed"; current.anomalies.Add("Owned World lifecycle invariant failed."); }
             if (current.omittedChildProjectiles > 0) current.anomalies.Add("Runtime Child Attack safety budget omitted descendants: " + current.omittedChildProjectiles);

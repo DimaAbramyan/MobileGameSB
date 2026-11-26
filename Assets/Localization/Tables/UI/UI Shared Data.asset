@@ -63,6 +63,1090 @@ MonoBehaviour:
     m_Key: tutorial.skip_step
     m_Metadata:
       m_Items: []
+  - m_Id: 6208370412118016
+    m_Key: runRecovery.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169920
+    m_Key: runRecovery.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169921
+    m_Key: runRecovery.abandon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169922
+    m_Key: runRecovery.normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169923
+    m_Key: runRecovery.hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169924
+    m_Key: runRecovery.extreme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169925
+    m_Key: runRecovery.invalid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169926
+    m_Key: runRecovery.pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169927
+    m_Key: runRecovery.readonly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169928
+    m_Key: runRecovery.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6214586630692864
+    m_Key: runRecovery.rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6214586664247296
+    m_Key: runRecovery.resolveFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6226248188321792
+    m_Key: runRecovery.dismiss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467127963648
+    m_Key: fragments.progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906688
+    m_Key: fragments.unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906689
+    m_Key: fragments.wishlistOn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906690
+    m_Key: fragments.wishlistOff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906691
+    m_Key: fragments.received
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906692
+    m_Key: fragments.award
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906693
+    m_Key: fragments.fallback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906694
+    m_Key: fragments.rarity.Common
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906695
+    m_Key: fragments.rarity.Rare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906696
+    m_Key: fragments.rarity.Epic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906697
+    m_Key: fragments.rarity.Legendary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906698
+    m_Key: fragments.issue.InvalidConfiguration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906699
+    m_Key: fragments.issue.NoEligibleItems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906700
+    m_Key: fragments.issue.NoMatchingWishlist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906701
+    m_Key: fragments.issue.ReadOnly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906702
+    m_Key: fragments.issue.ServiceUnavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6470809837920256
+    m_Key: fragments.pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6470809871474688
+    m_Key: fragments.readOnly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8290523023171584
+    m_Key: hangar.details.passive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8290523421630464
+    m_Key: hangar.details.active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8290523421630465
+    m_Key: hangar.details.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839518728192
+    m_Key: stats.ShipMetaBasicStats.MaximumHealthPoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839543894016
+    m_Key: stats.ShipMetaBasicStats.MaximumShieldPoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088320
+    m_Key: stats.ShipMetaBasicStats.HealthRegenRatePercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088321
+    m_Key: stats.ShipMetaBasicStats.ShieldRegenRatePercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088322
+    m_Key: stats.ShipMetaBasicStats.Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088323
+    m_Key: stats.ShipMetaBasicStats.MaximumEnergy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088324
+    m_Key: stats.AbilityRecoveryShipMetaContract.AbilityMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088325
+    m_Key: stats.AbilityMetaRecoverySettings.Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088326
+    m_Key: stats.AbilityMetaRecoverySettings.Cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088327
+    m_Key: stats.AbilityMetaRecoverySettings.MaxCharges
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088328
+    m_Key: stats.AbilityMetaRecoverySettings.ToggleMaximumTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088329
+    m_Key: stats.AbilityMetaRecoverySettings.ToggleTimeCostPerSecond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088330
+    m_Key: stats.AbilityMetaRecoverySettings.ToggleRechargeStartTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088331
+    m_Key: stats.AbilityMetaRecoverySettings.ToggleRechargeDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088332
+    m_Key: stats.ArkanoidShipMetaContract.ProjectileDestructionPolicy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088333
+    m_Key: stats.ArkanoidShipMetaContract.PaddleFollowSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088334
+    m_Key: stats.ArkanoidShipMetaContract.PaddleAttractionRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088335
+    m_Key: stats.ArkanoidShipMetaContract.PaddleAttractionForce
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088336
+    m_Key: stats.ArkanoidShipMetaContract.BallSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088337
+    m_Key: stats.ArkanoidShipMetaContract.PaddleBounceSpeedMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088338
+    m_Key: stats.ArkanoidShipMetaContract.PaddleBounceRecoveryDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088339
+    m_Key: stats.ArkanoidShipMetaContract.BallDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088340
+    m_Key: stats.ArkanoidShipMetaContract.BallDamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088341
+    m_Key: stats.ArkanoidShipMetaContract.StasisDamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088342
+    m_Key: stats.ArkanoidShipMetaContract.StasisDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088343
+    m_Key: stats.ArkanoidShipMetaContract.StasisRadiusMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088344
+    m_Key: stats.ArkanoidShipMetaContract.StasisDamagePerSecond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088345
+    m_Key: stats.ArkanoidShipMetaContract.StasisTickInterval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088346
+    m_Key: stats.BlackHoleShipMetaContract.ActiveDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088347
+    m_Key: stats.BlackHoleShipMetaContract.ActiveCooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088348
+    m_Key: stats.BlackHoleShipMetaContract.FrontSpeedMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088349
+    m_Key: stats.BlackHoleShipMetaContract.RearSpeedMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088350
+    m_Key: stats.BlackHoleShipMetaContract.RewriteAttackSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088351
+    m_Key: stats.BlackHoleShipMetaContract.EnablePassiveAbility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088352
+    m_Key: stats.BlackHoleShipMetaContract.ProjectileDestructionPolicy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088353
+    m_Key: stats.BlackHoleShipMetaContract.Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088354
+    m_Key: stats.BlackHoleShipMetaContract.Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088355
+    m_Key: stats.BlackHoleShipMetaContract.DamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088356
+    m_Key: stats.BlackHoleShipMetaContract.ProjectileSlowRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088357
+    m_Key: stats.BlackHoleShipMetaContract.FrontFullEffectAngle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088358
+    m_Key: stats.BlackHoleShipMetaContract.FrontTransitionAngle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088359
+    m_Key: stats.BlackHoleShipMetaContract.BackFullEffectAngle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088360
+    m_Key: stats.BlackHoleShipMetaContract.BackTransitionAngle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088361
+    m_Key: stats.BlackHoleShipMetaContract.MaximumProjectileSpeedMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839552282624
+    m_Key: stats.BlackHoleShipMetaContract.DistanceFalloff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839552282625
+    m_Key: stats.BlackHoleShipMetaContract.MinimumProjectileSpeedMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671232
+    m_Key: stats.BladeShipMetaContract.ProjectileDestructionPolicy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671233
+    m_Key: stats.BladeShipMetaContract.RecordingDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671234
+    m_Key: stats.BladeShipMetaContract.SampleInterval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671235
+    m_Key: stats.BladeShipMetaContract.Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671236
+    m_Key: stats.BladeShipMetaContract.Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671237
+    m_Key: stats.BladeShipMetaContract.Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671238
+    m_Key: stats.BladeShipMetaContract.DamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671239
+    m_Key: stats.BladeShipMetaContract.Lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671240
+    m_Key: stats.BladeShipMetaContract.PassiveSpeedDivisor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671241
+    m_Key: stats.BladeShipMetaContract.PassiveSpeedMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671242
+    m_Key: stats.BladeShipMetaContract.MaximumReloadMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671243
+    m_Key: stats.BladeShipMetaContract.MinimumReloadMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865536
+    m_Key: stats.DictatorShipMetaContract.TurretLifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865537
+    m_Key: stats.DictatorShipMetaContract.TurretDamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865538
+    m_Key: stats.DictatorShipMetaContract.TurretProjectileDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865539
+    m_Key: stats.DictatorShipMetaContract.TurretReloadTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865540
+    m_Key: stats.DictatorShipMetaContract.TurretProjectileSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865541
+    m_Key: stats.DictatorShipMetaContract.TurretTargetingRange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865542
+    m_Key: stats.DictatorShipMetaContract.KineticDamageBonusPercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865543
+    m_Key: stats.DictatorShipMetaContract.ExplosionDamageBonusPercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865544
+    m_Key: stats.DictatorTurretSpawnGroup.LocalPosition.x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865545
+    m_Key: stats.DictatorTurretSpawnGroup.LocalPosition.y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865546
+    m_Key: stats.DictatorTurretSpawnGroup.Count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865547
+    m_Key: stats.DictatorTurretSpawnGroup.HorizontalSpacing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865548
+    m_Key: stats.HeavyShieldShipMetaContract.ShieldHealthMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865549
+    m_Key: stats.HeavyShieldShipMetaContract.ExtraHealthAmount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865550
+    m_Key: stats.HuskarShipMetaContract.HealFromDamagePercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865551
+    m_Key: stats.HuskarShipMetaContract.HealDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865552
+    m_Key: stats.HuskarShipMetaContract.MissingHealthFireRateBonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865553
+    m_Key: stats.OrbitShipMetaContract.ProjectileDestructionPolicy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865554
+    m_Key: stats.OrbitShipMetaContract.ObjectCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865555
+    m_Key: stats.OrbitShipMetaContract.ObjectRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865556
+    m_Key: stats.OrbitShipMetaContract.MaximumChargedObjectRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865557
+    m_Key: stats.OrbitShipMetaContract.BaseOrbitRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865558
+    m_Key: stats.OrbitShipMetaContract.MaximumOrbitRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865559
+    m_Key: stats.OrbitShipMetaContract.BaseAngularSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865560
+    m_Key: stats.OrbitShipMetaContract.MaximumAngularSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865561
+    m_Key: stats.OrbitShipMetaContract.Clockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865562
+    m_Key: stats.OrbitShipMetaContract.ChargeUpDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059840
+    m_Key: stats.OrbitShipMetaContract.CollapseSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059841
+    m_Key: stats.OrbitShipMetaContract.ContactDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059842
+    m_Key: stats.OrbitShipMetaContract.DamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059843
+    m_Key: stats.OrbitShipMetaContract.DamageInterval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059844
+    m_Key: stats.OrbitShipMetaContract.CooldownReductionPerProjectile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059845
+    m_Key: stats.OrbitShipMetaContract.MaximumObjectRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059846
+    m_Key: stats.OrbitShipMetaContract.IsObjectRadiusLimited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059847
+    m_Key: stats.PhantomShipMetaContract.PhaseDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059848
+    m_Key: stats.PhantomShipMetaContract.PurgeRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059849
+    m_Key: stats.PrismShipMetaContract.SpawnOffset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059850
+    m_Key: stats.PrismShipMetaContract.WaveWidth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059851
+    m_Key: stats.PrismShipMetaContract.WaveThickness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059852
+    m_Key: stats.PrismShipMetaContract.WaveSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059853
+    m_Key: stats.PrismShipMetaContract.MaxDistance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059854
+    m_Key: stats.PrismShipMetaContract.Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059855
+    m_Key: stats.PrismShipMetaContract.DamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059856
+    m_Key: stats.PrismShipMetaContract.DestroyProjectiles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059857
+    m_Key: stats.PrismShipMetaContract.ProjectileDestructionPolicy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059858
+    m_Key: stats.PrismShipMetaContract.PlasmaDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059859
+    m_Key: stats.PrismShipMetaContract.PlasmaDamageBonusPercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059860
+    m_Key: stats.PrismShipMetaContract.ElectricDamageBonusPercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031360
+    m_Key: stats.WeaponMetaBasicStats.ReloadTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031361
+    m_Key: stats.WeaponMetaBasicStats.Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031362
+    m_Key: stats.WeaponMetaBasicStats.Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031363
+    m_Key: stats.WeaponMetaBasicStats.ProjectileSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031364
+    m_Key: stats.WeaponMetaBasicStats.Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031365
+    m_Key: stats.WeaponMetaBasicStats.InitialDirectionAngle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031366
+    m_Key: stats.WeaponMetaBasicStats.ShotsPerSecond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031367
+    m_Key: stats.ProjectileData.DeliveryType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031368
+    m_Key: stats.ProjectileData.SimulationBackend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031369
+    m_Key: stats.ProjectileData.UsesEntities
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031370
+    m_Key: stats.ProjectileData.Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031371
+    m_Key: stats.ProjectileData.DamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031372
+    m_Key: stats.ProjectileData.Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031373
+    m_Key: stats.ProjectileData.Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031374
+    m_Key: stats.ProjectileFlightContract.GrowDuringFlight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031375
+    m_Key: stats.ProjectileFlightContract.ScaleGrowthPerSecond.x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031376
+    m_Key: stats.ProjectileFlightContract.ScaleGrowthPerSecond.y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031377
+    m_Key: stats.ProjectileContactContract.ContactMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031378
+    m_Key: stats.ProjectileLifetimeContract.Lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031379
+    m_Key: stats.ProjectileLifetimeContract.DisableColliderAfterFirstPhysicsStep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225664
+    m_Key: stats.ProjectileLifetimeContract.FadeBeforeDespawn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225665
+    m_Key: stats.ProjectileLifetimeContract.FadeDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225666
+    m_Key: stats.EnemyDebuffApplication.AmountPerHit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225667
+    m_Key: stats.EnemyDebuffApplication.IsValid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225668
+    m_Key: stats.FanFireWeaponMetaContract.IsEnabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225669
+    m_Key: stats.FanFireWeaponMetaContract.CyclesPartialFanGroups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225670
+    m_Key: stats.FanFireWeaponMetaContract.ProjectileCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225671
+    m_Key: stats.FanFireWeaponMetaContract.TotalSpreadAngle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225672
+    m_Key: stats.FanFireWeaponMetaContract.CustomAngles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225673
+    m_Key: stats.FanFireWeaponMetaContract.UsePartialFan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225674
+    m_Key: stats.FanFireAngleGroup.ProjectileCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225675
+    m_Key: stats.FanFireAngleGroup.AngleOffset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225676
+    m_Key: stats.ProjectileArcNodesContract.DamagePerArc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225677
+    m_Key: stats.ProjectileArcNodesContract.ConnectionRange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225678
+    m_Key: stats.ProjectileArcNodesContract.PulseInterval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225679
+    m_Key: stats.ProjectileArcNodesContract.MaximumConnections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225680
+    m_Key: stats.ProjectileArcNodesContract.ArcHitRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225681
+    m_Key: stats.ProjectileArcNodesContract.VisualDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225682
+    m_Key: stats.ProjectileArcNodesContract.VisualWidth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225683
+    m_Key: stats.ProjectileArcNodesContract.VisualSegments
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225684
+    m_Key: stats.ProjectileArcNodesContract.VisualJitter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419968
+    m_Key: stats.ProjectileCircularChainContract.HitsPerTarget
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419969
+    m_Key: stats.ProjectileCircularChainContract.DamagePerHit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419970
+    m_Key: stats.ProjectileCircularChainContract.HitInterval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419971
+    m_Key: stats.ProjectileCircularChainContract.MaximumTargets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419972
+    m_Key: stats.ProjectileCircularChainContract.SearchConeAngle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419973
+    m_Key: stats.ProjectileCircularChainContract.SearchRange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419974
+    m_Key: stats.ProjectileCircularChainContract.RandomEscapeAngle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614272
+    m_Key: stats.EnemyHeatDebuffConfig.DamageShieldFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614273
+    m_Key: stats.EnemyHeatDebuffConfig.CoolingDelay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614274
+    m_Key: stats.EnemyHeatDebuffConfig.CoolingPercentPerSecond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614275
+    m_Key: stats.EnemyHeatDebuffConfig.ExplosionRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614276
+    m_Key: stats.EnemyHeatDebuffConfig.ExplosionDamagePercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614277
+    m_Key: stats.EnemyHeatDebuffConfig.TransferredHeatPercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614278
+    m_Key: stats.EnemyHeatDebuffConfig.BurningDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614279
+    m_Key: stats.EnemyHeatDebuffConfig.BurningDamagePerTick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614280
+    m_Key: stats.EnemyHeatDebuffConfig.BurningDamageInterval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614281
+    m_Key: stats.EnemyHeatDebuffConfig.ThresholdMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614282
+    m_Key: stats.EnemyHeatDebuffConfig.ThresholdAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614283
+    m_Key: stats.EnemyHeatDebuffConfig.TriggerOncePerEnemy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839606808576
+    m_Key: stats.ProjectileContinuousDamageContract.DamageTickInterval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002880
+    m_Key: stats.SpawnSecondaryProjectileContract.SpawnTrigger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002881
+    m_Key: stats.SpawnSecondaryProjectileContract.TravelDistance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002882
+    m_Key: stats.SpawnSecondaryProjectileContract.IgnoreTriggeringEnemy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002883
+    m_Key: stats.ProjectileExplosionContract.ExplosionRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002884
+    m_Key: stats.ProjectileExplosionContract.ExplodeAtMaximumRange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002885
+    m_Key: stats.ProjectileDamageSource.Id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197184
+    m_Key: stats.ProjectileDamageSource.Trigger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197185
+    m_Key: stats.ProjectileDamageSource.Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197186
+    m_Key: stats.ProjectileDamageSource.DamageType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197187
+    m_Key: stats.ProjectileDamageSource.BypassesShield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197188
+    m_Key: stats.ProjectileBeamContract.Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197189
+    m_Key: stats.ProjectileBeamContract.DamageTickInterval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197190
+    m_Key: stats.BurstFireWeaponMetaContract.VolleysPerActivation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197191
+    m_Key: stats.BurstFireWeaponMetaContract.ProjectilesPerVolley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197192
+    m_Key: stats.BurstFireWeaponMetaContract.DelayBetweenVolleys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391488
+    m_Key: stats.ProjectileResonanceSphereContract.MaximumStoredDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391489
+    m_Key: stats.ProjectileResonanceSphereContract.Lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391490
+    m_Key: stats.ProjectileResonanceSphereContract.ExplosionRadius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391491
+    m_Key: stats.ProjectileResonanceSphereContract.WaveSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391492
+    m_Key: stats.ProjectileResonanceSphereContract.SlowdownStartY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391493
+    m_Key: stats.ProjectileResonanceSphereContract.DetonationY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391494
+    m_Key: stats.ProjectileResonanceSphereContract.SlowdownDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391495
+    m_Key: stats.ProjectileResonanceSphereContract.FullChargeDetonationDelay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391496
+    m_Key: stats.ProjectileHomingContract.RotationSpeed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291856954449920
+    m_Key: hangar.arkanoid.passive.summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291856958644224
+    m_Key: hangar.arkanoid.active.summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291856958644225
+    m_Key: hangar.arkanoid.passive.detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291856958644226
+    m_Key: hangar.arkanoid.active.detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291857004781568
+    m_Key: hangar.weapon.example.summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291857004781569
+    m_Key: hangar.weapon.example.detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733104140288
+    m_Key: hangar.details.type.ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733460656128
+    m_Key: hangar.details.type.weapon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733460656129
+    m_Key: hangar.details.activeFallback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733519376384
+    m_Key: hangar.details.passiveFallback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733519376385
+    m_Key: hangar.arkanoid.active.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733519376386
+    m_Key: hangar.arkanoid.passive.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650751036121088
+    m_Key: trail.style.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650755989594112
+    m_Key: trail.style.dense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650759869325312
+    m_Key: trail.style.expanding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650763287683072
+    m_Key: trail.style.breakup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650766747983872
+    m_Key: trail.style.vortex
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650766747983873
+    m_Key: trail.color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851136564715520
+    m_Key: trail.style.electric
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851140079542272
+    m_Key: trail.style.crystal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851143137189888
+    m_Key: trail.style.digital
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851146207420416
+    m_Key: trail.style.glitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851149265068032
+    m_Key: trail.style.ghost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10867119282216960
+    m_Key: runRecovery.infiniteDescription
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932507936317440
+    m_Key: infinite.profile.Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932514588483584
+    m_Key: infinite.description.Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932518954754048
+    m_Key: infinite.growth.Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932523857895424
+    m_Key: infinite.profile.Hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932528228360192
+    m_Key: infinite.description.Hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932532485578752
+    m_Key: infinite.growth.Hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932537359360000
+    m_Key: infinite.profile.Nightmare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932542291861504
+    m_Key: infinite.description.Nightmare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932546318393344
+    m_Key: infinite.growth.Nightmare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932551141842944
+    m_Key: infinite.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932555474558976
+    m_Key: infinite.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932559769526272
+    m_Key: infinite.difficulty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932564416815104
+    m_Key: infinite.threat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932568736948224
+    m_Key: infinite.possibleRewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932572834783232
+    m_Key: infinite.metalReward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932577041670144
+    m_Key: infinite.multiplierPlanned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932581072396288
+    m_Key: infinite.entryCost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932586462076928
+    m_Key: infinite.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932590664769536
+    m_Key: infinite.error.metal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932595110731776
+    m_Key: infinite.error.save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932599141457920
+    m_Key: infinite.error.scene
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932603121852416
+    m_Key: infinite.error.busy
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

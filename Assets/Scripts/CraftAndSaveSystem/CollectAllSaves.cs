@@ -30,6 +30,10 @@ public class CollectAllSaves : MonoBehaviour
             var saveDataArray = savesToLoad.Select(save => new SaveData
             {
                 shipId = save.save.shipId,
+                colors = save.save.colors?.Clone() ?? new ShipColorPalette(),
+                surface = save.save.surface?.Copy() ?? new ShipSurfaceSettings(),
+                pattern = save.save.pattern?.Copy() ?? new ShipPatternSettings(),
+                trail = save.save.trail?.Copy() ?? new ShipTrailSettings(),
                 hullContentId = save.save.hullContentId,
                 shipName = save.save.shipName,
                 WeaponData = save.save.weaponData

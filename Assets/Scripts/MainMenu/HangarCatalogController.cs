@@ -9,11 +9,17 @@ using Zenject;
 public enum HangarCatalogTab
 {
     Hulls,
-    Weapons
+    Weapons,
+    Cosmetics
 }
 
 public sealed class HangarCatalogController : MonoBehaviour
 {
+    [InjectOptional] private CosmeticService cosmetics;
+    [SerializeField] private Button cosmeticsTabButton;
+    private readonly List<CraftUIButton> cosmeticCards = new();
+    private string selectedCosmeticId;
+
     private sealed class ContentButtonBinding
     {
         public CraftContentDefinition Content;
@@ -53,13 +59,28 @@ public sealed class HangarCatalogController : MonoBehaviour
       [Header("Content Info Views")]
       [SerializeField] private HullSelectionInfoController hullInfoView;
       [SerializeField] private WeaponSelectionInfoController weaponInfoView;
+    [SerializeField] private HangarDetailedDescription shipDetailedDescription;
+    [SerializeField] private HangarDetailedDescription weaponDetailedDescription;
+    public HangarDetailedDescription OpenDescription { get; private set; }
 
+    public void OpenDetailedDescription()
+    {
+        var source = selectedContent is HullContentDefinition ? hullInfoView?.StatBlocks : weaponInfoView?.StatBlocks;
+        OpenDescription = ItemDetailedDescriptionPresenter.OpenWindow(selectedContent, contentProgressService,
+            source, shipDetailedDescription, weaponDetailedDescription, OpenDescription);
+    }
+    private void OnDisable()
+    {
+        shipDetailedDescription?.Close(); weaponDetailedDescription?.Close();
+    }
     private readonly List<ContentButtonBinding> buttonBindings = new();
     private ContentCatalogService catalogService;
     private ContentProgressService contentProgressService;
     private HangarCatalogTab activeTab;
     private CraftContentDefinition selectedContent;
     private ContentProgressState selectedState;
+    [SerializeField] private Button wishlistButton;
+    [SerializeField] private TMP_Text wishlistLabel;
     private bool hasStarted;
     private bool hasClearedExistingContent;
     private bool isProgressSubscribed;
@@ -86,6 +107,8 @@ public sealed class HangarCatalogController : MonoBehaviour
     private void Awake()
     {
         RegisterButtons();
+        if (wishlistButton != null) wishlistButton.onClick.AddListener(ToggleSelectedWishlist);
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
     }
 
     private void Start()
@@ -112,6 +135,8 @@ public sealed class HangarCatalogController : MonoBehaviour
     private void OnDestroy()
     {
         UnregisterButtons();
+        if (wishlistButton != null) wishlistButton.onClick.RemoveListener(ToggleSelectedWishlist);
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         UnregisterProgressService();
         ClearButtonBindings();
     }
@@ -132,6 +157,8 @@ public sealed class HangarCatalogController : MonoBehaviour
     {
         SetActiveTab(HangarCatalogTab.Hulls);
     }
+
+    public void ShowCosmetics() => SetActiveTab(HangarCatalogTab.Cosmetics);
 
     public void ShowWeapons()
     {
@@ -173,7 +200,7 @@ public sealed class HangarCatalogController : MonoBehaviour
             return false;
 
         UpgradeRequested?.Invoke(selectedContent);
-        onUpgradeRequested?.Invoke();
+        if (contentProgressService.PersistenceStatus == SavePersistenceStatus.Saved) onUpgradeRequested?.Invoke();
         return true;
     }
 
@@ -182,6 +209,18 @@ public sealed class HangarCatalogController : MonoBehaviour
         ClearButtonBindings();
         ClearExistingContentIfNeeded();
 
+        if (activeTab == HangarCatalogTab.Cosmetics)
+        {
+            selectedContent = null;
+            if (cosmetics != null) foreach (var item in cosmetics.Items)
+            {
+                var card = Instantiate(contentButtonPrefab, contentRoot);
+                CosmeticPresentation.Apply(card, item, cosmetics.Catalog, cosmetics.IsOwned(item), item.ContentId == selectedCosmeticId);
+                card.SetClickAction(() => { selectedCosmeticId = item.ContentId; Refresh(); });
+                cosmeticCards.Add(card);
+            }
+            return;
+        }
         if (activeTab == HangarCatalogTab.Hulls)
         {
             Populate(catalogService.Hulls);
@@ -285,9 +324,10 @@ public sealed class HangarCatalogController : MonoBehaviour
 
     private void ApplyTabVisuals()
     {
+        SetButtonColor(cosmeticsTabButton, activeTab == HangarCatalogTab.Cosmetics ? activeTabColor : inactiveTabColor);
         bool showHulls = activeTab == HangarCatalogTab.Hulls;
         SetButtonColor(hullsTabButton, showHulls ? activeTabColor : inactiveTabColor);
-        SetButtonColor(weaponsTabButton, showHulls ? inactiveTabColor : activeTabColor);
+        SetButtonColor(weaponsTabButton, activeTab == HangarCatalogTab.Weapons ? activeTabColor : inactiveTabColor);
     }
 
     private void RefreshButtonVisuals()
@@ -303,6 +343,9 @@ public sealed class HangarCatalogController : MonoBehaviour
             binding.Button.SetAvailability(binding.State.IsOwned);
         }
     }
+
+    private void OnLocaleChanged(UnityEngine.Localization.Locale _) { if (hasStarted) RefreshDetails(); }
+    private void ToggleSelectedWishlist() { contentProgressService?.ToggleWishlist(selectedContent); }
 
     private void RefreshDetails()
     {
@@ -325,8 +368,14 @@ public sealed class HangarCatalogController : MonoBehaviour
         SetText(
             activeAbilityDescriptionText,
             selectedContent.ActiveAbilityDescription);
-        SetText(availabilityText, selectedState.Reason);
+        var persistence = contentProgressService.PersistenceStatus;
+        string saveNotice = persistence == SavePersistenceStatus.ReadOnly ? "Сохранение недоступно. Покупки и улучшения заблокированы."
+            : persistence == SavePersistenceStatus.PendingRetry ? "Изменения в памяти. Ещё не сохранено; запись будет повторена автоматически." : "";
+        SetText(availabilityText, string.IsNullOrEmpty(saveNotice) ? selectedState.Reason : saveNotice);
         SetText(purchasePriceText, GetSelectedActionCostText());
+        if (wishlistButton != null) wishlistButton.interactable = persistence != SavePersistenceStatus.ReadOnly;
+        SetText(wishlistLabel, FragmentRewardText.Localize(contentProgressService.IsWishlisted(selectedContent)
+            ? "wishlistOn" : "wishlistOff"));
         SetText(
             maxUpgradeLevelText,
             selectedContent.MaxUpgradeLevel > 0
@@ -335,11 +384,15 @@ public sealed class HangarCatalogController : MonoBehaviour
 
         if (upgradeButton != null)
         {
-            upgradeButton.interactable = selectedState.CanPurchase
-                || selectedState.CanUpgrade;
+            upgradeButton.interactable = persistence != SavePersistenceStatus.ReadOnly
+                && ((selectedState.CanPurchase && contentProgressService.GetFragments(selectedContent) >= selectedContent.FragmentUnlockCost) || selectedState.CanUpgrade);
         }
 
-          SetText(actionButtonLabel, GetSelectedActionLabel());
+          string actionText = GetSelectedActionLabel();
+          if (purchasePriceText == null) actionText += "\n" + GetSelectedActionCostText();
+          if (availabilityText == null && persistence != SavePersistenceStatus.Saved)
+              actionText += "\n" + FragmentRewardText.Localize(persistence == SavePersistenceStatus.ReadOnly ? "readOnly" : "pending");
+          SetText(actionButtonLabel, actionText);
           if (selectedContent is HullContentDefinition hull)
           {
               hullInfoView?.SetProgressService(contentProgressService);
@@ -364,8 +417,8 @@ public sealed class HangarCatalogController : MonoBehaviour
 
     private string GetSelectedActionCostText()
     {
-        if (selectedState.CanPurchase)
-            return $"Стоимость разблокировки: {selectedState.ActionCost.ToDisplayString()}";
+        if (!selectedState.IsOwned)
+            return FragmentRewardText.Localize("progress", contentProgressService.GetFragments(selectedContent), selectedContent.FragmentUnlockCost);
 
         if (selectedState.CanUpgrade)
             return $"Стоимость улучшения: {selectedState.ActionCost.ToDisplayString()}";
@@ -376,7 +429,7 @@ public sealed class HangarCatalogController : MonoBehaviour
       private string GetSelectedActionLabel()
       {
           if (selectedState.CanPurchase)
-              return "Купить";
+              return FragmentRewardText.Localize("unlock");
 
           if (selectedState.CanUpgrade)
               return "Улучшить";
@@ -414,6 +467,7 @@ public sealed class HangarCatalogController : MonoBehaviour
 
     private void RegisterButtons()
     {
+        if (cosmeticsTabButton != null) cosmeticsTabButton.onClick.AddListener(ShowCosmetics);
         if (hullsTabButton != null)
             hullsTabButton.onClick.AddListener(ShowHulls);
 
@@ -431,6 +485,7 @@ public sealed class HangarCatalogController : MonoBehaviour
 
     private void UnregisterButtons()
     {
+        if (cosmeticsTabButton != null) cosmeticsTabButton.onClick.RemoveListener(ShowCosmetics);
         if (hullsTabButton != null)
             hullsTabButton.onClick.RemoveListener(ShowHulls);
 
@@ -447,6 +502,7 @@ public sealed class HangarCatalogController : MonoBehaviour
             return;
 
         contentProgressService.ProgressChanged += HandleProgressChanged;
+        contentProgressService.PersistenceStatusChanged += HandlePersistenceChanged;
         isProgressSubscribed = true;
     }
 
@@ -456,8 +512,12 @@ public sealed class HangarCatalogController : MonoBehaviour
             return;
 
         contentProgressService.ProgressChanged -= HandleProgressChanged;
+        contentProgressService.PersistenceStatusChanged -= HandlePersistenceChanged;
         isProgressSubscribed = false;
     }
+
+    private void HandlePersistenceChanged(SavePersistenceStatus _)
+    { if (hasStarted) RefreshDetails(); }
 
     private void HandleProgressChanged()
     {
@@ -467,6 +527,8 @@ public sealed class HangarCatalogController : MonoBehaviour
 
     private void ClearButtonBindings()
     {
+        foreach (var card in cosmeticCards) if (card != null) Destroy(card.gameObject);
+        cosmeticCards.Clear();
         for (int i = 0; i < buttonBindings.Count; i++)
         {
             ContentButtonBinding binding = buttonBindings[i];

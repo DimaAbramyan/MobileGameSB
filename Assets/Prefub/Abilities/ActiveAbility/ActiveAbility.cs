@@ -8,12 +8,13 @@ public enum UltimateAbilityMode
     Charges
 }
 
-public abstract class ActiveAbility : MonoBehaviour
+public abstract partial class ActiveAbility : MonoBehaviour
 {
     public virtual IStatValueProvider DisplayStatSnapshot => null;
     [Inject] protected AudioDatabase audioDatabase;
     [Inject] protected SoundManager audioManager;
     [InjectOptional] private PlayerController actionOwner;
+    [InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
     public event System.Action<ParentShip> Activated;
 
     [SerializeField]
@@ -44,6 +45,9 @@ public abstract class ActiveAbility : MonoBehaviour
 
     [SerializeField]
     private int currentCharges = 1;
+    private int appliedRunCharges;
+    private bool appliedOverclock;
+    private float activationIntervalRemaining;
 
     [SerializeField]
     protected ParentShip owner;
@@ -54,10 +58,58 @@ public abstract class ActiveAbility : MonoBehaviour
 
     public event System.Action<ActiveAbility> OnAbilityDeactivated;
 
-    public UltimateAbilityMode AbilityMode => abilityMode;
-    public float CooldownDuration => Mathf.Max(0f, cooldown);
+    public UltimateAbilityMode AuthoredAbilityMode => abilityMode;
+    public UltimateAbilityMode AbilityMode => IsOverclocked ? UltimateAbilityMode.Charges : abilityMode;
+    public bool IsOverclocked => owner != null && owner.RunOverclockCharges > 0;
+    public float ActivationIntervalRemaining => IsOverclocked ? activationIntervalRemaining : 0f;
+    public bool ChargeActivationBlockedByEffect => toggleIsActive || HasBlockingActiveEffect;
+    public float NextChargeUseRemaining => CurrentCharges == 0
+        ? Mathf.Max(ActivationIntervalRemaining, CooldownRemaining) : ActivationIntervalRemaining;
+    protected bool HasRestoredRecoveryState { get; private set; }
+    protected virtual bool HasBlockingActiveEffect => false;
+    public virtual bool DealsActiveAbilityDamage => false;
+    private float RunCooldownMultiplier => owner != null ? owner.RunAbilityCooldownMultiplier : 1f;
+    public float CooldownDuration => Mathf.Max(0f, cooldown) * RunCooldownMultiplier;
     public float CooldownRemaining => Mathf.Max(0f, cooldownTimer);
     public bool IsCoolingDown => cooldownTimer > 0f;
+
+    internal bool IsRecovering
+    {
+        get
+        {
+            SynchronizeRunCharges();
+            return AbilityMode switch
+            {
+                UltimateAbilityMode.Charges => !toggleIsActive && currentCharges < MaxCharges && IsCoolingDown,
+                UltimateAbilityMode.Toggle => !toggleIsActive && (IsCoolingDown || toggleTimeRemaining < ToggleMaximumTime),
+                _ => IsCoolingDown
+            };
+        }
+    }
+
+    internal void ReduceRemainingRecoveryFraction(float fraction)
+    {
+        if (fraction <= 0f || !IsRecovering) return;
+
+        if (AbilityMode != UltimateAbilityMode.Toggle)
+        {
+            ReduceCooldown(CooldownRemaining * fraction);
+            return;
+        }
+
+        // A held ability recovers a time reserve after a delay. Reduce the
+        // remaining delay-plus-refill, alongside its separate cooldown gate.
+        cooldownTimer *= 1f - fraction;
+        float delay = Mathf.Max(0f, toggleRechargeStartTime * RunCooldownMultiplier - toggleRechargeElapsed);
+        float rechargeDuration = toggleRechargeDuration * RunCooldownMultiplier;
+        float missingReserve = Mathf.Max(0f, ToggleMaximumTime - toggleTimeRemaining);
+        if (missingReserve <= 0f) return;
+        float timeSaved = (delay + rechargeDuration * (missingReserve / ToggleMaximumTime)) * fraction;
+        toggleRechargeElapsed += Mathf.Min(timeSaved, delay);
+        float refillTime = Mathf.Max(0f, timeSaved - delay);
+        toggleTimeRemaining = Mathf.Min(ToggleMaximumTime,
+            toggleTimeRemaining + refillTime * (ToggleMaximumTime / rechargeDuration));
+    }
     public float CooldownProgress01 =>
         CooldownDuration <= 0f
             ? 1f
@@ -71,10 +123,34 @@ public abstract class ActiveAbility : MonoBehaviour
     public float ToggleTimeRemaining01 =>
         Mathf.Clamp01(ToggleTimeRemaining / ToggleMaximumTime);
     public bool IsToggleActive => toggleIsActive;
-    public int CurrentCharges => Mathf.Clamp(currentCharges, 0, maxCharges);
-    public int MaxCharges => Mathf.Max(1, maxCharges);
+    public int CurrentCharges { get { SynchronizeRunCharges(); return Mathf.Clamp(currentCharges, 0, MaxCharges); } }
+    public int MaxCharges => BaseChargeCapacity + RunChargeBonus;
+    private int BaseChargeCapacity => IsOverclocked && abilityMode != UltimateAbilityMode.Charges
+        ? owner.RunOverclockCharges : Mathf.Max(1, maxCharges);
+    private int RunChargeBonus => AbilityMode == UltimateAbilityMode.Charges && owner != null
+        ? Mathf.Min(owner.RunAbilityCharges, int.MaxValue - BaseChargeCapacity) : 0;
+    private void SynchronizeRunCharges()
+    {
+        int bonus = RunChargeBonus;
+        bool overclock = IsOverclocked;
+        if (overclock != appliedOverclock)
+        {
+            appliedOverclock = overclock;
+            activationIntervalRemaining = 0f;
+            if (abilityMode != UltimateAbilityMode.Charges)
+            {
+                currentCharges = overclock ? MaxCharges : Mathf.Max(1, maxCharges);
+                cooldownTimer = 0f;
+                appliedRunCharges = bonus;
+                return;
+            }
+        }
+        if (bonus == appliedRunCharges) return;
+        currentCharges = (int)System.Math.Clamp((long)currentCharges + bonus - appliedRunCharges, 0L, MaxCharges);
+        appliedRunCharges = bonus;
+    }
     public float ChargeRechargeProgress01 =>
-        CooldownDuration <= 0f || currentCharges >= maxCharges
+        CooldownDuration <= 0f || CurrentCharges >= MaxCharges
             ? 1f
             : Mathf.Clamp01(1f - CooldownRemaining / CooldownDuration);
     public float ChargeFill01
@@ -101,7 +177,7 @@ public abstract class ActiveAbility : MonoBehaviour
     {
         get
         {
-            switch (abilityMode)
+            switch (AbilityMode)
             {
                 case UltimateAbilityMode.Charges:
                     return Mathf.Clamp01(
@@ -168,7 +244,8 @@ public abstract class ActiveAbility : MonoBehaviour
         if (abilityMode == UltimateAbilityMode.Charges)
         {
             maxCharges = Mathf.Max(1, settings.MaxCharges);
-            currentCharges = Mathf.Clamp(currentCharges, 0, maxCharges);
+            SynchronizeRunCharges();
+            currentCharges = Mathf.Clamp(currentCharges, 0, MaxCharges);
             return;
         }
 
@@ -205,7 +282,7 @@ public abstract class ActiveAbility : MonoBehaviour
         if (actionOwner != null && actionOwner.ActionLocks.Blocks(PlayerActions.Ability)) return;
         ValidateRuntimeValues();
 
-        switch (abilityMode)
+        switch (AbilityMode)
         {
             case UltimateAbilityMode.Toggle:
                 TryActivateToggle(owner);
@@ -243,7 +320,7 @@ public abstract class ActiveAbility : MonoBehaviour
 
         cooldownTimer = 0f;
 
-        switch (abilityMode)
+        switch (AbilityMode)
         {
             case UltimateAbilityMode.Charges:
                 currentCharges = MaxCharges;
@@ -264,17 +341,19 @@ public abstract class ActiveAbility : MonoBehaviour
         if (!(seconds > 0f))
             return false;
 
+        SynchronizeRunCharges();
+        if (IsOverclocked && toggleIsActive) return false;
         bool hadCooldown = cooldownTimer > 0f;
         cooldownTimer = Mathf.Max(0f, cooldownTimer - seconds);
-        if (abilityMode == UltimateAbilityMode.Toggle && toggleTimeRemaining < toggleMaximumTime)
+        if (AbilityMode == UltimateAbilityMode.Toggle && toggleTimeRemaining < toggleMaximumTime)
         {
             UpdateToggleRecharge(seconds);
             return true;
         }
-        if (abilityMode == UltimateAbilityMode.Charges && hadCooldown && cooldownTimer <= 0f)
+        if (AbilityMode == UltimateAbilityMode.Charges && hadCooldown && cooldownTimer <= 0f)
         {
-            currentCharges = Mathf.Min(maxCharges, currentCharges + 1);
-            if (currentCharges < maxCharges)
+            if (currentCharges < MaxCharges) currentCharges++;
+            if (currentCharges < MaxCharges)
                 StartCooldown();
         }
         return hadCooldown;
@@ -283,19 +362,23 @@ public abstract class ActiveAbility : MonoBehaviour
     public void RestartRecovery()
     {
         TryRelease(owner);
-        if (abilityMode == UltimateAbilityMode.Charges)
+        SynchronizeRunCharges();
+        activationIntervalRemaining = 0f;
+        if (AbilityMode == UltimateAbilityMode.Charges)
             currentCharges = 0;
         if (abilityMode == UltimateAbilityMode.Toggle)
         {
             toggleTimeRemaining = 0f;
             toggleRechargeElapsed = 0f;
         }
+        cooldownTimer = 0f;
         StartCooldown();
     }
 
     protected void StartCooldown()
     {
-        cooldownTimer = Mathf.Max(0f, cooldown);
+        if (IsOverclocked && (toggleIsActive || currentCharges >= MaxCharges || cooldownTimer > 0f)) return;
+        cooldownTimer = CooldownDuration;
 
         if (abilityMode != UltimateAbilityMode.Toggle || toggleIsActive)
             return;
@@ -304,12 +387,17 @@ public abstract class ActiveAbility : MonoBehaviour
     }
 
     protected virtual void Update()
-    {
-        float deltaTime = Time.deltaTime;
+        => UpdateRecovery(Time.deltaTime);
 
-        if (abilityMode == UltimateAbilityMode.Charges)
+    private void UpdateRecovery(float deltaTime)
+    {
+        SynchronizeRunCharges();
+        activationIntervalRemaining = Mathf.Max(0f, activationIntervalRemaining - deltaTime);
+
+        if (AbilityMode == UltimateAbilityMode.Charges)
         {
-            UpdateCharges(deltaTime);
+            if (toggleIsActive) UpdateActiveToggle(deltaTime);
+            else UpdateCharges(deltaTime);
             return;
         }
 
@@ -322,9 +410,11 @@ public abstract class ActiveAbility : MonoBehaviour
         if (abilityMode == UltimateAbilityMode.Toggle && !toggleIsActive)
             UpdateToggleRecharge(deltaTime);
 
-        if (!toggleIsActive)
-            return;
+        if (toggleIsActive) UpdateActiveToggle(deltaTime);
+    }
 
+    private void UpdateActiveToggle(float deltaTime)
+    {
         toggleTimeRemaining = Mathf.Max(
             0f,
             toggleTimeRemaining - toggleTimeCostPerSecond * deltaTime);
@@ -339,10 +429,10 @@ public abstract class ActiveAbility : MonoBehaviour
             return;
 
         toggleRechargeElapsed += deltaTime;
-        if (toggleRechargeElapsed < toggleRechargeStartTime)
+        if (toggleRechargeElapsed < toggleRechargeStartTime * RunCooldownMultiplier)
             return;
 
-        float rechargePerSecond = toggleMaximumTime / toggleRechargeDuration;
+        float rechargePerSecond = toggleMaximumTime / (toggleRechargeDuration * RunCooldownMultiplier);
         toggleTimeRemaining = Mathf.Min(
             toggleMaximumTime,
             toggleTimeRemaining + rechargePerSecond * deltaTime);
@@ -354,14 +444,14 @@ public abstract class ActiveAbility : MonoBehaviour
             StopToggle(activeToggleOwner, false);
     }
 
-    private void TryActivateActive(ParentShip owner)
+    protected bool TryActivateActive(ParentShip owner)
     {
-        if (cooldownTimer > 0f)
-            return;
+        if (cooldownTimer > 0f || !Activate(owner))
+            return false;
 
-        if (!Activate(owner)) return;
         if (StartsCooldownOnActivation) StartCooldown();
-        Activated?.Invoke(owner);
+        PublishSuccessfulActivation(owner, UltimateAbilityMode.Active);
+        return true;
     }
 
     private void TryActivateToggle(ParentShip owner)
@@ -377,22 +467,39 @@ public abstract class ActiveAbility : MonoBehaviour
 
         activeToggleOwner = owner;
         toggleIsActive = true;
-        Activated?.Invoke(owner);
+        PublishSuccessfulActivation(owner, UltimateAbilityMode.Toggle);
     }
 
-    private void TryActivateCharge(ParentShip owner)
+    protected bool TryActivateCharge(ParentShip owner)
     {
-        if (currentCharges <= 0)
-            return;
-
-        if (!Activate(owner))
-            return;
+        SynchronizeRunCharges();
+        if (owner == null || owner.IsDestroyed || currentCharges <= 0
+            || ActivationIntervalRemaining > 0f || ChargeActivationBlockedByEffect || !Activate(owner))
+            return false;
 
         currentCharges = Mathf.Max(0, currentCharges - 1);
+        if (IsOverclocked)
+        {
+            activationIntervalRemaining = owner.RunOverclockInterval;
+            if (abilityMode == UltimateAbilityMode.Toggle)
+            {
+                toggleTimeRemaining = toggleMaximumTime;
+                activeToggleOwner = owner;
+                toggleIsActive = true;
+            }
+        }
 
-        if (currentCharges < maxCharges && cooldownTimer <= 0f)
+        if (currentCharges < MaxCharges && cooldownTimer <= 0f)
             StartCooldown();
-        Activated?.Invoke(owner);
+        PublishSuccessfulActivation(owner, UltimateAbilityMode.Charges);
+        return true;
+    }
+
+    private void PublishSuccessfulActivation(ParentShip ship, UltimateAbilityMode usedMode)
+    {
+        ship?.NotifyRunBuffAbilityActivated(usedMode);
+        analytics?.AbilityUsed(ship != null ? ship.RunSlot : -1);
+        Activated?.Invoke(ship);
     }
 
     private void StopToggle(ParentShip releaseOwner, bool startCooldown)
@@ -408,7 +515,8 @@ public abstract class ActiveAbility : MonoBehaviour
 
     private void UpdateCharges(float deltaTime)
     {
-        if (currentCharges >= maxCharges)
+        SynchronizeRunCharges();
+        if (currentCharges >= MaxCharges)
         {
             cooldownTimer = 0f;
             return;
@@ -421,9 +529,9 @@ public abstract class ActiveAbility : MonoBehaviour
         if (cooldownTimer > 0f)
             return;
 
-        currentCharges = Mathf.Min(maxCharges, currentCharges + 1);
+        currentCharges++;
 
-        if (currentCharges < maxCharges)
+        if (currentCharges < MaxCharges)
             StartCooldown();
     }
 
@@ -442,7 +550,8 @@ public abstract class ActiveAbility : MonoBehaviour
             0f,
             toggleMaximumTime);
         maxCharges = Mathf.Max(1, maxCharges);
-        currentCharges = Mathf.Clamp(currentCharges, 0, maxCharges);
+        SynchronizeRunCharges();
+        currentCharges = Mathf.Clamp(currentCharges, 0, MaxCharges);
     }
 
 #if UNITY_EDITOR

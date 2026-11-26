@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff6617271356cd746bbe9fbb6d91644e, type: 3}
+  m_Name: Ricochet
+  m_EditorClassIdentifier: Assembly-CSharp::BattleAnomalyDefinition
+  stableId: ricochet
+  englishTitle: Ricochet
+  englishDescription: "Some enemy projectiles bounce off the sides of the arena."
+  russianTitle: "Рикошет"
+  russianDescription: "Часть вражеских снарядов отскакивает от боковых границ арены."
+  icon: {fileID: 0}
+  incompatibleIds: []
+  settings:
+    kind: 0
+    ricochet:
+      maximumBounces: 2
+      edges: 3
+      probability: 0.45
+      speedAfterBounce: 1
+      lifetimeAdjustment: 0.75
+      maximumLifetime: 12
+      supportedMovement: 3
+      projectileTypes: 7

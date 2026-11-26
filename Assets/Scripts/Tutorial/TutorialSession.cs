@@ -80,6 +80,7 @@ namespace Game.Tutorial
         public TutorialStep CurrentStep => IsRunning ? definition.steps[index] : null;
         public IReadOnlyList<string> Completed => completed;
         private readonly List<string> completed = new();
+        public event Action<string> StepCompleted;
         public event Action Changed;
 
         public TutorialSession(TutorialDefinition definition, TutorialSignals signals)
@@ -125,7 +126,8 @@ namespace Game.Tutorial
         public void Stop() { IsRunning = IsPresenting = false; Changed?.Invoke(); }
         private void Advance()
         {
-            if (!completed.Contains(CurrentStep.id)) completed.Add(CurrentStep.id);
+            if (!completed.Contains(CurrentStep.id))
+            { completed.Add(CurrentStep.id); StepCompleted?.Invoke(CurrentStep.id); }
             if (++index >= definition.steps.Count) Finish(TutorialStatus.Completed);
             else WaitForStep();
         }

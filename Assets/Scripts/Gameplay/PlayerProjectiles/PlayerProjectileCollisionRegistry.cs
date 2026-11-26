@@ -159,6 +159,8 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
     /// The ECS spawner owns Entity construction. It registers itself when it
     /// creates a projectile, avoiding a circular Zenject dependency.
     /// </summary>
+    internal SpatialPortalPair SpatialPortals { get; set; }
+
     public void RegisterSecondaryProjectileSpawner(PlayerProjectileEcsSpawner spawner)
     {
         secondaryProjectileSpawner = spawner;
@@ -203,13 +205,41 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
         }
     }
 
+    private bool battleStopped;
+    public void ClearForLevelTransition()
+    {
+        if (battleStopped || entityWorld == null || !entityWorld.IsCreated || !entityManager.Exists(registryEntity)) return;
+        entityManager.CompleteAllTrackedJobs();
+        pendingExplosionRequests.Clear(); pendingSecondarySpawnRequests.Clear();
+        entityManager.GetBuffer<PlayerProjectileResolutionEvent>(registryEntity).Clear();
+        entityManager.GetBuffer<PlayerProjectileExplosionRequest>(registryEntity).Clear();
+        entityManager.GetBuffer<PlayerProjectileSecondarySpawnRequest>(registryEntity).Clear();
+        entityManager.GetBuffer<PlayerProjectileElectricArcVisualRequest>(registryEntity).Clear();
+    }
+
+    public void StopBattle()
+    {
+        battleStopped = true;
+        enabled = false;
+        pendingExplosionRequests.Clear();
+        pendingSecondarySpawnRequests.Clear();
+        if (entityWorld == null || !entityWorld.IsCreated || !entityManager.Exists(registryEntity)) return;
+        entityManager.GetBuffer<PlayerProjectileResolutionEvent>(registryEntity).Clear();
+        entityManager.GetBuffer<PlayerProjectileExplosionRequest>(registryEntity).Clear();
+        entityManager.GetBuffer<PlayerProjectileSecondarySpawnRequest>(registryEntity).Clear();
+        entityManager.GetBuffer<PlayerProjectileElectricArcVisualRequest>(registryEntity).Clear();
+        entityManager.DestroyEntity(registryEntity);
+    }
+
     private void FixedUpdate()
     {
+        if (battleStopped) return;
         SubscribeToEnemyManager();
         if (!EnsureRegistryEntity())
             return;
 
           ResolveEvents();
+          if (battleStopped) return;
           ResolveElectricArcVisualRequests();
           ResolveExplosionRequests();
         ResolveSecondaryProjectileSpawnRequests();
@@ -226,11 +256,11 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
 
           if (entityWorld != null && entityWorld.IsCreated)
           {
-              EntityQuery playerProjectiles = entityManager.CreateEntityQuery(
+              using EntityQuery playerProjectiles = entityManager.CreateEntityQuery(
                   ComponentType.ReadOnly<PlayerProjectileStaticData>());
               entityManager.DestroyEntity(playerProjectiles);
 
-              EntityQuery explosions = entityManager.CreateEntityQuery(
+              using EntityQuery explosions = entityManager.CreateEntityQuery(
                   ComponentType.ReadOnly<PlayerProjectileExplosionData>());
               entityManager.DestroyEntity(explosions);
 
@@ -308,6 +338,7 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
 
     private bool EnsureRegistryEntity()
     {
+        if (battleStopped || (entityWorld != null && !entityWorld.IsCreated)) return false;
         if (entityWorld != null
             && entityWorld.IsCreated
             && entityManager.Exists(registryEntity))
@@ -358,6 +389,7 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
                 == PlayerProjectileCollisionTargetKind.DamageReceiver)
             {
                 ResolveDamageReceiverEvent(resolutionEvent, owner);
+                if (battleStopped) return;
                 continue;
             }
 
@@ -380,7 +412,7 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
             dealDamageManager?.DealDamage(
                 target.Enemy,
                 owner,
-                resolutionEvent.Damage,
+                GetProjectileDamage(resolutionEvent, owner),
                 resolutionEvent.DamageType,
                 resolutionEvent.BypassesEnemyShield != 0,
                 new Vector3(
@@ -389,6 +421,7 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
                     target.Enemy.transform.position.z),
                 debuffs,
                 1f + resolutionEvent.HeatMultiplierDelta);
+            if (battleStopped) return;
         }
 
           events.Clear();
@@ -487,6 +520,13 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
         pendingSecondarySpawnRequests.Clear();
     }
 
+    private static float GetProjectileDamage(in PlayerProjectileResolutionEvent resolution, ParentShip owner)
+    {
+        if (owner == null) return resolution.Damage;
+        float anomaly = resolution.IsContactAttack == 0 ? owner.AnomalyProjectileDamageMultiplier : 1f;
+        return resolution.Damage * anomaly * owner.RunWeaponDamageMultiplier;
+    }
+
     private void ResolveDamageReceiverEvent(
         PlayerProjectileResolutionEvent resolutionEvent,
         ParentShip owner)
@@ -502,10 +542,13 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
             return;
         }
 
+        float damage = target.Receiver is ResonanceSphereProjectile ? resolutionEvent.Damage
+            : GetProjectileDamage(resolutionEvent, owner);
         target.Receiver.ReceiveEntityProjectileDamage(
             owner,
             resolutionEvent.DamageType,
-            resolutionEvent.Damage);
+            dealDamageManager != null ? dealDamageManager.ModifyOutgoingDamage(owner,
+                resolutionEvent.DamageType, damage) : damage);
     }
 
     private void UpdateTargetSnapshot()
@@ -588,7 +631,8 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
                     pendingGridEntries,
                     receiver.Id,
                     PlayerProjectileCollisionTargetKind.DamageReceiver,
-                    collider.bounds);
+                    collider.bounds,
+                    receiver.Receiver is BattleMeteorTarget);
             }
         }
 
@@ -600,7 +644,8 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
         List<PendingGridEntry> gridEntries,
         int targetId,
         PlayerProjectileCollisionTargetKind targetKind,
-        Bounds bounds)
+        Bounds bounds,
+        bool circular = false)
     {
         float2 minimum = new(bounds.min.x, bounds.min.y);
         float2 maximum = new(bounds.max.x, bounds.max.y);
@@ -610,7 +655,8 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
             TargetId = targetId,
             Kind = targetKind,
             Min = minimum,
-            Max = maximum
+            Max = maximum,
+            CircleRadius = circular ? Mathf.Min(bounds.extents.x, bounds.extents.y) : 0f
         });
 
         int minimumX = Mathf.FloorToInt(minimum.x / GridCellSize);

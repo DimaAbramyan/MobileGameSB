@@ -11,6 +11,7 @@ public enum EnemyProjectileCharacteristic : byte
 public static class EnemyProjectileCharacteristics
 {
     public static UnityEngine.Color FragileColour => new UnityEngine.Color(1f, 0.35f, 0.65f, 1f);
+    public static UnityEngine.Color AnomalyProtectedColour => new UnityEngine.Color(.52f, .9f, 1f, 1f);
     public static float4 ToRenderColour(UnityEngine.Color colour)
     {
         if (UnityEngine.QualitySettings.activeColorSpace == UnityEngine.ColorSpace.Linear)
@@ -27,6 +28,11 @@ public static class EnemyProjectileCharacteristics
     public static bool CanBeDestroyed(EnemyProjectileCharacteristic characteristic, bool destroysNormal)
         => characteristic == EnemyProjectileCharacteristic.Fragile
             || characteristic == EnemyProjectileCharacteristic.Normal && destroysNormal;
+
+    internal static bool IsPlayerAttackCollider(UnityEngine.Collider2D collider)
+        => collider.gameObject.layer == UnityEngine.LayerMask.NameToLayer("PlayerBullets")
+            || collider.GetComponentInParent<Projectile>() != null
+            || collider.GetComponentInParent<IEnemyProjectileDestructionAbility>() != null;
 }
 
 public enum EnemyProjectileSpeedBehavior : byte
@@ -65,6 +71,11 @@ public struct EnemyProjectileStaticData : IComponentData
     public float Radius;
     public float BaseLifetime;
     public float BaseSpeed;
+    public byte ExcludeFromPortals;
+    public byte ProtectedByAnomaly;
+    // Authored contact, child attacks and movement still use Characteristic.
+    public EnemyProjectileCharacteristic DestructionCharacteristic => ProtectedByAnomaly != 0
+        ? EnemyProjectileCharacteristic.Indestructible : Characteristic;
 }
 
 /// <summary>
@@ -158,6 +169,7 @@ public struct EnemyProjectilePlayerContact : IBufferElementData
 
 public struct EnemyProjectileDamage : IComponentData
 {
+    internal GrazingPass Grazing;
     public byte HitPlayer;
     public EnemyDamageType Type;
     public byte UseConfiguredDamage;
@@ -167,6 +179,7 @@ public struct EnemyProjectileDamage : IComponentData
 public struct EnemyProjectilePreviousPosition : IComponentData
 {
     public float2 Value;
+    public SpatialPortalEntrySweep PortalEntry;
 }
 
 /// <summary>
@@ -254,7 +267,8 @@ public enum EnemyProjectileResolutionKind : byte
     None = 0,
     Intercepted = 1,
     HitPlayer = 2,
-    Expired = 3
+    Expired = 3,
+    Grazed = 4
 }
 
 /// <summary>
@@ -287,6 +301,8 @@ public struct EnemyProjectileCollisionTarget : IBufferElementData
     public float2 SegmentEnd;
     public float2 SegmentDisplacement;
     public int TargetId;
+    public float GrazingPadding;
+    public byte GrazingEligible;
     public EnemyProjectileCollisionTargetKind Kind;
     public float2 Min;
     public float2 Max;
@@ -400,6 +416,7 @@ public struct EnemyProjectileResolutionEvent : IBufferElementData
 {
     public EnemyDamageType DamageType;
     public byte UseConfiguredDamage;
+    public byte IsPeriodic;
     public int TargetId;
     public EnemyProjectileResolutionKind Kind;
     public float Damage;
@@ -414,6 +431,7 @@ public struct EnemyChildAttackLifetimeHold : IComponentData, IEnableableComponen
 
 public struct EnemyProjectileBurstSpawnRequest : IBufferElementData
 {
+    public int CompositionOwner;
     public Entity SourceProjectile;
     public byte HasChildLineage;
     public EnemyProjectileCharacteristic Characteristic;

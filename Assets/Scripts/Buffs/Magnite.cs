@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Magnite : MonoBehaviour
+public partial class Magnite : MonoBehaviour
 {
     [SerializeField] private Vector2 targetOffset = new Vector2(0f, 0.15f);
     [SerializeField, Min(0f)] private float pickupSnapDistance = 0.08f;
@@ -23,6 +23,7 @@ public class Magnite : MonoBehaviour
     private float temporaryRadiusMultiplier = 1f;
     private float temporaryRadiusMultiplierUntil;
     private bool wasTemporaryRadiusMultiplierActive;
+    private float appliedRadius = -1f;
 
     private void Awake()
     {
@@ -34,6 +35,7 @@ public class Magnite : MonoBehaviour
 
     private void FixedUpdate()
     {
+        RefreshEffectiveRadius();
         if (ownerShip != null && !ownerShip.IsVisible)
             return;
 
@@ -56,6 +58,7 @@ public class Magnite : MonoBehaviour
 
     private void Update()
     {
+        RefreshEffectiveRadius();
         bool isTemporaryRadiusMultiplierActive =
             HasTemporaryRadiusMultiplier;
         if (isTemporaryRadiusMultiplierActive
@@ -171,9 +174,13 @@ public class Magnite : MonoBehaviour
     private bool HasTemporaryRadiusMultiplier =>
         Time.time < temporaryRadiusMultiplierUntil;
 
-    private float CurrentRadiusMultiplier => HasTemporaryRadiusMultiplier
-        ? temporaryRadiusMultiplier
-        : 1f;
+    private float CurrentRadiusMultiplier => (HasTemporaryRadiusMultiplier ? temporaryRadiusMultiplier : 1f)
+        * (ownerShip != null ? ownerShip.RunPickupRadiusMultiplier : 1f);
+
+    private void RefreshEffectiveRadius()
+    {
+        if (!Mathf.Approximately(appliedRadius, MagnetRadius)) SyncMagnetZoneRadius();
+    }
 
     public void ActivateRadiusMultiplier(float multiplier, float duration)
     {
@@ -188,6 +195,12 @@ public class Magnite : MonoBehaviour
             Time.time + duration);
         wasTemporaryRadiusMultiplierActive = true;
         SyncMagnetZoneRadius();
+    }
+
+    internal void ExtendRadiusMultiplier(float seconds)
+    {
+        if (HasTemporaryRadiusMultiplier)
+            temporaryRadiusMultiplierUntil += seconds;
     }
 
     private float GetMagnetRadius()
@@ -211,6 +224,7 @@ public class Magnite : MonoBehaviour
         magnetZone.isTrigger = true;
         magnetZone.offset = targetOffset;
         magnetZone.radius = MagnetRadius;
+        appliedRadius = magnetZone.radius;
     }
 
     private bool TryCollectPickup(CollectiblePickup pickup)

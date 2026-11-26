@@ -4,7 +4,8 @@ public sealed class DictatorTurret : MonoBehaviour
 {
     public static float GetProjectileDamage(DictatorShipMetaContract config, ParentShip source, float fallbackMultiplier)
         => config.TurretProjectileDamage * (source != null && source.ShipData != null
-            ? source.ShipData.GetAbilityDamageMultiplier(source.GetLevel()) : fallbackMultiplier);
+            ? source.ShipData.GetAbilityDamageMultiplier(source.GetLevel()) : fallbackMultiplier)
+            * (source != null ? source.RunActiveAbilityDamageMultiplier : 1f);
     private ParentShip owner;
     private ProjectilePoolController projectilePoolController;
     private EnemyManager enemyManager;

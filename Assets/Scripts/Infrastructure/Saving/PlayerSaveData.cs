@@ -12,10 +12,12 @@ public enum TutorialStatus
 [Serializable]
 public sealed class PlayerSaveData
 {
+    public System.Collections.Generic.List<HullTrailSaveData> hullTrails = new System.Collections.Generic.List<HullTrailSaveData>();
     public SettingsSaveData settings = new();
     public OnboardingSaveData onboarding = new();
     public ProgressionSaveData progression = new();
     public RunStateSaveData runState = new();
+    public InfiniteEntryReceipt infiniteEntry;
 }
 
 [Serializable]
@@ -26,6 +28,7 @@ public sealed class SettingsSaveData
     public int sfxVolume = 100;
     public bool musicMuted;
     public bool sfxMuted;
+    public string battleMusicId = string.Empty;
     // -1 preserves the project's graphics/frame-rate defaults when integrated later.
     public int qualityLevel = -1;
     public int targetFrameRate = -1;
@@ -69,6 +72,11 @@ public sealed class LevelProgressSaveData
 [Serializable]
 public sealed class ContentProgressSaveData
 {
+    public List<string> unlockedCosmeticIds = new();
+    public List<CosmeticRewardReceipt> cosmeticRewards = new();
+    public List<ContentFragmentBalance> fragments = new();
+    public List<string> wishlistIds = new();
+    public List<FragmentRewardReceipt> fragmentRewards = new();
     public List<ContentProgressEntry> entries = new();
 }
 
@@ -84,8 +92,20 @@ public sealed class ContentProgressEntry
 public sealed class RunStateSaveData
 {
     public bool hasActiveRun;
+    public bool restoreInvalid;
     public string modeId = string.Empty;
     public int stateVersion;
-    // Future modes own their payload schema; no current mode is resumed automatically.
+    // Each mode versions its payload; wave checkpoints use WaveCheckpointData.
     public string payloadJson = string.Empty;
+    public ResourceSaveData pendingWaveLoot = new();
+}
+
+// A debit awaiting the first persisted battle checkpoint. Null in all older saves.
+[Serializable]
+public sealed class InfiniteEntryReceipt
+{
+    public bool pending;
+    public int version = 1;
+    public string entryId;
+    public int metalCost;
 }

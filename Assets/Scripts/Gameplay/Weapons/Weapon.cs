@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Zenject;
 
-public class Weapon : MonoBehaviour
+public partial class Weapon : MonoBehaviour
 {
     [Inject] DiContainer container;
     [Inject] private ProjectilePoolController projectilePoolController;
@@ -49,7 +49,7 @@ public class Weapon : MonoBehaviour
     public ProjectileParams RuntimeProjectileParameters => CreateProjectileParams();
     public float RuntimeReloadTime => reloadTime;
     public float GetRuntimeReloadMultiplier(WeaponController controller = null)
-        => controller != null ? controller.GetEffectiveReloadMultiplier(this) : burstReloadMultiplier;
+        => controller != null ? controller.GetEffectiveReloadMultiplier(this) : burstReloadMultiplier / OverdriveFireRate;
     public float GetRuntimeShotsPerSecond(WeaponController controller = null)
         => WeaponMetaConfig.CalculateDpsInfo(currentStats,
             fanFireContract != null ? fanFireContract.GetAverageProjectileCount() : 1f,
@@ -95,6 +95,8 @@ public class Weapon : MonoBehaviour
     }
     public Enemy Target => target;
     protected ParentShip Owner => owner;
+    protected float OverdriveFireRate => owner != null ? owner.RunOverdriveMultiplier : 1f;
+    protected RunBuffModifiers WeaponRunModifiers => owner != null ? owner.WeaponRunModifiers : RunBuffModifiers.Identity;
     protected WeaponRuntimeStats CurrentStats => currentStats;
     protected float Damage => currentStats.Damage * identicalWeaponDamageMultiplier;
     protected bool IsAbleToShoot => ableToShoot;
@@ -142,6 +144,7 @@ public class Weapon : MonoBehaviour
 
     public void SetOwner(ParentShip ownerShip)
     {
+        ShipColorMaterialApplier.ApplyOwner(gameObject, ownerShip);
         if (owner == ownerShip)
         {
             SubscribeToOwnerLevel();
@@ -162,7 +165,7 @@ public class Weapon : MonoBehaviour
 
           if (remainingBurstVolleys > 0)
           {
-              burstDelayRemaining -= Time.deltaTime;
+              burstDelayRemaining -= Time.deltaTime * OverdriveFireRate;
               if (burstDelayRemaining > 0f)
                   return false;
 
@@ -180,7 +183,8 @@ public class Weapon : MonoBehaviour
               return false;
           }
 
-          currentReloadTime -= Time.deltaTime;
+          // The timer stores unboosted seconds so Overdrive can start or stop mid-reload.
+          currentReloadTime -= Time.deltaTime * OverdriveFireRate;
           if (currentReloadTime <= 0f)
           {
               bool shotFired = BeginFireSequence();
@@ -478,7 +482,7 @@ public class Weapon : MonoBehaviour
             Quaternion.identity);
 
         if (proj != null)
-            proj.Init(parameters, runtimeConfig, owner);
+            proj.Init(parameters, runtimeConfig, owner, isWeaponProjectile: true);
 
           return proj != null;
       }

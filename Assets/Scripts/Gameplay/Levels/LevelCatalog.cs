@@ -18,6 +18,39 @@ public sealed class LevelCatalog : ScriptableObject
 
     public IReadOnlyList<LevelDefinitionConfig> Levels => levelDefinitions;
 
+    // Strict lookup for transitions: never substitute the default definition.
+    public bool TryGetLevel(int id, LevelDifficulty difficulty, out LevelConfig config)
+    {
+        config = null;
+        LevelDefinitionConfig found = null;
+        foreach (var definition in levelDefinitions)
+        {
+            if (definition == null || definition.Id != id) continue;
+            if (found != null) return false;
+            found = definition;
+        }
+        if (found == null) return false;
+        var candidate = found.GetDifficulty(difficulty);
+        if (candidate == null || candidate.Id != id || candidate.Difficulty != difficulty) return false;
+        config = candidate;
+        return true;
+    }
+
+    public bool TryGetNextLevel(LevelConfig current, out LevelConfig next)
+    {
+        next = null;
+        if (current == null || !TryGetLevel(current.Id, current.Difficulty, out var registered)
+            || registered != current) return false;
+        bool found = false;
+        foreach (var definition in levelDefinitions)
+        {
+            if (definition == null) continue;
+            if (found) return TryGetLevel(definition.Id, current.Difficulty, out next);
+            found = definition.Contains(current);
+        }
+        return false; // End of the configured campaign.
+    }
+
     public LevelConfig GetLevel(int id)
     {
         return GetLevel(id, LevelDifficulty.Normal);

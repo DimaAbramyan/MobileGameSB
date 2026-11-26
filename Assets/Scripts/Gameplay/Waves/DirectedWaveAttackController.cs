@@ -28,6 +28,7 @@ internal sealed partial class DirectedWaveAttackController
     private struct PatternAttackState
     {
         public EnemyAttackPatternSchedule Schedule;
+        public EnemyMultiplePatternExecution Execution;
         public DirectedWaveAttackAimState Aim;
     }
     private float nextAttackTime;
@@ -834,38 +835,79 @@ internal sealed partial class DirectedWaveAttackController
         EnemyBurstAttackSettings attackSettings)
     {
         var schedules = new PatternAttackState[attackSettings.PatternCount];
+        var receiver = executor as IEnemyAttackCompletionReceiver;
         DirectedWaveAttackAimState attackAim = default;
-        for (int i = 0; i < schedules.Length; i++)
-            schedules[i].Schedule.Begin(attackSettings.GetPattern(i), enemy.AttackTime, GetFireRateMultiplier(enemy), true, GetNumericRegistry(enemy).Get(attackSettings.GetPattern(i)));
-        bool pending;
-        do
+        try
         {
-            while (CanFire(enemy, executor) && enemy.AttackPermissions != null && enemy.AttackPermissions.Interrupted)
-                yield return null;
-            if (!CanFire(enemy, executor))
-                yield break;
-            pending = false;
             for (int i = 0; i < schedules.Length; i++)
             {
-                EnemyBurstAttackSettings pattern = attackSettings.GetPattern(i);
-                while (schedules[i].Schedule.IsDue(enemy.AttackTime))
-                {
-                    bool fired = GetAimMode(enemy) == DirectedWaveAttackAimMode.AimOnStart
-                        ? TryFireSequenceShotWithOriginBurst(enemy, executor, pattern, ref attackAim, false,
-                            schedules[i].Schedule.IsBurstStart)
-                        : TryFireSequenceShot(enemy, executor, pattern, ref schedules[i].Aim,
-                            schedules[i].Schedule.IsBurstStart);
-                    if (!fired)
-                        yield break;
-                    schedules[i].Schedule.Advance(pattern, enemy.AttackTime, GetFireRateMultiplier(enemy));
-                }
-                pending |= !schedules[i].Schedule.IsComplete;
+                schedules[i].Execution = new EnemyMultiplePatternExecution(completionTracker);
+                BeginAttackSequence(executor, attackSettings.GetPattern(i));
+                schedules[i].Schedule.Begin(attackSettings.GetPattern(i), enemy.AttackTime, GetFireRateMultiplier(enemy), true,
+                    GetNumericRegistry(enemy).Get(attackSettings.GetPattern(i)));
             }
-            pending |= executor is IEnemyPendingEmissionExecutor emissions && emissions.HasPendingEmissions(attackSettings);
-            if (pending)
+            while (CanFire(enemy, executor))
+            {
+                if (enemy.AttackPermissions != null && enemy.AttackPermissions.Interrupted) { yield return null; continue; }
+                bool originalPending = false;
+                for (int i = 0; i < schedules.Length; i++)
+                {
+                    var state = schedules[i].Execution;
+                    bool pendingEmission = receiver == null && executor is IEnemyPendingEmissionExecutor emissions
+                        && emissions.HasPendingEmissions(attackSettings.GetPattern(i));
+                    if (state.FinishIfReady(schedules[i].Schedule.IsComplete, enemy.AttackTime, pendingEmission))
+                        EndAttackSequence(executor, attackSettings.GetPattern(i));
+                    originalPending |= !state.InitialFinished;
+                }
+                bool pending = false;
+                for (int i = 0; i < schedules.Length; i++)
+                {
+                    var state = schedules[i];
+                    var pattern = attackSettings.GetPattern(i);
+                    if (state.Execution.CanRepeat(enemy.AttackTime, state.Schedule.NextAttackTime, originalPending))
+                    {
+                        state.Execution.Begin(); state.Aim = default;
+                        BeginAttackSequence(executor, pattern);
+                        if (executor is IEnemyEmissionOriginReceiver origin) origin.BeginEmissionOriginAttack(pattern);
+                        state.Schedule.Begin(pattern, enemy.AttackTime, GetFireRateMultiplier(enemy), false,
+                            GetNumericRegistry(enemy).Get(pattern));
+                    }
+                    int events = 0;
+                    while (state.Schedule.IsDue(enemy.AttackTime) && events++ < 128)
+                    {
+                        bool fired;
+                        receiver?.SetAttackCompletionTracker(state.Execution.Completion);
+                        try
+                        {
+                            fired = GetAimMode(enemy) == DirectedWaveAttackAimMode.AimOnStart
+                                ? TryFireSequenceShotWithOriginBurst(enemy, executor, pattern, ref attackAim, false, state.Schedule.IsBurstStart)
+                                : TryFireSequenceShot(enemy, executor, pattern, ref state.Aim, state.Schedule.IsBurstStart);
+                        }
+                        finally { receiver?.SetAttackCompletionTracker(completionTracker); }
+                        if (!fired) yield break;
+                        if (state.Schedule.IsLastShot)
+                            state.Execution.Cooldown = EnemyAttackCooldownSampler.Sample(pattern, GetNumericRegistry(enemy)) / GetFireRateMultiplier(enemy);
+                        state.Schedule.Advance(pattern, enemy.AttackTime, GetFireRateMultiplier(enemy),
+                            state.Schedule.IsLastShot ? state.Execution.Cooldown * GetFireRateMultiplier(enemy) : (float?)null);
+                    }
+                    bool pendingEmission = receiver == null && executor is IEnemyPendingEmissionExecutor emissions
+                        && emissions.HasPendingEmissions(pattern);
+                    if (state.Execution.FinishIfReady(state.Schedule.IsComplete, enemy.AttackTime, pendingEmission))
+                        EndAttackSequence(executor, pattern);
+                    schedules[i] = state;
+                    pending |= state.Execution.Running;
+                }
+                if (!pending) break;
                 yield return null;
-        } while (pending);
-        RegisterAttackCooldown(enemy, attackSettings);
+            }
+            if (CanFire(enemy, executor)) RegisterAttackCooldown(enemy, attackSettings);
+        }
+        finally
+        {
+            receiver?.SetAttackCompletionTracker(completionTracker);
+            for (int i = 0; i < schedules.Length; i++)
+                if (schedules[i].Execution?.Running == true) EndAttackSequence(executor, attackSettings.GetPattern(i));
+        }
     }
 
     private IEnumerator MoveEnemy(

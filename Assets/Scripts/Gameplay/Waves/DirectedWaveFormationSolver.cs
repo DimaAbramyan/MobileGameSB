@@ -2,6 +2,7 @@ using UnityEngine;
 
 internal readonly struct DirectedWaveFormationSettings
 {
+    public readonly DirectedWaveWingBendSettings wingBend;
     public readonly bool frozen;
     public readonly DirectedWaveFormationLayout layout;
     public readonly DirectedWaveCoordinateSpace coordinateSpace;
@@ -41,8 +42,10 @@ internal readonly struct DirectedWaveFormationSettings
         int enemyCount,
         Vector2 offsetStep = default,
         DirectedWaveFormationOffsetOrigin offsetOrigin = DirectedWaveFormationOffsetOrigin.Middle,
-        DirectedWaveFormationCenterOffsetMode centerOffsetMode = DirectedWaveFormationCenterOffsetMode.Linear)
+        DirectedWaveFormationCenterOffsetMode centerOffsetMode = DirectedWaveFormationCenterOffsetMode.Linear,
+        DirectedWaveWingBendSettings wingBend = default)
     {
+        this.wingBend = wingBend;
         this.frozen = frozen;
         this.layout = layout;
         this.coordinateSpace = coordinateSpace;
@@ -71,9 +74,43 @@ internal static class DirectedWaveFormationSolver
         int index,
         in DirectedWaveFormationSettings settings)
     {
+        return GetPosition(index, settings, CreateWingBend(settings));
+    }
+
+    public static Vector3 GetPosition(int index, in DirectedWaveFormationSettings settings,
+        in DirectedWaveWingBend bend)
+    {
         if (settings.frozen)
             return GetTransformPosition(index, settings);
 
+        Vector3 localPosition = GetLocalPosition(index, settings);
+        if (settings.layout == DirectedWaveFormationLayout.TransformPoints)
+            return localPosition;
+        return ToWorld(bend.Apply(localPosition), settings);
+    }
+
+    public static DirectedWaveWingBend CreateWingBend(in DirectedWaveFormationSettings settings)
+    {
+        if (settings.frozen || !settings.wingBend.enabled
+            || !DirectedWaveWingBend.Supports(settings.layout) || settings.enemyCount <= 0
+            || (settings.wingBend.leftAngle == 0f && settings.wingBend.rightAngle == 0f))
+            return default;
+
+        var bounds = new Bounds(GetLocalPosition(0, settings), Vector3.zero);
+        for (int i = 1; i < settings.enemyCount; i++)
+            bounds.Encapsulate(GetLocalPosition(i, settings));
+        return new DirectedWaveWingBend(settings.wingBend, settings.layout, settings.center, bounds);
+    }
+
+    public static void GetPositions(System.Span<Vector3> positions, in DirectedWaveFormationSettings settings)
+    {
+        var bend = CreateWingBend(settings);
+        for (int i = 0; i < positions.Length; i++)
+            positions[i] = GetPosition(i, settings, bend);
+    }
+
+    private static Vector3 GetLocalPosition(int index, in DirectedWaveFormationSettings settings)
+    {
         Vector3 localPosition = settings.layout switch
         {
             DirectedWaveFormationLayout.VerticalLine =>
@@ -104,7 +141,7 @@ internal static class DirectedWaveFormationSolver
         if (settings.layout == DirectedWaveFormationLayout.TransformPoints)
             return localPosition + ToWorld(offset, settings) - ToWorld(Vector3.zero, settings);
 
-        return ToWorld(localPosition + offset, settings);
+        return localPosition + offset;
     }
 
     private static Vector3 GetHorizontalLinePosition(

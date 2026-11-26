@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public sealed class HullPreviewController : MonoBehaviour
+public sealed partial class HullPreviewController : MonoBehaviour
 {
     private const string PreviewSurfaceName = "Hull Preview Surface";
     private static readonly int PrimaryColorId = Shader.PropertyToID("_PrimaryColor");
@@ -24,6 +24,7 @@ public sealed class HullPreviewController : MonoBehaviour
     private RawImage previewImage;
     private RenderTexture renderTexture;
     private GameObject previewInstance;
+    private ShipMetaConfig studioMeta;
     private int mainMenuCameraCullingMask;
     private bool shouldRestoreMainMenuCameraMask;
     private readonly List<Material> previewMaterials = new();
@@ -70,6 +71,7 @@ public sealed class HullPreviewController : MonoBehaviour
 
     private void OnDisable()
     {
+        SetTrailView(false); ClearTrailPreview();
         if (previewCamera != null)
             previewCamera.enabled = false;
     }
@@ -104,14 +106,24 @@ public sealed class HullPreviewController : MonoBehaviour
         if (hull == null || hull.Prefab == null)
             return;
 
+        studioMeta = hull.Data != null ? hull.Data.ShipMetaConfig : null;
         if (!EnsurePreviewResources())
             return;
 
-        previewInstance = Instantiate(hull.Prefab, Vector3.zero, Quaternion.identity);
+        // Prevent gameplay trail controllers on fallback visuals from resolving a player host.
+        var staging = new GameObject("Hull Preview Staging");
+        staging.SetActive(false);
+        previewInstance = Instantiate(hull.Prefab, staging.transform, false);
+        foreach (var controller in previewInstance.GetComponentsInChildren<ShipPixelTrailController>(true))
+            controller.enabled = false;
+        previewInstance.transform.SetParent(null, false);
+        Destroy(staging);
         SetLayerRecursively(previewInstance.transform, previewLayer);
         CreatePreviewMaterials();
         ApplyPalette(palette);
         FramePreview(previewInstance);
+        trailPreviewBounds = GetTrailVisualBounds(previewInstance);
+        trailHull=hull; trailModelOrigin=previewInstance.transform.position; trailModelScale=previewInstance.transform.localScale;
         CreateWeaponSlotButtons(flow, hull);
     }
 
@@ -120,6 +132,7 @@ public sealed class HullPreviewController : MonoBehaviour
         if (palette == null)
             return;
 
+        if (previewInstance != null) ShipColorMaterialApplier.ForShip(previewInstance).Apply(palette);
         for (int i = 0; i < previewMaterials.Count; i++)
         {
             Material material = previewMaterials[i];
@@ -139,6 +152,7 @@ public sealed class HullPreviewController : MonoBehaviour
 
     public void Clear()
     {
+        ClearTrailPreview();
         ClearWeaponSlotButtons();
         DestroyPreviewMaterials();
 
@@ -149,6 +163,7 @@ public sealed class HullPreviewController : MonoBehaviour
         }
 
         previewInstance = null;
+        studioMeta = null;
     }
 
     private void LateUpdate()
@@ -223,7 +238,8 @@ public sealed class HullPreviewController : MonoBehaviour
         if (previewImage == null)
             return;
 
-        Vector3 scale = Vector3.one * Mathf.Max(0.01f, previewScale);
+        float hullVisualScale = studioMeta != null ? studioMeta.VisualScale : 1f;
+        Vector3 scale = Vector3.one * (Mathf.Max(0.01f, previewScale) * hullVisualScale);
         if (previewImage.rectTransform.localScale != scale)
             previewImage.rectTransform.localScale = scale;
     }
@@ -235,7 +251,8 @@ public sealed class HullPreviewController : MonoBehaviour
             return;
 
         GameObject cameraObject = new GameObject("Hull Preview Camera");
-        cameraObject.transform.SetParent(transform, true);
+        // The preview model is in world space. UI resizing must not move or scale its camera.
+        // OnDestroy explicitly owns this object's lifetime.
         previewCamera = cameraObject.AddComponent<Camera>();
         previewCamera.orthographic = true;
         previewCamera.clearFlags = CameraClearFlags.SolidColor;
@@ -406,7 +423,7 @@ public sealed class HullPreviewController : MonoBehaviour
             previewWeaponSlotsById.Add(slotId, slot);
 
             WeaponContentDefinition weapon = craftCreationFlow.GetWeaponForSlot(slotId);
-            button.SetWeapon(weapon);
+            button.SetWeapon(weapon, !HasPaletteVisual(weapon));
             ReplaceWeaponPreview(slot, weapon);
         }
 
@@ -556,7 +573,7 @@ public sealed class HullPreviewController : MonoBehaviour
             return;
         }
 
-        slot.Button.SetWeapon(weapon);
+        slot.Button.SetWeapon(weapon, !HasPaletteVisual(weapon));
         ReplaceWeaponPreview(slot, weapon);
     }
 
@@ -583,6 +600,12 @@ public sealed class HullPreviewController : MonoBehaviour
         }
     }
 
+    private static bool HasPaletteVisual(WeaponContentDefinition weapon)
+    {
+        return weapon != null && weapon.Prefab != null
+            && weapon.Prefab.GetComponentInChildren<ShipColorMaterialApplier>(true) != null;
+    }
+
     private void ReplaceWeaponPreview(PreviewWeaponSlot slot, WeaponContentDefinition weapon)
     {
         if (slot.WeaponPreview != null)
@@ -598,6 +621,15 @@ public sealed class HullPreviewController : MonoBehaviour
         Transform weaponTransform = weaponPreview.transform;
         weaponTransform.localPosition = Vector3.zero;
         weaponTransform.localRotation = Quaternion.identity;
+        if (HasPaletteVisual(weapon))
+        {
+            Vector3 mountScale = slot.WeaponMount.lossyScale;
+            Vector3 hullScale = previewInstance.transform.lossyScale;
+            Vector3 scale = weaponTransform.localScale;
+            if (Mathf.Abs(mountScale.x) > 0.0001f) scale.x *= Mathf.Abs(hullScale.x / mountScale.x);
+            if (Mathf.Abs(mountScale.y) > 0.0001f) scale.y *= Mathf.Abs(hullScale.y / mountScale.y);
+            weaponTransform.localScale = scale;
+        }
 
         SetLayerRecursively(weaponTransform, previewLayer);
         DisableWeaponGameplay(weaponPreview);
@@ -616,7 +648,7 @@ public sealed class HullPreviewController : MonoBehaviour
                 continue;
 
             Vector3 viewportPosition = previewCamera.WorldToViewportPoint(slot.ButtonAnchor.position);
-            bool isVisible = slot.ButtonAnchor.gameObject.activeInHierarchy
+            bool isVisible = !trailView && slot.ButtonAnchor.gameObject.activeInHierarchy
                 && viewportPosition.z > 0f
                 && viewportPosition.x >= 0f
                 && viewportPosition.x <= 1f

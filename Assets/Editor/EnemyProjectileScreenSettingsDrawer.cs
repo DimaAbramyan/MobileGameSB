@@ -47,7 +47,10 @@ public sealed class EnemyProjectileScreenSettingsDrawer : PropertyDrawer
             position.y += Line;
             var limit = property.FindPropertyRelative("overrideBaseBounceTime");
             EditorGUI.PropertyField(position, limit, new GUIContent("Override Base Bounce Time", "Limit screen bounces over a projectile's lifetime or along a laser's path. Disabled means unlimited bounces within the laser's total length."));
-            if (limit.boolValue)
+            int dot = property.propertyPath.LastIndexOf('.');
+            bool autoLaser = dot >= 0 && property.serializedObject.FindProperty(
+                property.propertyPath.Substring(0, dot) + ".laser.autoLengthForBounces")?.boolValue == true;
+            if (limit.boolValue || autoLaser)
             {
                 position.y += Line;
                 var count = property.FindPropertyRelative("extraBounceCount");
@@ -55,8 +58,8 @@ public sealed class EnemyProjectileScreenSettingsDrawer : PropertyDrawer
                 EditorGUI.showMixedValue = count.hasMultipleDifferentValues;
                 EditorGUI.BeginChangeCheck();
                 int value = EditorGUI.IntField(position, new GUIContent("Maximum Bounces", "Total bounces over this projectile's lifetime or along the complete laser path. After the limit, the remaining distance continues straight. A simultaneous corner contact counts as one bounce."),
-                    count.intValue >= int.MaxValue - 1 ? int.MaxValue : Mathf.Max(0, count.intValue) + 1);
-                if (EditorGUI.EndChangeCheck()) count.intValue = Mathf.Max(1, value) - 1;
+                    count.intValue >= int.MaxValue - 1 ? int.MaxValue : Mathf.Max(0, count.intValue + 1));
+                if (EditorGUI.EndChangeCheck()) count.intValue = Mathf.Max(0, value) - 1;
                 EditorGUI.showMixedValue = false;
                 EditorGUI.EndProperty();
             }

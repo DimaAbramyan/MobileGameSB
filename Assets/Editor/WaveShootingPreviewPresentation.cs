@@ -13,11 +13,23 @@ public sealed partial class WaveShootingPreviewSession
         public Slot FacingSlot;
         public float FacingElapsed;
         public Vector3? FacingAim;
-        public int LayoutAttacks, LayoutPrograms;
-        public bool LayoutRunning, LayoutProgramHasAttack;
+        public int LayoutAttacks, LayoutPrograms, LayoutNonLaserAttacks;
+        public bool LayoutRunning, LayoutProgramHasAttack, LayoutOnlyDuringAttack;
+        public readonly EnemyLayoutLaserActivity LayoutLasers = new();
         public float LayoutElapsed, LayoutStamp;
         public EnemyLayoutRotationOnAttackFinished LayoutFinish;
-        public float LayoutTime(float time) => LayoutElapsed + (LayoutRunning ? Mathf.Max(0f, time - LayoutStamp) : 0f);
+        public float LayoutTime(float time) => LayoutElapsed + (!LayoutRunning ? 0f :
+            LayoutOnlyDuringAttack && (LayoutNonLaserAttacks == 0 || LayoutLasers.HasPhaseGates) && (LayoutLasers.Pending(LayoutStamp) || LayoutLasers.HasPredictions)
+                ? LayoutLasers.ActiveDelta(LayoutStamp, time)
+                : LayoutOnlyDuringAttack && LayoutAttacks == 0 && LayoutPrograms == 0 ? 0f : Mathf.Max(0f, time - LayoutStamp));
+        public void TickLayout(float time)
+        {
+            LayoutElapsed = LayoutTime(time); LayoutStamp = time;
+            if (LayoutAttacks > 0 || LayoutPrograms > 0 || LayoutLasers.Pending(time)
+                || !LayoutOnlyDuringAttack && LayoutFinish == EnemyLayoutRotationOnAttackFinished.ContinueRotation) return;
+            LayoutRunning = false;
+            if (LayoutFinish == EnemyLayoutRotationOnAttackFinished.ResetRotation) LayoutElapsed = 0f;
+        }
         public void BeginLayout(EnemyLayoutRotationOnAttackFinished mode, float time)
         {
             LayoutElapsed = LayoutTime(time); LayoutStamp = time;
@@ -30,7 +42,8 @@ public sealed partial class WaveShootingPreviewSession
             LayoutElapsed = LayoutTime(time); LayoutStamp = time;
             if (program) LayoutPrograms = Mathf.Max(0, LayoutPrograms - 1);
             else LayoutAttacks = Mathf.Max(0, LayoutAttacks - 1);
-            if (LayoutAttacks > 0 || LayoutPrograms > 0 || LayoutFinish == EnemyLayoutRotationOnAttackFinished.ContinueRotation) return;
+            if (LayoutAttacks > 0 || LayoutPrograms > 0 || LayoutLasers.Pending(time)
+                || !LayoutOnlyDuringAttack && LayoutFinish == EnemyLayoutRotationOnAttackFinished.ContinueRotation) return;
             LayoutRunning = false;
             if (LayoutFinish == EnemyLayoutRotationOnAttackFinished.ResetRotation) LayoutElapsed = 0f;
         }

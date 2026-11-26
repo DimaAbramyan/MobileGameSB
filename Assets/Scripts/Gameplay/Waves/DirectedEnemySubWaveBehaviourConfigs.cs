@@ -29,6 +29,7 @@ public sealed class DirectedWaveFormationConfiguration
         DirectedWaveFormationOffsetOrigin.Middle;
     [Tooltip("Linear: -2, -1, 0, 1, 2. Symmetric: 2, 1, 0, 1, 2. Applies when the origin is Middle.")]
     [SerializeField] internal DirectedWaveFormationCenterOffsetMode formationCenterOffsetMode;
+    [SerializeField] internal DirectedWaveWingBendSettings wingBend;
     [SerializeField, Min(1)] internal int columns = 6;
     [SerializeField, Min(1)] internal int rows = 2;
     [SerializeField] internal bool[] gridMatrixCells;

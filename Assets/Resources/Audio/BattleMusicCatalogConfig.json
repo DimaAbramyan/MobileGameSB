@@ -1,0 +1,154 @@
+{
+  "defaultTrackId": "combat-add-obscure-music-bright-glitch-d-n-b-theme-piano",
+  "crossfadeSeconds": 0.75,
+  "tracks": [
+    {
+      "id": "combat-add-obscure-music-bright-glitch-d-n-b-theme-piano",
+      "title": "bright glitch d'n'b theme piano",
+      "author": "obscure music",
+      "gain": 0.8729713683881116,
+      "sourceUrl": "https://opengameart.org/content/bright-glitch-dnb-theme-piano",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "bright glitch d'n'b theme piano — obscure music.\nSource: https://opengameart.org/content/bright-glitch-dnb-theme-piano\nCC0: https://creativecommons.org/publicdomain/zero/1.0/\nOptional creator credit: Gichco / obscure music (OpenGameArt).\nOriginal audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.",
+      "originalSha256": "c7e3f0b4a4224f528ff3010b4ec89a9c93512e995d38a31a5183fc162533afea",
+      "licenseEvidence": "Source publication HTML checked against author/title/license and original SHA-256. SoundCatalog\\dist\\licenses\\combat-add-obscure-music-bright-glitch-d-n-b-theme-piano\\source-page.html.txt",
+      "verifiedAt": "2026-11-23",
+      "streamingPath": "Audio/BattleTracks/combat-add-obscure-music-bright-glitch-d-n-b-theme-piano.mp3"
+    },
+    {
+      "id": "combat-add-of-far-different-nature-another-step-back",
+      "title": "Another Step Back",
+      "author": "Of Far Different Nature",
+      "gain": 0.34001650580407106,
+      "sourceUrl": "https://opengameart.org/content/another-step-back",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Another Step Back — Of Far Different Nature.\nSource: https://opengameart.org/content/another-step-back\nCC-BY-4.0: https://creativecommons.org/licenses/by/4.0/\nMusic: 'Another Step Back' by Of Far Different Nature (https://fardifferent.bandcamp.com/).\nOriginal audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.",
+      "originalSha256": "8c571fe9eff1435ef6c084970deb45bedb8d48eabaeedcec99197e84dd1366bf",
+      "licenseEvidence": "Source publication HTML checked against author/title/license and original SHA-256. SoundCatalog\\dist\\licenses\\combat-add-of-far-different-nature-another-step-back\\source-page.html.txt",
+      "verifiedAt": "2026-11-23",
+      "streamingPath": "Audio/BattleTracks/combat-add-of-far-different-nature-another-step-back.mp3"
+    },
+    {
+      "id": "combat-add-of-far-different-nature-gain",
+      "title": "Gain",
+      "author": "Of Far Different Nature",
+      "gain": 0.3273406948788382,
+      "sourceUrl": "https://opengameart.org/content/escape-album-14-tracks-deep-massive",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Gain — Of Far Different Nature.\nSource: https://opengameart.org/content/escape-album-14-tracks-deep-massive\nCC-BY-4.0: https://creativecommons.org/licenses/by/4.0/\nMusic: 'Gain' by Of Far Different Nature (https://fardifferent.bandcamp.com/).\nOriginal audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.",
+      "originalSha256": "c543ec3f629c0242406451c37f0f430f6c13ad4a0520b6a08ff67c46fc623c40",
+      "licenseEvidence": "Source publication HTML checked against author/title/license and original SHA-256. SoundCatalog\\dist\\licenses\\combat-add-of-far-different-nature-gain\\source-page.html.txt",
+      "verifiedAt": "2026-11-23",
+      "streamingPath": "Audio/BattleTracks/combat-add-of-far-different-nature-gain.mp3"
+    },
+    {
+      "id": "melodic-20261123-yubatake-hammer",
+      "title": "Hammer",
+      "author": "Yubatake",
+      "gain": 1.0,
+      "sourceUrl": "https://opengameart.org/content/hammer-2",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Hammer — Yubatake.\nSource: https://opengameart.org/content/hammer-2\nCC-BY-4.0: https://creativecommons.org/licenses/by/4.0/\nCredit: Yubatake / OpenGameArt.org.\nOriginal audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.",
+      "originalSha256": "95c630842ead1a2047a580bd824186b7098f6cd358ecac010b81f6744cd3ed66",
+      "licenseEvidence": "Source publication HTML checked against author/title/license and original SHA-256. SoundCatalog\\dist\\licenses\\melodic-20261123-yubatake-hammer\\source-page.html.txt Live source could not be retrieved again; archived publication HTML was inspected, including creator, canonical URL and license link.",
+      "verifiedAt": "2026-11-23",
+      "streamingPath": "Audio/BattleTracks/melodic-20261123-yubatake-hammer.ogg"
+    },
+    {
+      "id": "melodic-20261123-tricks-traps-glory-days",
+      "title": "Glory Days",
+      "author": "Tricks & Traps",
+      "gain": 0.4405548635065533,
+      "sourceUrl": "https://opengameart.org/content/free-rhythm-game-music-pack-1",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Glory Days — Tricks & Traps.\nSource: https://opengameart.org/content/free-rhythm-game-music-pack-1\nCC0: https://creativecommons.org/publicdomain/zero/1.0/\nOriginal audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.",
+      "originalSha256": "665f2266a5bef60cb07f9df1272231997b88d224e835828b1dd53b7d6039cea0",
+      "licenseEvidence": "Source publication HTML checked against author/title/license and original SHA-256. SoundCatalog\\dist\\licenses\\melodic-20261123-tricks-traps-glory-days\\source-page.html.txt",
+      "verifiedAt": "2026-11-23",
+      "streamingPath": "Audio/BattleTracks/melodic-20261123-tricks-traps-glory-days.wav"
+    },
+    {
+      "id": "melodic-20261123-escp-foggy-day-feat-sub-d",
+      "title": "Foggy Day (feat. Sub-d)",
+      "author": "< e s c p >",
+      "gain": 0.6215842477525225,
+      "sourceUrl": "https://escp-music.bandcamp.com/track/foggy-day-feat-sub-d",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Foggy Day (feat. Sub-d) — < e s c p >.\nSource: https://escp-music.bandcamp.com/track/foggy-day-feat-sub-d\nCC-BY-4.0: https://creativecommons.org/licenses/by/4.0/\nMusic by | e s c p | https://www.escp.space\nCC0 bass sample by Sub-d (https://freesound.org/).\nOriginal audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.",
+      "originalSha256": "bdb9f9e8188df58d493757eb72ef9b4ff02773cfbcc5f2740f765390c790aa8a",
+      "licenseEvidence": "Source publication HTML checked against author/title/license and original SHA-256. SoundCatalog\\dist\\licenses\\melodic-20261123-escp-foggy-day-feat-sub-d\\source-page.html.txt",
+      "verifiedAt": "2026-11-23",
+      "streamingPath": "Audio/BattleTracks/melodic-20261123-escp-foggy-day-feat-sub-d.mp3"
+    },
+    {
+      "id": "melodic-20261123-escp-ride-that-train",
+      "title": "Ride That Train",
+      "author": "< e s c p >",
+      "gain": 0.5584701947368308,
+      "sourceUrl": "https://escp-music.bandcamp.com/track/ride-that-train",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Ride That Train — < e s c p >.\nSource: https://escp-music.bandcamp.com/track/ride-that-train\nCC-BY-4.0: https://creativecommons.org/licenses/by/4.0/\nMusic by | e s c p | https://www.escp.space\nOriginal audio unchanged; playback uses volume gain, repeat and crossfade. Playback streams the original file through FMOD.",
+      "originalSha256": "f52dea1fd0764166d9e45bb1ebb7cba5579752879d66698f5f300da5fd43345f",
+      "licenseEvidence": "Source publication HTML checked against author/title/license and original SHA-256. SoundCatalog\\dist\\licenses\\melodic-20261123-escp-ride-that-train\\source-page.html.txt",
+      "verifiedAt": "2026-11-23",
+      "streamingPath": "Audio/BattleTracks/melodic-20261123-escp-ride-that-train.mp3"
+    }
+  ],
+  "translations": [
+    {
+      "code": "en",
+      "title": "Battle music",
+      "credits": "Music credits",
+      "unavailable": "This track is unavailable."
+    },
+    {
+      "code": "ru",
+      "title": "Боевая музыка",
+      "credits": "Авторы музыки",
+      "unavailable": "Композиция недоступна."
+    },
+    {
+      "code": "de",
+      "title": "Kampfmusik",
+      "credits": "Musiknachweise",
+      "unavailable": "Dieser Titel ist nicht verfügbar."
+    },
+    {
+      "code": "fr",
+      "title": "Musique de combat",
+      "credits": "Crédits musicaux",
+      "unavailable": "Ce morceau est indisponible."
+    },
+    {
+      "code": "es",
+      "title": "Música de combate",
+      "credits": "Créditos musicales",
+      "unavailable": "Esta pista no está disponible."
+    },
+    {
+      "code": "pt-BR",
+      "title": "Música de combate",
+      "credits": "Créditos musicais",
+      "unavailable": "Esta faixa está indisponível."
+    },
+    {
+      "code": "ja",
+      "title": "バトルBGM",
+      "credits": "音楽クレジット",
+      "unavailable": "この曲は利用できません。"
+    },
+    {
+      "code": "zh-Hans",
+      "title": "战斗音乐",
+      "credits": "音乐鸣谢",
+      "unavailable": "此曲目不可用。"
+    }
+  ]
+}

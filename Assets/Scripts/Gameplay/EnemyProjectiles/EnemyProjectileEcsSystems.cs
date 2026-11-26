@@ -299,7 +299,7 @@ public partial struct ProjectilePurgeFieldSystem : ISystem
                  fieldIndex++)
             {
                 EnemyProjectilePurgeField field = purgeFields[fieldIndex];
-                if (field.SystemCleanup == 0 && (anchor || !EnemyProjectileCharacteristics.CanBeDestroyed(staticData.ValueRO.Characteristic,
+                if (field.SystemCleanup == 0 && (anchor || !EnemyProjectileCharacteristics.CanBeDestroyed(staticData.ValueRO.DestructionCharacteristic,
                     field.DestructionPolicy == EnemyProjectileDestructionPolicy.NormalAndFragile)))
                     continue;
                 if (field.Radius <= 0f
@@ -453,6 +453,7 @@ public partial struct ProjectileBurstAtPointSystem : ISystem
         SystemAPI.TryGetSingletonBuffer<EnemyProjectileRegionSpeedField>(out var regionFields, true);
         var customScales = SystemAPI.GetComponentLookup<EnemyProjectileCustomScale>(true);
         var childLineages = SystemAPI.GetComponentLookup<EnemyChildAttackLineage>(true);
+        var compositionOwners = SystemAPI.GetComponentLookup<EnemyProjectileCompositionOwner>(true);
         foreach ((RefRW<LocalTransform> transform,
                   RefRW<EnemyProjectilePreviousPosition> previousPosition,
                   RefRW<EnemyProjectileVelocity> velocity,
@@ -525,6 +526,7 @@ public partial struct ProjectileBurstAtPointSystem : ISystem
                     + projectileIndex * burstData.AngleStepDegrees);
                 requests.Add(new EnemyProjectileBurstSpawnRequest
                 {
+                    CompositionOwner = compositionOwners.HasComponent(entity) ? compositionOwners[entity].Id : 0,
                     SourceProjectile = entity,
                     HasChildLineage = (byte)(childOwned ? 1 : 0),
                     Characteristic = staticData.ValueRO.Characteristic,
@@ -593,6 +595,7 @@ public partial struct ProjectileMovementSystem : ISystem
 
             float2 currentPosition = transform.ValueRO.Position.xy;
             previousPosition.ValueRW.Value = currentPosition;
+            previousPosition.ValueRW.PortalEntry.Exists = false;
 
             float slowMultiplier = EnemyProjectileSpeedModifiers.EvaluateMultiplier(
                 currentPosition,
@@ -832,27 +835,15 @@ public partial struct ProjectileInterceptorSystem : ISystem
                 if (target.Kind != EnemyProjectileCollisionTargetKind.Interceptor)
                     continue;
                 if (!EnemyProjectileCharacteristics.CanBeDestroyed(
-                    staticData.ValueRO.Characteristic, target.DestroysNormal != 0))
+                    staticData.ValueRO.DestructionCharacteristic, target.DestroysNormal != 0))
                     continue;
 
                 float projectileRadius = staticData.ValueRO.Radius;
                 if (customScales.HasComponent(entity))
                     projectileRadius *= transform.ValueRO.Scale;
 
-                bool intersects = target.IsBox != 0
-                    ? IntersectsMovingBox(previousPosition.ValueRO.Value, transform.ValueRO.Position.xy,
-                        target.PreviousCenter, target.Center, target.BoxHalfSize, target.BoxRight, projectileRadius)
-                    : target.IsSegment != 0
-                    ? IntersectsSegment(previousPosition.ValueRO.Value + target.SegmentDisplacement,
-                        transform.ValueRO.Position.xy, target.SegmentStart, target.SegmentEnd,
-                        target.Radius + projectileRadius)
-                    : target.IsCircle != 0
-                    ? IntersectsMovingCircle(previousPosition.ValueRO.Value,
-                        transform.ValueRO.Position.xy, target.PreviousCenter,
-                        target.Center, target.Radius + projectileRadius)
-                    : IntersectsExpandedBounds(previousPosition.ValueRO.Value,
-                        transform.ValueRO.Position.xy, target.Min, target.Max,
-                        projectileRadius);
+                bool intersects = IntersectsPortalSweep(previousPosition.ValueRO,
+                    transform.ValueRO.Position.xy, target, projectileRadius);
                 if (!intersects)
                     continue;
 
@@ -864,6 +855,37 @@ public partial struct ProjectileInterceptorSystem : ISystem
                 break;
             }
         }
+    }
+
+    internal static bool IntersectsPortalSweep(in EnemyProjectilePreviousPosition previous, float2 end,
+        EnemyProjectileCollisionTarget target, float radius)
+    {
+        var entry = previous.PortalEntry;
+        if (entry.Exists)
+        {
+            var incomingTarget = target;
+            incomingTarget.Center = math.lerp(target.PreviousCenter, target.Center, entry.Fraction);
+            incomingTarget.SegmentStart -= target.SegmentDisplacement * (1f - entry.Fraction);
+            incomingTarget.SegmentEnd -= target.SegmentDisplacement * (1f - entry.Fraction);
+            incomingTarget.SegmentDisplacement *= entry.Fraction;
+            if (IntersectsTarget(entry.Start, entry.End, incomingTarget, radius)) return true;
+            target.PreviousCenter = incomingTarget.Center;
+            target.SegmentDisplacement *= 1f - entry.Fraction;
+        }
+        return IntersectsTarget(previous.Value, end, target, radius);
+    }
+
+    private static bool IntersectsTarget(float2 from, float2 to, EnemyProjectileCollisionTarget target, float radius)
+    {
+        if (target.IsBox != 0)
+            return IntersectsMovingBox(from, to, target.PreviousCenter, target.Center,
+                target.BoxHalfSize, target.BoxRight, radius);
+        if (target.IsSegment != 0)
+            return IntersectsSegment(from + target.SegmentDisplacement, to,
+                target.SegmentStart, target.SegmentEnd, target.Radius + radius);
+        if (target.IsCircle != 0)
+            return IntersectsMovingCircle(from, to, target.PreviousCenter, target.Center, target.Radius + radius);
+        return IntersectsExpandedBounds(from, to, target.Min, target.Max, radius);
     }
 
     public static bool IntersectsMovingBox(float2 start, float2 end, float2 previousCenter,
@@ -1052,13 +1074,24 @@ public partial struct ProjectilePlayerCollisionSystem : ISystem
                 if (customScales.HasComponent(entity))
                     projectileRadius *= transform.ValueRO.Scale;
 
-                bool intersects = target.IsCircle != 0
-                    ? ProjectileInterceptorSystem.IntersectsMovingCircle(
-                        previousPosition.ValueRO.Value, transform.ValueRO.Position.xy,
-                        target.PreviousCenter, target.Center, target.Radius + projectileRadius)
-                    : ProjectileInterceptorSystem.IntersectsExpandedBounds(
-                        previousPosition.ValueRO.Value, transform.ValueRO.Position.xy,
-                        target.Min, target.Max, projectileRadius);
+                bool intersects = ProjectileInterceptorSystem.IntersectsPortalSweep(previousPosition.ValueRO,
+                    transform.ValueRO.Position.xy, target, projectileRadius);
+                if (target.GrazingPadding > 0f && (intersects || GrazingGeometry.MightReach(target,
+                    previousPosition.ValueRO, transform.ValueRO.Position.xy, projectileRadius)))
+                {
+                    var damage = damageLookup[entity];
+                    if (!damage.Grazing.Awarded)
+                    {
+                        var before = damage.Grazing;
+                        if (GrazingGeometry.Resolve(ref damage.Grazing, target, previousPosition.ValueRO,
+                            transform.ValueRO.Position.xy, projectileRadius, intersects))
+                            events.Add(new EnemyProjectileResolutionEvent
+                            {
+                                Kind = EnemyProjectileResolutionKind.Grazed, TargetId = target.TargetId
+                            });
+                        if (!damage.Grazing.SameState(before)) damageLookup[entity] = damage;
+                    }
+                }
                 if (!intersects)
                     continue;
 

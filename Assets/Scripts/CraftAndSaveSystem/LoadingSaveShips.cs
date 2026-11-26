@@ -29,7 +29,7 @@ public class CreatePlayerShips : MonoBehaviour
 
         SaveData[] saveData = teamSave.AllSavesThatLoaded;
         for (int i = 0; i < saveData.Length; i++)
-            BuildShip(saveData[i]);
+            BuildShip(saveData[i], i);
 
         ShipSelect shipSelect = player.GetComponent<ShipSelect>();
         if (shipSelect == null)
@@ -42,7 +42,7 @@ public class CreatePlayerShips : MonoBehaviour
         OnPlayerSpawned?.Invoke(player);
     }
 
-    private void BuildShip(SaveData shipData)
+    private void BuildShip(SaveData shipData, int slot)
     {
         if (!TryResolveHullPrefab(shipData, out GameObject hullPrefab))
             return;
@@ -53,6 +53,14 @@ public class CreatePlayerShips : MonoBehaviour
             Quaternion.identity,
             player.transform);
 
+        shipInstance.RunSlot = slot;
+        if(contentCatalog.TryGetHull(shipData.hullContentId,shipData.shipId,out var trailHull)
+            && shipInstance.TryGetComponent<ShipPixelTrailController>(out var trailController))
+            trailController.ApplyTrail(trailHull.trailCatalog, shipData.trail);
+        var appearance = ShipColorMaterialApplier.ForShip(shipInstance.gameObject);
+        appearance.Apply(shipData.colors ?? new ShipColorPalette());
+        appearance.ApplySurface(trailHull != null ? trailHull.surfaceCatalog : null, shipData.surface);
+        appearance.ApplyPattern(trailHull != null ? trailHull.patternCatalog : null, shipData.pattern);
         WeaponController weaponController = shipInstance.GetComponent<WeaponController>();
         if (weaponController == null)
         {
@@ -77,12 +85,16 @@ public class CreatePlayerShips : MonoBehaviour
                     out _))
                 continue;
 
+            if (string.IsNullOrWhiteSpace(weaponData.contentId)
+                && contentCatalog.TryGetWeaponByPrefab(weaponPrefab, out var canonical)) weaponData.contentId = canonical.Id;
             GameObject weaponInstance = _container.InstantiatePrefab(
                 weaponPrefab,
                 shipInstance.transform.position,
                 Quaternion.identity,
                 shipInstance.transform);
 
+            foreach (var weapon in weaponInstance.GetComponentsInChildren<Weapon>(true))
+                weapon.RunContentId = string.IsNullOrWhiteSpace(weaponData.contentId) ? "legacy:" + weaponData.ID : weaponData.contentId;
             weaponInstance.transform.localPosition = Vector3.zero;
             weaponInstance.transform.localRotation = Quaternion.identity;
         }
@@ -118,6 +130,7 @@ public class CreatePlayerShips : MonoBehaviour
                 return false;
             }
 
+            shipData.hullContentId = hull.Id;
             hullPrefab = hull.GameplayPrefab;
             return true;
         }
@@ -129,6 +142,7 @@ public class CreatePlayerShips : MonoBehaviour
                 $"Saved ship '{shipData.shipName}' has no hull content id. "
                 + "Resolve it by opening and saving the craft again.",
                 this);
+            shipData.hullContentId = hull.Id;
             hullPrefab = hull.GameplayPrefab;
             return true;
         }

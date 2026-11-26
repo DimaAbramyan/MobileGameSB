@@ -37,6 +37,7 @@ namespace Game.Tutorial
 
     public sealed class TutorialService : ITutorialService, IInitializable, ITickable, IDisposable
     {
+        [InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
         private readonly TutorialConfiguration config;
         private readonly SaveManager saves;
         private readonly ITutorialPresentation view;
@@ -87,9 +88,10 @@ namespace Game.Tutorial
             if (!developmentReplay && (saved.tutorialStatus == TutorialStatus.Completed || saved.tutorialStatus == TutorialStatus.Skipped)
                 && (sameVersion || !config.restartOnNewVersion)) return false;
             persistent = !developmentReplay;
-            if (session != null) session.Changed -= SessionChanged;
+            if (session != null) { session.Changed -= SessionChanged; session.StepCompleted -= StepCompleted; }
             session = new TutorialSession(config.definition, Signals);
             session.Changed += SessionChanged;
+            session.StepCompleted += StepCompleted;
             InitializeLocalization();
             session.Begin(!developmentReplay && sameVersion ? saved.currentStepId : null,
                 !developmentReplay && sameVersion ? saved.completedStepIds : null);
@@ -124,6 +126,7 @@ namespace Game.Tutorial
             }
             return any;
         }
+        private void StepCompleted(string id) { if (persistent) analytics?.TutorialStepCompleted(id, config.definition.version); }
         private void SessionChanged()
         {
             ReleaseRestrictions();
@@ -154,7 +157,7 @@ namespace Game.Tutorial
         public void Publish(string signal) { if (IsRunning) Signals.Publish(signal); }
         public void Stop()
         {
-            if (session != null) { session.Changed -= SessionChanged; session.Stop(); session = null; }
+            if (session != null) { session.Changed -= SessionChanged; session.StepCompleted -= StepCompleted; session.Stop(); session = null; }
             ReleaseRestrictions(); view.Hide(); Changed?.Invoke();
         }
         public bool ResetProgressForDevelopment()

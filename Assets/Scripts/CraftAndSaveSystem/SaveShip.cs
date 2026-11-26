@@ -5,6 +5,9 @@ using UnityEngine;
 [System.Serializable]
 public class SaveShip
 {
+    public ShipTrailSettings trail = new ShipTrailSettings();
+    public ShipSurfaceSettings surface = new ShipSurfaceSettings();
+    public ShipPatternSettings pattern = new ShipPatternSettings();
     public WeaponDataSer[] weaponData;
     public int shipId;
     public string hullContentId;

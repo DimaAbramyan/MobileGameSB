@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 using Zenject;
 
-public class TailCreateAbility : ActiveAbility
+public partial class TailCreateAbility : ActiveAbility
 {
     [InjectOptional] private DiContainer container;
 
@@ -36,8 +36,18 @@ public class TailCreateAbility : ActiveAbility
         parentShip ??= owner;
         owner.SetLevel(ParentShip.MinWeaponLevel);
 
+        CreateRunTail();
+
+        parentShip.AddMaxHealthPoints(baseMaxHealth);
+        parentShip.AddMaxShieldPoints(baseMaxShield);
+
+        return true;
+    }
+
+    private void CreateRunTail()
+    {
         Transform followTarget = createdTails.Count == 0
-            ? owner.transform
+            ? parentShip.transform
             : createdTails[^1].transform;
         GameObject newTail = Instantiate(tailPrefab);
         TailSegmentFollower follower =
@@ -73,10 +83,6 @@ public class TailCreateAbility : ActiveAbility
 
         controller.RefreshWeaponOwners();
 
-        parentShip.AddMaxHealthPoints(baseMaxHealth);
-        parentShip.AddMaxShieldPoints(baseMaxShield);
-
-        return true;
     }
 
     private void LateUpdate()
@@ -169,8 +175,8 @@ public class TailCreateAbility : ActiveAbility
         weapons = owner.Weapons;
         parentShip = GetComponent<ParentShip>();
         controller = GetComponent<WeaponController>();
-        baseMaxHealth = parentShip.MaximumHealthPoints;
-        baseMaxShield = parentShip.MaximumShieldPoints;
+        baseMaxHealth = parentShip.UnsuppressedMaximumHealth;
+        baseMaxShield = parentShip.UnsuppressedMaximumShield;
         tailsVisible = parentShip.IsVisible;
     }
 }

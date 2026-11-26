@@ -446,6 +446,7 @@ public sealed partial class DirectedEnemySubWave
     // Called on composition/lifecycle changes, never as a per-frame polling step.
     public void InvalidateBehaviourComponentCache()
     {
+        formationWingBendCached = false;
         cachedFormationBehaviour = null;
         cachedPhaseEntryBehaviour = null;
         cachedPostBehaviour = null;
@@ -995,6 +996,7 @@ public sealed partial class DirectedEnemySubWave
             formationOffsetStep = formation != null ? formation.formationOffsetStep : Vector2.zero,
             formationOffsetOrigin = formation != null ? formation.formationOffsetOrigin : DirectedWaveFormationOffsetOrigin.Middle,
             formationCenterOffsetMode = formation != null ? formation.formationCenterOffsetMode : DirectedWaveFormationCenterOffsetMode.Linear,
+            wingBend = formation != null ? formation.wingBend : default,
             spacing = legacySpacing,
             columns = legacyColumns,
             rows = legacyRows,

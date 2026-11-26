@@ -11,6 +11,7 @@ public sealed class StatDescriptionView : MonoBehaviour
     [SerializeField] private StatBlocksView source;
     [SerializeField] private TMP_Text target;
     [SerializeField] private StatDescriptionKind kind;
+    [SerializeField] private bool useSummary;
     private StatDescriptionSettings settings;
     private StatValueCatalog catalog;
     private string localized, compiledText, fallback = "";
@@ -68,8 +69,7 @@ public sealed class StatDescriptionView : MonoBehaviour
     public void Refresh()
     {
         if (target == null || source == null) return;
-        var next = source.Meta is WeaponMetaConfig weapon ? weapon.Description
-            : source.Meta is ShipMetaConfig ship ? kind == StatDescriptionKind.ActiveAbility ? ship.ActiveAbilityDescription : ship.PassiveAbilityDescription : null;
+        var next = StatPresentation.Description(source.Meta, kind, useSummary);
         if (!ReferenceEquals(next, settings))
         {
             UnsubscribeLocalization(); settings = next; localized = null; compiledText = null;

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using Zenject;
 
 public abstract class ContinuousBeamWeapon : Weapon
 {
@@ -19,6 +21,9 @@ public abstract class ContinuousBeamWeapon : Weapon
 
     private RaycastHit2D[] raycastHits =
         new RaycastHit2D[InitialRaycastBufferSize];
+    [InjectOptional] private PlayerProjectileCollisionRegistry projectileRegistry;
+    private readonly List<EnemyLaserState> beamPath = new();
+    private readonly List<LineRenderer> extraRenderers = new();
     private Enemy beamTarget;
     private int projectileCollisionLayerIndex = -1;
     private float visualAlpha = 1f;
@@ -103,7 +108,9 @@ public abstract class ContinuousBeamWeapon : Weapon
 
         Vector3 origin = beamTransform.position;
         Vector2 direction = beamTransform.up;
-        float range = Mathf.Max(0f, CurrentStats.Range);
+        var modifiers = WeaponRunModifiers;
+        float range = Mathf.Max(0f, CurrentStats.Range) * modifiers.WeaponRange;
+        float width = beamWidth * modifiers.DamageRadius;
         if (range <= 0f || direction.sqrMagnitude <= Mathf.Epsilon)
         {
             ClearBeam();
@@ -116,14 +123,31 @@ public abstract class ContinuousBeamWeapon : Weapon
             layerMask = blockingLayers,
             useTriggers = true
         };
-        int hitCount = FindBeamHits(
-            origin,
-            direction.normalized,
-            filter,
-            range);
-
-        float beamLength = range;
+        var portals = projectileRegistry != null ? projectileRegistry.SpatialPortals : default;
+        EnemyLaserGeometryUtility.BuildPath(origin, direction, range, width, default, default, beamPath, portals: portals);
         Enemy hitEnemy = null;
+        int visibleSegments = 0;
+        foreach (var segment in beamPath)
+        {
+            Vector3 start = new(segment.Start.x, segment.Start.y, origin.z);
+            Vector2 heading = new(segment.Direction.x, segment.Direction.y);
+            float length = TraceSegment(start, heading, filter, segment.Length, segment.Width, out hitEnemy);
+            UpdateBeamVisual(GetBeamRenderer(visibleSegments++), start, start + (Vector3)heading * length, segment.Width);
+            if (length < segment.Length) break;
+        }
+        for (int i = Mathf.Max(0, visibleSegments - 1); i < extraRenderers.Count; i++)
+            extraRenderers[i].enabled = false;
+        beamTarget = hitEnemy;
+        target = hitEnemy;
+    }
+
+    private float TraceSegment(Vector3 origin, Vector2 direction, ContactFilter2D filter,
+        float range, float width, out Enemy hitEnemy)
+    {
+        hitEnemy = null;
+        if (range <= 0f) return 0f;
+        int hitCount = FindBeamHits(origin, direction, filter, range, width);
+        float beamLength = range;
         for (int index = 0; index < hitCount; index++)
         {
             RaycastHit2D hit = raycastHits[index];
@@ -142,9 +166,7 @@ public abstract class ContinuousBeamWeapon : Weapon
             hitEnemy = enemy != null && !enemy.isDead ? enemy : null;
         }
 
-        beamTarget = hitEnemy;
-        target = hitEnemy;
-        UpdateBeamVisual(origin, origin + (Vector3)direction.normalized * beamLength);
+        return beamLength;
     }
 
     private bool IsOwnerCollider(Collider2D collider)
@@ -179,25 +201,21 @@ public abstract class ContinuousBeamWeapon : Weapon
         Vector3 origin,
         Vector2 direction,
         ContactFilter2D filter,
-        float range)
+        float range,
+        float width)
     {
-        int hitCount = Physics2D.Raycast(
-            origin,
-            direction,
-            filter,
-            raycastHits,
-            range);
+        // A swept cross-section gives the beam its displayed width without extending its range.
+        const float halfDepth = .01f;
+        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f;
+        Vector2 size = new(width, 2f * halfDepth);
+        Vector2 castOrigin = (Vector2)origin - direction * halfDepth;
+        int hitCount = Physics2D.BoxCast(castOrigin, size, angle, direction, filter, raycastHits, range);
 
         while (hitCount == raycastHits.Length
                && raycastHits.Length < MaximumRaycastBufferSize)
         {
             System.Array.Resize(ref raycastHits, raycastHits.Length * 2);
-            hitCount = Physics2D.Raycast(
-                origin,
-                direction,
-                filter,
-                raycastHits,
-                range);
+            hitCount = Physics2D.BoxCast(castOrigin, size, angle, direction, filter, raycastHits, range);
         }
 
         return hitCount;
@@ -242,20 +260,37 @@ public abstract class ContinuousBeamWeapon : Weapon
 
         Color color = beamColor;
         color.a *= visualAlpha;
-        beamRenderer.startColor = color;
-        beamRenderer.endColor = color;
+        beamRenderer.startColor = beamRenderer.endColor = color;
+        foreach (var renderer in extraRenderers)
+            renderer.startColor = renderer.endColor = color;
     }
 
-    private void UpdateBeamVisual(Vector3 origin, Vector3 end)
+    private LineRenderer GetBeamRenderer(int index)
     {
-        if (beamRenderer == null)
-            return;
+        if (index == 0) return beamRenderer;
+        if (index <= extraRenderers.Count) return extraRenderers[index - 1];
+        var segment = new GameObject("Beam Portal Segment").AddComponent<LineRenderer>();
+        segment.transform.SetParent(transform, false);
+        segment.useWorldSpace = true;
+        segment.positionCount = 2;
+        segment.numCapVertices = beamRenderer.numCapVertices;
+        segment.alignment = beamRenderer.alignment;
+        segment.textureMode = beamRenderer.textureMode;
+        segment.sortingLayerID = beamRenderer.sortingLayerID;
+        segment.sortingOrder = beamRenderer.sortingOrder;
+        segment.sharedMaterial = beamRenderer.sharedMaterial;
+        segment.startColor = beamRenderer.startColor;
+        segment.endColor = beamRenderer.endColor;
+        extraRenderers.Add(segment);
+        return segment;
+    }
 
-        beamRenderer.startWidth = beamWidth;
-        beamRenderer.endWidth = beamWidth;
-        beamRenderer.SetPosition(0, origin);
-        beamRenderer.SetPosition(1, end);
-        beamRenderer.enabled = true;
+    private void UpdateBeamVisual(LineRenderer renderer, Vector3 origin, Vector3 end, float width)
+    {
+        renderer.startWidth = renderer.endWidth = width;
+        renderer.SetPosition(0, origin);
+        renderer.SetPosition(1, end);
+        renderer.enabled = true;
     }
 
     private void ClearBeam()
@@ -269,5 +304,7 @@ public abstract class ContinuousBeamWeapon : Weapon
     {
         if (beamRenderer != null)
             beamRenderer.enabled = isVisible;
+        if (!isVisible)
+            foreach (var renderer in extraRenderers) renderer.enabled = false;
     }
 }

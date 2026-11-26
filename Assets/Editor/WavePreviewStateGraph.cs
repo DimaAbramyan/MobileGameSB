@@ -11,14 +11,52 @@ using UnityEngine;
 // No constructors, Unity serialization, GameObjects or gameplay reflection are involved.
 internal sealed class WavePreviewStateGraph
 {
-    private enum Kind { Fields, Array, List, Dictionary, Set, Stack, Queue }
-    private sealed class Node
+    private enum Kind { Fields, Array, List, Dictionary, Set, Stack, Queue, FloatRange, IntRange }
+    private class Node
     {
         public object Target;
         public Kind Kind;
         public FieldInfo[] Fields;
         public object[] Values;
         public MethodInfo Clear, Add;
+    }
+    // These leaf objects dominate large attack graphs. Store their complete state
+    // without an object[] and a box for every numeric/boolean field.
+    private sealed class FloatRangeNode : Node
+    {
+        private readonly bool enabled, initialized;
+        private readonly float min, max;
+        private readonly EnemyNumericRandomizeOn randomizeOn;
+        public FloatRangeNode(RandomFloatRange range)
+        {
+            Target = range; Kind = Kind.FloatRange;
+            enabled = range.enabled; initialized = range.initialized;
+            min = range.min; max = range.max; randomizeOn = range.randomizeOn;
+        }
+        public void Restore()
+        {
+            var range = (RandomFloatRange)Target;
+            range.enabled = enabled; range.initialized = initialized;
+            range.min = min; range.max = max; range.randomizeOn = randomizeOn;
+        }
+    }
+    private sealed class IntRangeNode : Node
+    {
+        private readonly bool enabled, initialized;
+        private readonly int min, max;
+        private readonly EnemyNumericRandomizeOn randomizeOn;
+        public IntRangeNode(RandomIntRange range)
+        {
+            Target = range; Kind = Kind.IntRange;
+            enabled = range.enabled; initialized = range.initialized;
+            min = range.min; max = range.max; randomizeOn = range.randomizeOn;
+        }
+        public void Restore()
+        {
+            var range = (RandomIntRange)Target;
+            range.enabled = enabled; range.initialized = initialized;
+            range.min = min; range.max = max; range.randomizeOn = randomizeOn;
+        }
     }
     private sealed class Identity : IEqualityComparer<object>
     {
@@ -27,24 +65,53 @@ internal sealed class WavePreviewStateGraph
     }
     private static readonly Dictionary<Type, FieldInfo[]> fields = new();
     private static readonly Dictionary<Type, bool> entityValues = new();
+    private static readonly Dictionary<Type, bool> atomicTypes = new();
+    private static readonly Dictionary<Type, bool> graphReferences = new();
+    // Capture runs on the Editor thread. Detach the scratch set while visiting
+    // so even a nested capture gets independent traversal state.
+    private static HashSet<object> traversalScratch;
     private readonly List<Node> nodes = new();
-    private readonly HashSet<object> seen = new(new Identity());
     public long EstimatedBytes { get; private set; }
 
     public static WavePreviewStateGraph Capture(params object[] roots)
     {
         var result = new WavePreviewStateGraph();
-        foreach (var root in roots) result.Visit(root);
-        result.seen.Clear();
-        return result;
+        var seen = traversalScratch ?? new HashSet<object>(new Identity());
+        traversalScratch = null;
+        try
+        {
+            foreach (var root in roots) result.Visit(root, seen);
+            return result;
+        }
+        finally
+        {
+            seen.Clear();
+            traversalScratch = seen;
+        }
     }
     private static bool Atomic(Type type)
-        => type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal)
+    {
+        if (atomicTypes.TryGetValue(type, out bool result)) return result;
+        result = type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal)
         || type == typeof(Entity) || typeof(UnityEngine.Object).IsAssignableFrom(type)
         || typeof(Delegate).IsAssignableFrom(type) || type == typeof(AnimationCurve)
         || type == typeof(Gradient) || type == typeof(Type)
         || type.Namespace != null && (type.Namespace.StartsWith("Unity.Entities")
             || type.Namespace.StartsWith("Unity.Collections") || type.Namespace.StartsWith("Unity.Mathematics"));
+        atomicTypes.Add(type, result);
+        return result;
+    }
+    private static bool HasGraphReferences(Type type)
+    {
+        if (Atomic(type)) return false;
+        if (!type.IsValueType) return true;
+        if (graphReferences.TryGetValue(type, out bool result)) return result;
+        graphReferences[type] = false;
+        foreach (var field in Fields(type))
+            if (HasGraphReferences(field.FieldType)) { result = true; break; }
+        graphReferences[type] = result;
+        return result;
+    }
     private static bool Skip(FieldInfo field)
     {
         var owner = field.DeclaringType;
@@ -64,17 +131,31 @@ internal sealed class WavePreviewStateGraph
                 if (!field.IsStatic && !field.FieldType.IsPointer && !Skip(field)) result.Add(field);
         cached = result.ToArray(); fields.Add(type, cached); return cached;
     }
-    private void Visit(object value)
+    private void Visit(object value, HashSet<object> seen)
     {
         if (value == null) return;
         var type = value.GetType();
         if (Atomic(type) || value is EnemyProjectilePreviewWorld || value is WaveConductorShootingPreview) return;
         if (type.IsValueType)
         {
-            foreach (var field in Fields(type)) Visit(field.GetValue(value));
+            // The boxed struct already holds its value state. Only walk fields
+            // that can lead to mutable reference objects (Entity remapping is separate).
+            if (HasGraphReferences(type))
+                foreach (var field in Fields(type))
+                    if (HasGraphReferences(field.FieldType)) Visit(field.GetValue(value), seen);
             return;
         }
         if (!seen.Add(value)) return;
+        if (value is RandomFloatRange floatRange)
+        {
+            nodes.Add(new FloatRangeNode(floatRange)); EstimatedBytes += 112L;
+            return;
+        }
+        if (value is RandomIntRange intRange)
+        {
+            nodes.Add(new IntRangeNode(intRange)); EstimatedBytes += 112L;
+            return;
+        }
         var node = new Node { Target = value };
         if (value is Array array)
         {
@@ -110,7 +191,7 @@ internal sealed class WavePreviewStateGraph
             for (int i = 0; i < node.Fields.Length; i++) node.Values[i] = node.Fields[i].GetValue(value);
         }
         nodes.Add(node); EstimatedBytes += 80L + node.Values.Length * 32L;
-        foreach (var item in node.Values) Visit(item);
+        foreach (var item in node.Values) Visit(item, seen);
     }
     private static bool ContainsEntity(Type type)
     {
@@ -134,6 +215,8 @@ internal sealed class WavePreviewStateGraph
     {
         foreach (var node in nodes)
         {
+            if (node is FloatRangeNode floatRange) { floatRange.Restore(); continue; }
+            if (node is IntRangeNode intRange) { intRange.Restore(); continue; }
             if (node.Kind != Kind.Fields) continue;
             for (int i = 0; i < node.Fields.Length; i++)
             {

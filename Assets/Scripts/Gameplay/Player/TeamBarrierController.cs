@@ -7,7 +7,7 @@ using UnityEngine;
 /// before an individual ship's shield or hull and ends only when depleted.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class TeamBarrierController : MonoBehaviour
+public sealed partial class TeamBarrierController : MonoBehaviour
 {
     private PlayerController playerController;
     private readonly Dictionary<ParentShip, Func<float, float>> damageHandlers =

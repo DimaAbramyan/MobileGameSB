@@ -24,7 +24,9 @@ public enum PlayerEffectType
     AbilityCooldownReset,
     BlackHoleActive,
     HuskarVampirism,
-    ControlLoss
+    ControlLoss,
+    EvasiveReflex,
+    SelfAssembly
 }
 
 [Flags]
@@ -61,7 +63,16 @@ public sealed class PlayerEffect
     public ActiveAbility SourceAbility { get; private set; }
     public PlayerEffectEndCondition EndConditions { get; private set; }
     public float TotalDuration { get; private set; }
-    public float RemainingDuration { get; private set; }
+    public float RemainingDuration => IsTimedPickup
+        ? Mathf.Max(0f, pickupExpiry - Time.time)
+        : remainingDuration;
+
+    internal bool IsTimedPickup => Scope == PlayerEffectScope.Team && Polarity == PlayerEffectPolarity.Positive
+        && SourceAbility == null && Type is PlayerEffectType.TeamFireRate or PlayerEffectType.TeamMagnetBoost
+            or PlayerEffectType.TeamInvulnerability or PlayerEffectType.TeamMetalDropBoost;
+
+    private float remainingDuration;
+    private float pickupExpiry;
 
     public bool IsTimed => TotalDuration > 0f;
     public bool IsIndefinite => !IsTimed;
@@ -71,6 +82,7 @@ public sealed class PlayerEffect
     public float ProgressNormalized => hasCustomProgress
         ? customProgressNormalized
         : DurationNormalized;
+    public string ProgressCaption { get; internal set; }
 
     private bool hasCustomProgress;
     private float customProgressNormalized = 1f;
@@ -97,7 +109,8 @@ public sealed class PlayerEffect
         ActiveAbility sourceAbility)
     {
         TotalDuration = Mathf.Max(0f, duration);
-        RemainingDuration = TotalDuration;
+        remainingDuration = TotalDuration;
+        pickupExpiry = Time.time + TotalDuration;
         EndConditions = endConditions;
         SourceAbility = sourceAbility;
     }
@@ -107,8 +120,20 @@ public sealed class PlayerEffect
         if (!IsTimed)
             return false;
 
-        RemainingDuration = Mathf.Max(0f, RemainingDuration - deltaTime);
+        if (!IsTimedPickup)
+            remainingDuration = Mathf.Max(0f, remainingDuration - deltaTime);
         return RemainingDuration <= 0f;
+    }
+
+    internal void ExtendDuration(float seconds)
+    {
+        TotalDuration += seconds;
+        pickupExpiry += seconds;
+    }
+
+    internal void RestoreTotalDuration(float duration)
+    {
+        TotalDuration = Mathf.Max(TotalDuration, duration);
     }
 
     internal void SetProgressNormalized(float value)
@@ -131,6 +156,29 @@ public sealed class PlayerEffectController : MonoBehaviour
     public event Action<PlayerEffect> EffectApplied;
     public event Action<PlayerEffect> EffectRefreshed;
     public event Action<PlayerEffect, PlayerEffectRemovalReason> EffectRemoved;
+
+    internal void SetTeamProgress(PlayerEffectType type, float progress, string caption)
+    {
+        var effect = FindEffect(type, PlayerEffectScope.Team, null)
+            ?? ApplyOrRefresh(type, PlayerEffectPolarity.Positive, PlayerEffectScope.Team, null, 0f);
+        effect.SetProgressNormalized(progress);
+        effect.ProgressCaption = caption;
+    }
+
+    internal void ApplyOrRefreshTeamPickup(PlayerEffectType type, float duration)
+    {
+        var current = FindEffect(type, PlayerEffectScope.Team, null);
+        if (current != null && current.RemainingDuration > duration)
+            return;
+
+        ApplyOrRefresh(type, PlayerEffectPolarity.Positive, PlayerEffectScope.Team, null, duration);
+    }
+
+    internal void ExtendTeamPickup(PlayerEffect effect, float seconds)
+    {
+        effect.ExtendDuration(seconds);
+        EffectRefreshed?.Invoke(effect);
+    }
 
     public PlayerEffect ApplyOrRefresh(
         PlayerEffectType type,
@@ -312,6 +360,12 @@ public sealed class PlayerEffectController : MonoBehaviour
 
         UnsubscribeFromEndConditions(effect);
         EffectRemoved?.Invoke(effect, reason);
+    }
+
+    internal void ClearForRunRestore()
+    {
+        for (int i = activeEffects.Count - 1; i >= 0; i--) UnsubscribeFromEndConditions(activeEffects[i]);
+        activeEffects.Clear();
     }
 
     private void OnDestroy()

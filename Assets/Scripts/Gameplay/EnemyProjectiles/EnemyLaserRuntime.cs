@@ -7,6 +7,9 @@ using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+// A view of an already scheduled emission, not a projectile or a second scheduler.
+public sealed class EnemyLaserPredictionTicket { public bool Cancelled; public int Order; }
+
 public sealed class EnemyLaserSimulation : IComponentData { public EnemyLaserRuntime Runtime; }
 
 [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
@@ -36,6 +39,7 @@ public sealed class EnemyLaserRuntime : IDisposable
     private readonly EntityManager manager;
     private readonly World world;
     private bool disposed;
+    private int activeCount;
     private readonly EntityQuery registries;
     private readonly List<Beam> beams = new();
     private readonly Dictionary<(Camera, float), Rect> boundsCache = new();
@@ -49,19 +53,35 @@ public sealed class EnemyLaserRuntime : IDisposable
     {
         public Entity Entity;
         public EnemyLaserSettings Settings;
+        public EnemyLaserActivityTimeline Activity;
         public EnemyLaserOrigin Origin;
         public EnemyProjectileScreenSettings Screen;
-        public Vector3 Position, Translation, Direction;
+        public Vector3 Position, Translation, Direction, ReleasedDirection;
+        public Vector3 InitialWarningPosition, InitialWarningDirection;
+        public float InitialWarningNormalized;
+        public int PortalPathGeneration;
+        public float InitialWarningAt = float.NaN, InitialAnchorAppliedAt = float.NaN;
+        public EnemyLayoutLaserActivity.Interval LayoutInterval;
+        public EnemyAttackCompletionTracker LayoutCompletion;
         public float BaseSize, Birth, ActiveBaseLength, TelegraphBaseLength, NextDamage;
-        public bool Activated, WarningStarted;
+        public bool Activated, WarningStarted, CompleteRotation;
+        public EnemyLaserPredictionTicket PredictionTicket;
+        public EnemyLayoutLaserActivity.Interval PredictedInterval;
+        public readonly List<EnemyLaserState> PredictionSegments = new();
+        public readonly List<Entity> PredictionVisuals = new();
+        public Color PredictionColour;
+        public float RotationEnd, RotationStart, ActiveDuration, WarningDuration, AnimationDuration, AnimationBaseDuration, ActiveStart, PreviewRate, PreviewDuration;
+        public float EndedAt = float.NaN;
         public Color Colour, RenderColour;
         public readonly List<EnemyLaserState> Segments = new();
         public readonly List<Entity> VisualSegments = new();
         public readonly HashSet<int> Contacts = new();
         public readonly HashSet<int> CurrentContacts = new();
     }
+    public SpatialPortalPair Portals { get; set; }
+    public BattleAnomalySimulation PortalClock { get; set; }
     public Entity Template => template;
-    public int Count => beams.Count;
+    public int Count => activeCount;
 
     public EnemyLaserRuntime(EntityManager manager)
     {
@@ -105,7 +125,7 @@ public sealed class EnemyLaserRuntime : IDisposable
         manager.AddComponentData(segmentTemplate, new URPMaterialPropertyBaseColor { Value = new float4(1f) });
     }
 
-    public void Register(Entity entity, EnemyProjectileSpawnRequest request, float time)
+    public void Register(Entity entity, EnemyProjectileSpawnRequest request, float time, bool protectedByAnomaly = false)
     {
         if (boundsTime != time) { boundsCache.Clear(); boundsTime = time; }
         Vector3 direction = request.Direction; direction.z = 0f;
@@ -119,14 +139,73 @@ public sealed class EnemyLaserRuntime : IDisposable
         }
         if (request.OverwritesCharacteristic) characteristic = request.Characteristic;
         if (characteristic == EnemyProjectileCharacteristic.Fragile) colour = EnemyProjectileCharacteristics.FragileColour;
+        if (protectedByAnomaly && characteristic != EnemyProjectileCharacteristic.Indestructible)
+            colour = EnemyProjectileCharacteristics.AnomalyProtectedColour;
         manager.SetComponentData(entity, new EnemyProjectileStaticData { Characteristic = characteristic,
+            ProtectedByAnomaly = protectedByAnomaly ? (byte)1 : (byte)0,
             BaseDamage = (request.OverridesDamage ? request.Damage : request.Laser.Damage * request.DamageMultiplier), BaseLifetime = request.Laser.TotalDuration });
         manager.SetComponentData(entity, new EnemyProjectileDamage { Value = (request.OverridesDamage ? request.Damage : request.Laser.Damage * request.DamageMultiplier) });
         manager.SetComponentData(entity, new EnemyProjectileMovement { ForwardDirection = new float2(direction.x, direction.y) });
         var beam = new Beam { Entity = entity, Settings = request.Laser, Origin = request.LaserOrigin, Screen = request.ScreenBoundary,
-            BaseSize = request.BaseSize, Position = request.Position, Direction = direction, Birth = time, Colour = colour };
-        beams.Add(beam);
+            BaseSize = request.BaseSize, Position = request.Position, Direction = direction, ReleasedDirection = direction, Birth = time, Colour = colour, Activity = request.Laser.ActivitySequence.Sample(request.NumericSeedKey, request.Laser.LaserDuration) };
+        ConfigureTiming(beam, time);
+        if (beam.Settings.FollowLayoutRotation || beam.Activity != null || request.CompletionTracker?.TrackPatternLifetime == true)
+        {
+            beam.LayoutCompletion = request.CompletionTracker;
+            beam.LayoutCompletion?.BeginChild();
+        }
+        if (beam.Activity != null || beam.CompleteRotation || beam.WarningDuration != beam.Settings.TelegraphDuration)
+        {
+            var data = manager.GetComponentData<EnemyProjectileStaticData>(entity);
+            data.BaseLifetime = beam.ActiveStart + beam.ActiveDuration + beam.Settings.FadeOutDuration;
+            manager.SetComponentData(entity, data);
+        }
+        beams.Add(beam); activeCount++;
         UpdateGeometry(beam, time, GetBounds(beam));
+    }
+
+    private void ConfigureTiming(Beam beam, float time)
+    {
+        beam.ActiveDuration = beam.Activity?.Duration ?? beam.Settings.LaserDuration;
+        if (beam.Activity == null && beam.Settings.CompleteFullRotationBeforeEndingAttack
+            && beam.Origin.TryGetRotationEnd(time, out float rotationEnd, out float remainingRotation)
+            && remainingRotation > .00001f)
+        {
+            beam.CompleteRotation = true; beam.RotationEnd = rotationEnd;
+            beam.RotationStart = beam.Origin.RotationTime(time); beam.ActiveDuration = remainingRotation;
+        }
+        beam.WarningDuration = beam.Settings.TelegraphDuration;
+        beam.PreviewRate = beam.Origin.RotationRate;
+        if (!float.IsFinite(beam.PreviewRate) || beam.PreviewRate <= 0f) beam.PreviewRate = 1f;
+        beam.PreviewDuration = beam.CompleteRotation ? beam.ActiveDuration : beam.ActiveDuration * beam.PreviewRate;
+        if (beam.Settings.EnableTelegraph && beam.Settings.PredictionMode == EnemyLaserPredictionMode.FullAnimation && beam.Settings.FollowLayoutRotation && beam.Origin.PreviewsRotation)
+            beam.WarningDuration = beam.PreviewDuration / beam.PreviewRate;
+        beam.AnimationBaseDuration = beam.WarningDuration;
+        beam.AnimationDuration = beam.Settings.TelegraphAnimationDuration(beam.AnimationBaseDuration);
+        beam.WarningDuration = beam.Settings.TelegraphWarningDuration(beam.AnimationBaseDuration);
+        beam.ActiveStart = beam.Settings.ActivationDelay + beam.WarningDuration;
+        if (beam.Settings.FollowLayoutRotation || beam.Activity != null)
+        {
+            var interval = beam.Origin.TrackLayout(time + beam.ActiveStart,
+                beam.CompleteRotation ? float.PositiveInfinity : time + beam.ActiveStart + beam.ActiveDuration,
+                beam.PredictionTicket != null);
+            if (interval != null && beam.Settings.FollowLayoutRotation && beam.Settings.ActivitySequence.PauseRotationDuringInactivePhases)
+                interval.RotationPhases = beam.Activity;
+            if (beam.PredictionTicket != null) beam.PredictedInterval = interval;
+            else beam.LayoutInterval = interval;
+        }
+    }
+
+    public EnemyLaserPredictionTicket PredictScheduled(EnemyProjectileSpawnRequest request, float birth, int order)
+    {
+        if (request.Laser == null || !request.Laser.FutureStatePrediction) return null;
+        var ticket = new EnemyLaserPredictionTicket { Order = order };
+        var beam = new Beam { Settings = request.Laser, Origin = request.LaserOrigin, Screen = request.ScreenBoundary,
+            Position = request.Position, Direction = request.Direction.normalized, ReleasedDirection = request.Direction.normalized,
+            Birth = birth, BaseSize = request.BaseSize, PredictionTicket = ticket, Activity = request.Laser.ActivitySequence.Sample(request.NumericSeedKey, request.Laser.LaserDuration) };
+        ConfigureTiming(beam, birth);
+        beams.Add(beam);
+        return ticket;
     }
 
     public void Tick(float time, Camera previewCamera = null)
@@ -140,6 +219,16 @@ public sealed class EnemyLaserRuntime : IDisposable
         for (int i = beams.Count - 1; i >= 0; i--)
         {
             var beam = beams[i];
+            if (beam.PredictionTicket != null)
+            {
+                if (beam.PredictionTicket.Cancelled || !beam.Origin.IsAlive(manager)) { RemoveBeam(i); continue; }
+                var predictedBounds = GetBounds(beam, previewCamera);
+                // The beam has not been released yet: even a fixed-origin beam will be born at
+                // its emitter's then-current position. Use the current source as the allowed approximation.
+                beam.Translation = beam.Origin.Translation(manager, predictedBounds);
+                UpdatePrediction(beam, time, predictedBounds);
+                continue;
+            }
             if (!manager.Exists(beam.Entity)) { RemoveBeam(i); continue; }
             if (manager.GetComponentData<EnemyProjectileResolution>(beam.Entity).Kind != EnemyProjectileResolutionKind.None)
             { RemoveBeam(i); continue; }
@@ -158,10 +247,15 @@ public sealed class EnemyLaserRuntime : IDisposable
             Rect bounds = GetBounds(beam, previewCamera);
             if (alive && beam.Settings.FollowOrigin) beam.Translation = beam.Origin.Translation(manager, bounds);
             UpdateGeometry(beam, time, bounds);
+            UpdatePrediction(beam, time, bounds);
+            if (beam.CompleteRotation ? !float.IsNaN(beam.EndedAt) : time >= beam.Birth + beam.ActiveStart + beam.ActiveDuration)
+            { beam.LayoutCompletion?.EndChild(); beam.LayoutCompletion = null; }
             if (registry != Entity.Null) Collide(beam, registry, time);
             if (manager.GetComponentData<EnemyProjectileResolution>(beam.Entity).Kind != EnemyProjectileResolutionKind.None)
             { RemoveBeam(i); continue; }
-            float remaining = beam.Settings.TotalDuration - Mathf.Max(0f, time - beam.Birth);
+            float remaining = beam.CompleteRotation
+                ? float.IsNaN(beam.EndedAt) ? float.PositiveInfinity : beam.Settings.FadeOutDuration - (time - beam.EndedAt)
+                : beam.ActiveStart + beam.ActiveDuration + beam.Settings.FadeOutDuration - Mathf.Max(0f, time - beam.Birth);
             manager.SetComponentData(beam.Entity, new EnemyProjectileRemainingLifetime { Value = remaining });
             if (remaining > .000001f || manager.IsComponentEnabled<EnemyChildAttackLifetimeHold>(beam.Entity)) continue;
             manager.SetComponentData(beam.Entity, new EnemyProjectileResolution
@@ -185,17 +279,81 @@ public sealed class EnemyLaserRuntime : IDisposable
 #endif
         float age = Mathf.Max(0f, time - beam.Birth);
         var settings = beam.Settings;
-        bool warning = age >= settings.ActivationDelay && age < settings.ActiveStart;
-        bool active = age >= settings.ActiveStart && age < settings.ActiveStart + settings.LaserDuration;
-        var geometry = warning ? settings.TelegraphGeometry : settings.Geometry;
+        bool warning = age >= settings.ActivationDelay && age < beam.ActiveStart;
+        bool rotating = beam.CompleteRotation ? float.IsNaN(beam.EndedAt) : age < beam.ActiveStart + beam.ActiveDuration;
+        if (settings.FollowLayoutRotation && rotating)
+        {
+            float previewDuration = warning && settings.PredictionMode == EnemyLaserPredictionMode.FullAnimation && beam.Origin.PreviewsRotation
+                ? Mathf.Min(beam.PreviewDuration, Mathf.Max(0f, age - settings.ActivationDelay) * beam.PreviewRate * settings.AnimationSpeedMultiplier) : 0f;
+            beam.Direction = beam.Origin.Direction(beam.ReleasedDirection, time, previewDuration,
+                warning && settings.PredictionMode == EnemyLaserPredictionMode.FullAnimation ? settings.AnimationSpeedMultiplier : 1f, beam.AnimationBaseDuration * beam.PreviewRate,
+                warning && settings.PredictionMode == EnemyLaserPredictionMode.FullAnimation && !settings.LegacyTelegraphTiming && !beam.Origin.PreviewsRotation
+                    ? Mathf.Min(beam.AnimationBaseDuration, Mathf.Max(0f, age - settings.ActivationDelay) * settings.AnimationSpeedMultiplier) * beam.PreviewRate : -1f);
+        }
+        if (beam.CompleteRotation && float.IsNaN(beam.EndedAt) && age >= beam.ActiveStart
+            && beam.Origin.RotationTime(time) + .00001f >= beam.RotationEnd)
+        {
+            beam.EndedAt = time;
+            // Keep the last active interval until the owner commits its clock.
+            // Cancellation would discard that final frame from ActiveDelta.
+            if (beam.LayoutInterval != null) beam.LayoutInterval.End = time;
+        }
+        bool active = age >= beam.ActiveStart && (beam.CompleteRotation
+            ? float.IsNaN(beam.EndedAt) : age < beam.ActiveStart + beam.ActiveDuration);
+        float activityTime = age - beam.ActiveStart;
+        if (beam.Activity != null) active &= beam.Activity.IsActive(activityTime);
+        float warningAt = beam.ActiveStart;
+        float warningBegin = settings.ActivationDelay;
+        if (settings.EnableTelegraph && settings.PredictionMode == EnemyLaserPredictionMode.InitialPosition
+            && !warning && beam.Activity != null
+            && beam.Activity.TryGetUpcomingActiveStart(activityTime, settings.TelegraphDuration, out float nextOn))
+        {
+            warning = true;
+            warningAt = beam.ActiveStart + nextOn;
+            warningBegin = warningAt - settings.TelegraphDuration;
+        }
+        bool initialWarning = warning && settings.PredictionMode == EnemyLaserPredictionMode.InitialPosition;
+        bool frozenPath = initialWarning && beam.InitialWarningAt == warningAt;
+        var geometry = warning && !initialWarning ? settings.TelegraphGeometry : settings.Geometry;
         Vector3 start = beam.Position + beam.Translation + (Vector3)geometry.LaserOffset;
+        if (initialWarning)
+        {
+            if (!frozenPath)
+            {
+                beam.InitialWarningAt = warningAt;
+                float clock = beam.Origin.PredictRotationTime(time, beam.Birth + warningAt);
+                beam.InitialWarningPosition = start;
+                beam.InitialWarningDirection = settings.FollowLayoutRotation
+                    ? beam.Origin.DirectionAtRotationTime(beam.ReleasedDirection, clock) : beam.ReleasedDirection;
+                beam.InitialWarningNormalized = beam.CompleteRotation
+                    ? Mathf.Clamp01((clock - beam.RotationStart) / Mathf.Max(.0001f, beam.ActiveDuration))
+                    : Mathf.Clamp01((warningAt - beam.ActiveStart) / Mathf.Max(.0001f, beam.ActiveDuration));
+                beam.TelegraphBaseLength = geometry.ResolveLength(start, beam.InitialWarningDirection, bounds);
+            }
+            start = beam.InitialWarningPosition;
+            beam.Direction = beam.InitialWarningDirection;
+        }
         if (warning && !beam.WarningStarted)
         { beam.WarningStarted = true; beam.TelegraphBaseLength = geometry.ResolveLength(start, beam.Direction, bounds); }
-        if (age >= settings.ActiveStart && !beam.Activated)
+        if (!warning && active && settings.PredictionMode == EnemyLaserPredictionMode.InitialPosition
+            && !float.IsNaN(beam.InitialWarningAt) && age >= beam.InitialWarningAt
+            && beam.InitialAnchorAppliedAt != beam.InitialWarningAt)
+        {
+            start = beam.InitialWarningPosition;
+            beam.Position = start - beam.Translation - (Vector3)geometry.LaserOffset;
+            beam.ActiveBaseLength = geometry.ResolveLength(start, beam.Direction, bounds);
+            beam.InitialAnchorAppliedAt = beam.InitialWarningAt;
+        }
+        if (age >= beam.ActiveStart && !beam.Activated)
         { beam.Activated = true; beam.ActiveBaseLength = geometry.ResolveLength(start, beam.Direction, bounds); }
-        float normalized = warning ? (age - settings.ActivationDelay) / Mathf.Max(.0001f, settings.TelegraphDuration)
-            : (age - settings.ActiveStart) / settings.LaserDuration;
-        float baseLength = geometry.ConstantLength ? warning ? beam.TelegraphBaseLength : beam.ActiveBaseLength
+        float normalized;
+        if (initialWarning) normalized = beam.InitialWarningNormalized;
+        else if (warning) normalized = Mathf.Clamp01((age - settings.ActivationDelay) / Mathf.Max(.0001f, beam.AnimationDuration));
+        else if (beam.CompleteRotation)
+            normalized = float.IsNaN(beam.EndedAt) ? Mathf.Clamp01((beam.Origin.RotationTime(time) - beam.RotationStart)
+                / Mathf.Max(.0001f, beam.ActiveDuration)) : 1f;
+        else normalized = (age - beam.ActiveStart) / Mathf.Max(.0001f, beam.ActiveDuration);
+        float baseLength = geometry.ConstantLength || initialWarning ? warning ? beam.TelegraphBaseLength : beam.ActiveBaseLength
             : geometry.ResolveLength(start, beam.Direction, bounds);
         float length = geometry.LengthAt(baseLength, normalized) * beam.BaseSize, width = geometry.WidthAt(normalized) * beam.BaseSize;
         if (beam.BaseSize == 0f)
@@ -204,19 +362,36 @@ public sealed class EnemyLaserRuntime : IDisposable
         Color colour;
         if (warning)
         {
-            float elapsed = age - settings.ActivationDelay;
-            alpha = Fade(elapsed, settings.TelegraphFadeIn) * Fade(settings.TelegraphDuration - elapsed, settings.TelegraphFadeOut);
+            float elapsed = age - (initialWarning ? warningBegin : settings.ActivationDelay);
+            if (initialWarning || settings.LegacyTelegraphTiming)
+                alpha = Fade(elapsed, settings.TelegraphFadeIn) * Fade((initialWarning ? warningAt - age : beam.WarningDuration - elapsed), settings.TelegraphFadeOut);
+            else
+                // Finish fading at the transition to the attack, keeping the completed warning visible during Hold.
+                alpha = Fade(Mathf.Min(elapsed * settings.AnimationSpeedMultiplier, beam.AnimationBaseDuration), settings.TelegraphFadeIn);
             colour = settings.TelegraphColor; colour.a *= settings.TelegraphOpacity;
         }
         else
         {
-            float elapsed = age - settings.ActiveStart;
-            alpha = age < settings.ActiveStart ? 0f : Fade(elapsed, settings.FadeInDuration)
-                * (elapsed <= settings.LaserDuration ? 1f : Fade(settings.LaserDuration + settings.FadeOutDuration - elapsed, settings.FadeOutDuration));
+            float elapsed = age - beam.ActiveStart;
+            float tail = elapsed <= beam.ActiveDuration ? 1f
+                : Fade(beam.ActiveDuration + settings.FadeOutDuration - elapsed, settings.FadeOutDuration);
+            if (beam.CompleteRotation)
+                tail = float.IsNaN(beam.EndedAt) ? 1f : Fade(settings.FadeOutDuration - (time - beam.EndedAt), settings.FadeOutDuration);
+            alpha = age < beam.ActiveStart ? 0f : Fade(elapsed, settings.FadeInDuration) * tail;
+            if (beam.Activity != null && !beam.Activity.IsActive(activityTime)
+                && (activityTime < beam.ActiveDuration || !beam.Activity.EndsActive)) alpha = 0f;
             colour = beam.Colour;
         }
-        colour.a *= alpha; beam.RenderColour = colour;
-        EnemyLaserGeometryUtility.BuildPath(start, beam.Direction, length, width, bounds, beam.Screen, beam.Segments);
+        colour.a *= settings.FutureStatePrediction && warning ? 0f : alpha; beam.RenderColour = colour;
+        var pathPortals = initialWarning
+            ? PortalClock?.PredictPortals(bounds, beam.Birth + warningAt - time) ?? Portals : Portals;
+        int portalGeneration = pathPortals.IsActive ? pathPortals.Generation : 0;
+        if (!frozenPath || beam.PortalPathGeneration != portalGeneration)
+        {
+            EnemyLaserGeometryUtility.BuildPath(start, beam.Direction, length, width, bounds, beam.Screen,
+                beam.Segments, settings.AutoLengthForBounces, pathPortals);
+            beam.PortalPathGeneration = portalGeneration;
+        }
         var first = beam.Segments[0];
         var previous = manager.GetComponentData<LocalTransform>(beam.Entity).Position;
         manager.SetComponentData(beam.Entity, new EnemyProjectilePreviousPosition { Value = previous.xy });
@@ -235,6 +410,61 @@ public sealed class EnemyLaserRuntime : IDisposable
         }
     }
 
+    private void UpdatePrediction(Beam beam, float time, Rect bounds)
+    {
+        beam.PredictionSegments.Clear();
+        beam.PredictionColour = Color.clear;
+        var settings = beam.Settings;
+        if (settings.FutureStatePrediction && (time >= beam.Birth + settings.ActivationDelay || beam.PredictionTicket != null))
+        {
+            float future = time + settings.PredictionOffset;
+            float activeStart = beam.Birth + beam.ActiveStart;
+            bool initial = future < activeStart && beam.PredictionTicket == null && time < activeStart;
+            float clock = beam.Origin.PredictRotationTime(time, future);
+            bool exists = future >= activeStart && (beam.CompleteRotation
+                ? float.IsNaN(beam.EndedAt) && clock + .00001f < beam.RotationEnd
+                : future < activeStart + beam.ActiveDuration);
+            if (beam.Activity != null && !settings.ShowDuringInactivePhases) exists &= beam.Activity.IsActive(future - activeStart);
+            if (initial || exists)
+            {
+                Vector3 direction = beam.ReleasedDirection;
+                if (settings.FollowLayoutRotation)
+                    direction = beam.Origin.DirectionAtRotationTime(direction, initial && !settings.ShowDuringInactivePhases ? beam.Origin.RotationTime(time) : clock);
+                else if (beam.PredictionTicket != null)
+                    direction = beam.Origin.DirectionAtRotationTime(direction, beam.Origin.PredictRotationTime(time, beam.Birth));
+                var geometry = settings.Geometry;
+                Vector3 position = beam.PredictionTicket != null ? beam.Origin.PredictEmissionPosition(beam.Position, time, beam.Birth) : beam.Position;
+                Vector3 start = position + beam.Translation + (Vector3)geometry.LaserOffset;
+                float rotationStart = beam.PredictionTicket != null ? beam.Origin.PredictRotationTime(time, beam.Birth) : beam.RotationStart;
+                float rotationDuration = beam.PredictionTicket != null ? Mathf.Max(.0001f, beam.RotationEnd - rotationStart) : beam.ActiveDuration;
+                float normalized = initial ? 0f : beam.CompleteRotation
+                    ? Mathf.Clamp01((clock - rotationStart) / Mathf.Max(.0001f, rotationDuration))
+                    : Mathf.Clamp01((future - activeStart) / Mathf.Max(.0001f, beam.ActiveDuration));
+                // Use the active geometry, not an independent warning shape.
+                float baseLength = geometry.ResolveLength(start, direction, bounds);
+                if (geometry.ConstantLength && !settings.AutoLengthForBounces)
+                {
+                    Vector3 releaseDirection = settings.FollowLayoutRotation
+                        ? beam.Origin.DirectionAtRotationTime(beam.ReleasedDirection, beam.Origin.PredictRotationTime(time, activeStart)) : beam.ReleasedDirection;
+                    baseLength = beam.Activated ? beam.ActiveBaseLength : geometry.ResolveLength(start, releaseDirection, bounds);
+                }
+                float length = geometry.LengthAt(baseLength, normalized) * beam.BaseSize;
+                float width = geometry.WidthAt(normalized) * beam.BaseSize;
+                EnemyLaserGeometryUtility.BuildPath(start, direction, length, width, bounds, beam.Screen,
+                    beam.PredictionSegments, settings.AutoLengthForBounces,
+                    PortalClock?.PredictPortals(bounds, future - time) ?? Portals);
+                beam.PredictionColour = settings.TelegraphColor;
+                beam.PredictionColour.a *= settings.TelegraphOpacity;
+            }
+        }
+        while (beam.PredictionVisuals.Count < beam.PredictionSegments.Count)
+            beam.PredictionVisuals.Add(manager.Instantiate(segmentTemplate));
+        for (int i = 0; i < beam.PredictionVisuals.Count; i++)
+            if (i < beam.PredictionSegments.Count)
+                SetVisual(beam.PredictionVisuals[i], beam.PredictionSegments[i], beam.Position.z, beam.PredictionColour);
+            else manager.SetComponentData(beam.PredictionVisuals[i], new PostTransformMatrix { Value = float4x4.Scale(float3.zero) });
+    }
+
     private void SetVisual(Entity entity, EnemyLaserState segment, float z, Color colour)
     {
         var rotation = quaternion.RotateZ(math.atan2(segment.Direction.y, segment.Direction.x) - math.PI * .5f);
@@ -245,6 +475,10 @@ public sealed class EnemyLaserRuntime : IDisposable
 
     private void HideVisualSegments(Beam beam)
     {
+        beam.PredictionColour = Color.clear;
+        for (int i = 0; i < beam.PredictionVisuals.Count; i++)
+            if (manager.Exists(beam.PredictionVisuals[i]))
+                manager.SetComponentData(beam.PredictionVisuals[i], new PostTransformMatrix { Value = float4x4.Scale(float3.zero) });
         for (int i = 0; i < beam.VisualSegments.Count; i++)
             if (manager.Exists(beam.VisualSegments[i]))
                 manager.SetComponentData(beam.VisualSegments[i], new PostTransformMatrix { Value = float4x4.Scale(float3.zero) });
@@ -252,7 +486,14 @@ public sealed class EnemyLaserRuntime : IDisposable
 
     private void RemoveBeam(int index)
     {
+        beams[index].LayoutCompletion?.EndChild(); beams[index].LayoutCompletion = null;
+        if (beams[index].LayoutInterval != null && float.IsNaN(beams[index].EndedAt))
+            beams[index].LayoutInterval.Cancelled = true;
         var beam = beams[index];
+        if (beam.PredictionTicket == null) activeCount--;
+        if (beam.PredictedInterval != null) beam.PredictedInterval.Cancelled = true;
+        for (int i = 0; i < beam.PredictionVisuals.Count; i++)
+            if (manager.Exists(beam.PredictionVisuals[i])) manager.DestroyEntity(beam.PredictionVisuals[i]);
         for (int i = 0; i < beam.VisualSegments.Count; i++)
             if (manager.Exists(beam.VisualSegments[i])) manager.DestroyEntity(beam.VisualSegments[i]);
         beams.RemoveAt(index);
@@ -265,7 +506,8 @@ public sealed class EnemyLaserRuntime : IDisposable
         var state = manager.GetComponentData<EnemyLaserState>(beam.Entity);
         if (state.Active == 0) { beam.Contacts.Clear(); return; }
         var targets = manager.GetBuffer<EnemyProjectileCollisionTarget>(registry, true);
-        var characteristic = manager.GetComponentData<EnemyProjectileStaticData>(beam.Entity).Characteristic;
+        var projectile = manager.GetComponentData<EnemyProjectileStaticData>(beam.Entity);
+        var characteristic = projectile.DestructionCharacteristic;
         for (int i = 0; i < targets.Length; i++)
         {
             var target = targets[i];
@@ -293,6 +535,8 @@ public sealed class EnemyLaserRuntime : IDisposable
         }
         if (collisionDisabled) return;
         beam.CurrentContacts.Clear();
+        bool isPeriodic = projectile.Characteristic != EnemyProjectileCharacteristic.Indestructible
+            && beam.Settings.DamageMode == EnemyLaserDamageMode.Periodic;
         bool periodicDue = time + .000001f >= beam.NextDamage;
         bool damaged = false;
         for (int i = 0; i < targets.Length; i++)
@@ -300,14 +544,14 @@ public sealed class EnemyLaserRuntime : IDisposable
             var target = targets[i];
             if (target.Kind != EnemyProjectileCollisionTargetKind.PlayerShip || !EnemyLaserGeometryUtility.Hits(beam.Segments, target)) continue;
             if (!beam.CurrentContacts.Add(target.TargetId)) continue;
-            bool hit = characteristic != EnemyProjectileCharacteristic.Indestructible
-                && beam.Settings.DamageMode == EnemyLaserDamageMode.Periodic ? periodicDue : !beam.Contacts.Contains(target.TargetId);
+            bool hit = isPeriodic ? periodicDue : !beam.Contacts.Contains(target.TargetId);
             if (!hit) continue;
             state.HitPlayer = 1;
             if (manager.HasBuffer<EnemyProjectileResolutionEvent>(registry))
                 manager.GetBuffer<EnemyProjectileResolutionEvent>(registry).Add(new EnemyProjectileResolutionEvent
                 { TargetId = target.TargetId, Kind = EnemyProjectileResolutionKind.HitPlayer,
-                    Damage = manager.GetComponentData<EnemyProjectileDamage>(beam.Entity).Value, UseConfiguredDamage = 1 });
+                    Damage = manager.GetComponentData<EnemyProjectileDamage>(beam.Entity).Value,
+                    UseConfiguredDamage = 1, IsPeriodic = (byte)(isPeriodic ? 1 : 0) });
             damaged = true;
         }
         beam.Contacts.Clear();
@@ -322,17 +566,23 @@ public sealed class EnemyLaserRuntime : IDisposable
         for (int i = 0; i < beams.Count; i++)
         {
             var beam = beams[i];
-            if (beam.RenderColour.a <= 0f || !manager.Exists(beam.Entity) || EnemyProjectileTargetPositionUtility.IsHidden(manager,beam.Entity)) continue;
-            properties.SetColor("_BaseColor", beam.RenderColour);
-            float z = manager.GetComponentData<LocalTransform>(beam.Entity).Position.z;
-            for (int j = 0; j < beam.Segments.Count; j++)
-            {
-                var segment = beam.Segments[j];
-                var rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(segment.Direction.y, segment.Direction.x) * Mathf.Rad2Deg - 90f);
-                var matrix = Matrix4x4.TRS(new Vector3(segment.Start.x, segment.Start.y, z), rotation,
-                    new Vector3(segment.Width, segment.Length, 1f));
-                Graphics.DrawMesh(mesh, matrix, material, 0, camera, 0, properties, ShadowCastingMode.Off, false);
-            }
+            if (beam.PredictionTicket == null && (!manager.Exists(beam.Entity)
+                || EnemyProjectileTargetPositionUtility.IsHidden(manager, beam.Entity))) continue;
+            DrawSegments(beam.Segments, beam.RenderColour, beam.Position.z, camera);
+            DrawSegments(beam.PredictionSegments, beam.PredictionColour, beam.Position.z, camera);
+        }
+    }
+    private void DrawSegments(List<EnemyLaserState> segments, Color colour, float z, Camera camera)
+    {
+        if (colour.a <= 0f) return;
+        properties.SetColor("_BaseColor", colour);
+        for (int j = 0; j < segments.Count; j++)
+        {
+            var segment = segments[j];
+            var rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(segment.Direction.y, segment.Direction.x) * Mathf.Rad2Deg - 90f);
+            var matrix = Matrix4x4.TRS(new Vector3(segment.Start.x, segment.Start.y, z), rotation,
+                new Vector3(segment.Width, segment.Length, 1f));
+            Graphics.DrawMesh(mesh, matrix, material, 0, camera, 0, properties, ShadowCastingMode.Off, false);
         }
     }
     public void Dispose()

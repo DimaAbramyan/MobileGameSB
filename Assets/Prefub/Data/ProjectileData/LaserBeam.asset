@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: LaserBeam
   m_EditorClassIdentifier: Assembly-CSharp::ProjectileData
   deliveryType: 1
-  damage: 30
+  simulationBackend: 0
+  damage: 100
   damageType: 1
   projectilePrefab: {fileID: 0}
   range: 10

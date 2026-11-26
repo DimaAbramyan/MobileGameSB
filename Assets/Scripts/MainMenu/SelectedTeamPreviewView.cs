@@ -197,6 +197,9 @@ public sealed class SelectedTeamPreviewView : MonoBehaviour
         return new SaveData
         {
             shipId = save.shipId,
+            colors = save.colors?.Clone() ?? new ShipColorPalette(),
+            surface = save.surface?.Copy() ?? new ShipSurfaceSettings(),
+            pattern = save.pattern?.Copy() ?? new ShipPatternSettings(),
             hullContentId = save.hullContentId,
             shipName = save.shipName,
             WeaponData = save.weaponData

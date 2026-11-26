@@ -29,6 +29,12 @@ public class EnemyTurretBullet : EnemyProjectile
         Vector2 newPosition =
             rb.position + direction * Speed * SpeedMultiplier * Time.fixedDeltaTime;
 
-        rb.MovePosition(newPosition);
+        if (TryMoveThroughPortal(rb.position, newPosition, out var destination))
+            rb.position = destination;
+        else
+        {
+            CheckGrazing(newPosition - rb.position);
+            rb.MovePosition(newPosition);
+        }
     }
 }

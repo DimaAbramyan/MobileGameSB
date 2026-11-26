@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6acde663714e7d14da3812d563b6f99f, type: 3}
+  m_Name: Catalog
+  m_EditorClassIdentifier: Assembly-CSharp::BattleAnomalyCatalog
+  definitions:
+  - {fileID: 11400000, guid: 34885727a74a4c2eaadafb7af8257a84, type: 2}
+  - {fileID: 11400000, guid: c09a7a22daed4646bb26b0f76181d10a, type: 2}
+  - {fileID: 11400000, guid: da6b90ddb59742ffa23c762a21929594, type: 2}
+  - {fileID: 11400000, guid: fec3c92e6b50484095ae47ba86c16618, type: 2}
+  - {fileID: 11400000, guid: 01bea8b2f1aa47fa89013ec30231faf8, type: 2}
+  - {fileID: 11400000, guid: c38da4bca80543f2ab996ee5d7c41ef7, type: 2}
+  - {fileID: 11400000, guid: 251e791fad810b346a62f08f53cf1b26, type: 2}
+  testPresets:
+  - label: Baseline
+    definitions: []
+  - label: Ricochet
+    definitions:
+    - {fileID: 11400000, guid: 34885727a74a4c2eaadafb7af8257a84, type: 2}
+  - label: Shield Suppression
+    definitions:
+    - {fileID: 11400000, guid: c09a7a22daed4646bb26b0f76181d10a, type: 2}
+  - label: Nebulae
+    definitions:
+    - {fileID: 11400000, guid: da6b90ddb59742ffa23c762a21929594, type: 2}
+  - label: Meteor Shower
+    definitions:
+    - {fileID: 11400000, guid: fec3c92e6b50484095ae47ba86c16618, type: 2}
+  - label: Ricochet + Meteor Shower
+    definitions:
+    - {fileID: 11400000, guid: 34885727a74a4c2eaadafb7af8257a84, type: 2}
+    - {fileID: 11400000, guid: fec3c92e6b50484095ae47ba86c16618, type: 2}
+  - label: Shield Suppression + Nebulae
+    definitions:
+    - {fileID: 11400000, guid: c09a7a22daed4646bb26b0f76181d10a, type: 2}
+    - {fileID: 11400000, guid: da6b90ddb59742ffa23c762a21929594, type: 2}
+  - label: All four
+    definitions:
+    - {fileID: 11400000, guid: 34885727a74a4c2eaadafb7af8257a84, type: 2}
+    - {fileID: 11400000, guid: c09a7a22daed4646bb26b0f76181d10a, type: 2}
+    - {fileID: 11400000, guid: da6b90ddb59742ffa23c762a21929594, type: 2}
+    - {fileID: 11400000, guid: fec3c92e6b50484095ae47ba86c16618, type: 2}
+  - label: Spatial Portals
+    definitions:
+    - {fileID: 11400000, guid: 01bea8b2f1aa47fa89013ec30231faf8, type: 2}
+  - label: Spatial Portals + Ricochet
+    definitions:
+    - {fileID: 11400000, guid: 01bea8b2f1aa47fa89013ec30231faf8, type: 2}
+    - {fileID: 11400000, guid: 34885727a74a4c2eaadafb7af8257a84, type: 2}
+  - label: Light Absorption
+    definitions:
+    - {fileID: 11400000, guid: c38da4bca80543f2ab996ee5d7c41ef7, type: 2}
+  - label: Indestructible Projectiles
+    definitions:
+    - {fileID: 11400000, guid: 251e791fad810b346a62f08f53cf1b26, type: 2}
+  - label: Indestructible Projectiles + Ricochet
+    definitions:
+    - {fileID: 11400000, guid: 251e791fad810b346a62f08f53cf1b26, type: 2}
+    - {fileID: 11400000, guid: 34885727a74a4c2eaadafb7af8257a84, type: 2}

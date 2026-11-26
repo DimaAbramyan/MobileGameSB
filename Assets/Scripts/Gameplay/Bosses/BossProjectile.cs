@@ -62,10 +62,22 @@ public sealed class BossProjectile : MonoBehaviour
     private float damage;
     private float elapsed;
     private bool active;
+    private bool canUsePortals;
+    private SpriteRenderer spriteRenderer;
+    private Color originalColour;
+    private bool anomalyTintApplied;
+    private Collider2D grazingCollider;
+    private GrazingPass grazingPass;
+
+    private bool ProtectedByAnomaly => projectileCollisionRegistry != null
+        && projectileCollisionRegistry.AnomalyProtectsProjectiles;
 
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
+        grazingCollider = GetComponentInChildren<Collider2D>(true);
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>(true);
+        canUsePortals = !SpatialPortalGeometry.HasTrail(this);
         defaultScale = transform.localScale;
     }
 
@@ -88,6 +100,15 @@ public sealed class BossProjectile : MonoBehaviour
         speedOverLifetime = data.SpeedOverLifetime;
         elapsed = 0f;
         active = true;
+        grazingPass = default;
+        if (ProtectedByAnomaly && spriteRenderer != null)
+        {
+            originalColour = spriteRenderer.color;
+            var tint = EnemyProjectileCharacteristics.AnomalyProtectedColour;
+            tint.a = originalColour.a;
+            spriteRenderer.color = tint;
+            anomalyTintApplied = true;
+        }
 
         transform.localScale = new Vector3(
             defaultScale.x * data.Scale.x,
@@ -129,10 +150,21 @@ public sealed class BossProjectile : MonoBehaviour
             + direction * speed * deltaTime * (projectileCollisionRegistry != null
                 ? projectileCollisionRegistry.EvaluateActiveSpeedMultiplier(transform.position) : 1f);
 
-        if (body != null && body.simulated)
-            body.MovePosition(nextPosition);
+        if (canUsePortals && projectileCollisionRegistry != null
+            && SpatialPortalGeometry.TryMoveTransform(projectileCollisionRegistry.SpatialPortals, transform.position,
+                new Vector3(nextPosition.x, nextPosition.y, transform.position.z), out var destination))
+        {
+            if (body != null && body.simulated) body.position = destination;
+            else transform.position = destination;
+        }
         else
-            transform.position = nextPosition;
+        {
+            if (gameSettings?.IsGodModeOn != true)
+                projectileCollisionRegistry?.CheckLegacyGrazing(ref grazingPass, grazingCollider,
+                    nextPosition - (Vector2)transform.position);
+            if (body != null && body.simulated) body.MovePosition(nextPosition);
+            else transform.position = nextPosition;
+        }
 
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
@@ -180,6 +212,8 @@ public sealed class BossProjectile : MonoBehaviour
             return;
 
         ParentShip receiver = other.GetComponentInParent<ParentShip>();
+        if (receiver == null && ProtectedByAnomaly
+            && EnemyProjectileCharacteristics.IsPlayerAttackCollider(other)) return;
         if (receiver != null && !gameSettings.IsGodModeOn)
             receiver.TryTakeDamage(damage);
 
@@ -189,6 +223,8 @@ public sealed class BossProjectile : MonoBehaviour
     public void ResetState()
     {
         active = false;
+        if (anomalyTintApplied && spriteRenderer != null) spriteRenderer.color = originalColour;
+        anomalyTintApplied = false;
         target = null;
         elapsed = 0f;
         transform.localScale = defaultScale;

@@ -266,6 +266,7 @@ public sealed partial class DirectedEnemySubWave
 
     public void InvalidateSimulationPreviewCache()
     {
+        formationWingBendCached = false;
         previewTimelineEvaluationContext.Reset();
     }
 
@@ -1499,11 +1500,16 @@ public sealed partial class DirectedEnemySubWave
         Dictionary<int, Vector3> positions = runtimeContext != null
             ? runtimeContext.RentPositions(count)
             : new Dictionary<int, Vector3>(count);
+        var settings = CreateFormationSettings();
+        var bend = DirectedWaveFormationSolver.CreateWingBend(settings);
         for (int i = 0; i < count; i++)
         {
-            positions[i] = GetSimulationFormationPosition(
-                i,
-                previewParent);
+            Vector3 position = hasPreparedActivationPlan && i < preparedFormationPositions.Length
+                ? preparedFormationPositions[i]
+                : DirectedWaveFormationSolver.GetPosition(i, settings, bend);
+            positions[i] = previewParent != null
+                && formationCoordinateSpace != DirectedWaveCoordinateSpace.World
+                ? MapSimulationPointToPreviewParent(position, previewParent) : position;
         }
 
         return positions;

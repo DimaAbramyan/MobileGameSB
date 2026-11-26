@@ -18,7 +18,7 @@ public sealed class EnemyRotationSettingsDrawer : PropertyDrawer
         if (mode != FourWayEnemyRotationMode.Continuous)
             yield return "rotationAngle";
         yield return "resetRotationOnEnable";
-        if (UsesLayoutRandom(property)) yield return "onAttackFinished";
+        if (UsesLayoutRandom(property)) { yield return "onAttackFinished"; yield return "rotateOnlyDuringAttack"; }
     }
 
     public override float GetPropertyHeight(SerializedProperty property, GUIContent label)

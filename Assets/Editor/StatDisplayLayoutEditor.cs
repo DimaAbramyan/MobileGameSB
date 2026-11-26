@@ -5,7 +5,7 @@ using UnityEngine;
 public static class StatDisplayLayoutEditor
 {
     private static readonly Dictionary<string, Vector2> scrolls = new();
-    public static void Draw(SerializedProperty settings)
+    public static void Draw(SerializedProperty settings, bool showPreview = true)
     {
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Stat Display", EditorStyles.boldLabel);
@@ -14,7 +14,7 @@ public static class StatDisplayLayoutEditor
         foreach (string warning in catalog.Warnings) EditorGUILayout.HelpBox(warning, MessageType.Warning);
         Section(settings.FindPropertyRelative("baseStats"), "Base Stats Layout", catalog);
         Section(settings.FindPropertyRelative("secondaryStats"), "Secondary Stats Layout", catalog);
-        if (GUILayout.Button("Open Layout Preview"))
+        if (showPreview && GUILayout.Button("Open Layout Preview"))
         {
             settings.serializedObject.ApplyModifiedProperties();
             StatBlocksPreviewWindow.Open(settings.serializedObject.targetObject as ScriptableObject);

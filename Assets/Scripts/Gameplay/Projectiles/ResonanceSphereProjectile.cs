@@ -208,7 +208,7 @@ public sealed class ResonanceSphereProjectile : MonoBehaviour,
             dealDamageManager.DealDamage(
                 enemy,
                 projectile.Owner,
-                storedDamage,
+                projectile.ScaleImpactDamage(storedDamage),
                 EnemyDamageType.Default);
         }
     }

@@ -11,6 +11,15 @@ public sealed class StatBlocksView : MonoBehaviour
     [SerializeField] private RectTransform baseStatsRoot;
     [SerializeField] private RectTransform secondaryStatsRoot;
     [SerializeField, Min(0)] private int previewMetaLevel;
+    [SerializeField] private StatPresentationMode presentation;
+    [SerializeField] private bool responsiveRows;
+    [SerializeField, Min(80)] private float minimumCardWidth = 180;
+    [SerializeField, Range(1, 6)] private int maximumColumns = 3;
+    public int PreviewLevel => previewMetaLevel;
+    public int CellCount => bindings.Count;
+    private int builtColumns;
+    private int labelVersion;
+    private readonly Dictionary<string, string> localizedLabels = new();
     [Header("Optional live source (assign only one)")]
     [SerializeField] private Weapon runtimeWeapon;
     [SerializeField] private WeaponController runtimeWeaponController;
@@ -44,14 +53,22 @@ public sealed class StatBlocksView : MonoBehaviour
         if (!Application.isPlaying) return;
         if (runtimeWeapon != null) Bind(runtimeWeapon, runtimeWeaponController);
         else if (runtimeShip != null) Bind(runtimeShip);
-        else Rebuild();
+        else if (catalog == null || Columns != builtColumns) Rebuild();
+        else { LoadLabels(); RefreshValues(); }
     }
     private void OnDisable()
     {
         UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         Unsubscribe();
+        labelVersion++;
     }
-    private void OnLocaleChanged(UnityEngine.Localization.Locale _) => RefreshValues();
+    private void OnLocaleChanged(UnityEngine.Localization.Locale _) { LoadLabels(); RefreshValues(); }
+    private void OnRectTransformDimensionsChange()
+    {
+        if (responsiveRows && catalog != null && Columns != builtColumns) Rebuild();
+    }
+    private int Columns => !responsiveRows ? int.MaxValue : Mathf.Clamp(
+        Mathf.FloorToInt(((RectTransform)transform).rect.width / minimumCardWidth), 1, maximumColumns);
     private void Update()
     {
         if (resolver == null || Time.unscaledTime < nextRefresh) return;
@@ -151,10 +168,12 @@ public sealed class StatBlocksView : MonoBehaviour
             Debug.LogError("Assign WeaponMetaConfig or ShipMetaConfig to StatBlocksView.", this);
             return;
         }
-        var settings = (meta as IStatDisplaySource)?.StatDisplay;
+        builtColumns = Columns;
+        var settings = StatPresentation.Layout(meta, presentation);
         BuildSection(settings?.baseStats, baseStatsRoot);
         BuildSection(settings?.secondaryStats, secondaryStatsRoot);
         RefreshValues();
+        LoadLabels();
     }
 
     private void BuildSection(StatDisplayLayout layout, RectTransform container)
@@ -166,10 +185,14 @@ public sealed class StatBlocksView : MonoBehaviour
                 var cells = layout.rows[i]?.cells;
                 if (cells == null || cells.Count == 0) continue;
                 RectTransform row = null;
+                int inRow = 0;
                 for (int j = 0; j < cells.Count; j++)
                 {
                     var cell = cells[j];
                     if (cell == null) continue;
+                    if (presentation != StatPresentationMode.Legacy && cell.useBinding && !catalog.TryFind(cell, out _))
+                    { warnings.Add("Unavailable presentation binding: " + cell.sourcePath + "/" + cell.statId); continue; }
+                    if (inRow == builtColumns) { row = null; inRow = 0; }
                     if (row == null)
                     {
                         row = Instantiate(rowPrefab, container, false);
@@ -180,6 +203,7 @@ public sealed class StatBlocksView : MonoBehaviour
                     var box = Instantiate(cellPrefab, row, false);
                     catalog.TryFind(cell, out var definition);
                     bindings.Add(new BoundCell { Box = box, Cell = cell, Definition = definition });
+                    inRow++;
                 }
             }
         container.gameObject.SetActive(any);
@@ -215,9 +239,36 @@ public sealed class StatBlocksView : MonoBehaviour
                 string translated = localize(key);
                 if (!string.IsNullOrEmpty(translated)) label = translated;
             }
+            else if (!string.IsNullOrEmpty(key) && localizedLabels.TryGetValue(key, out var translated)) label = translated;
             binding.Box.SetContent(label, value);
         }
         ValuesRefreshed?.Invoke();
+    }
+    private async void LoadLabels()
+    {
+        int version = ++labelVersion;
+        localizedLabels.Clear();
+        if (!Application.isPlaying || !isActiveAndEnabled || !UnityEngine.Localization.Settings.LocalizationSettings.HasSettings) return;
+        var keys = new HashSet<string>();
+        foreach (var binding in bindings)
+        {
+            string key = binding.Cell.useBinding && !binding.Cell.overrideLabel ? binding.Definition?.LocalizationKey : binding.Cell.labelLocalizationKey;
+            if (!string.IsNullOrEmpty(key)) keys.Add(key);
+        }
+        foreach (string key in keys)
+        {
+            var operation = UnityEngine.Localization.Settings.LocalizationSettings.StringDatabase.GetTableEntryAsync("UI", key);
+            UnityEngine.AddressableAssets.Addressables.ResourceManager.Acquire(operation);
+            try
+            {
+                var result = await operation.Task;
+                if (this == null || version != labelVersion || !isActiveAndEnabled) return;
+                if (result.Entry != null) localizedLabels[key] = result.Entry.LocalizedValue;
+            }
+            catch (Exception e) { if (this != null && version == labelVersion) warnings.Add(e.Message); }
+            finally { if (operation.IsValid()) UnityEngine.AddressableAssets.Addressables.Release(operation); }
+        }
+        if (this != null && version == labelVersion && isActiveAndEnabled) RefreshValues();
     }
     private void Warn(BoundCell binding, string message)
     {

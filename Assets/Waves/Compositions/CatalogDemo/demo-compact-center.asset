@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8b736c6977899647ada2795b319f068, type: 3}
+  m_Name: demo-compact-center
+  m_EditorClassIdentifier: Assembly-CSharp::SubwaveDefinition
+  contentId: demo-compact-center
+  contentVersion: 1
+  displayName: "Compact \xB7 Center attack"
+  sourcePrefab: {fileID: 3856196788852829282, guid: 5352ab9337e10d6458cc1bfb5e8e1b5c, type: 3}
+  enabledForGeneration: 1
+  footprintMask:
+  - {x: 0, y: 0}
+  - {x: 1, y: 0}
+  - {x: 2, y: 0}
+  - {x: 3, y: 0}
+  - {x: 0, y: 1}
+  - {x: 1, y: 1}
+  - {x: 2, y: 1}
+  - {x: 3, y: 1}
+  - {x: 0, y: 2}
+  - {x: 1, y: 2}
+  - {x: 2, y: 2}
+  - {x: 3, y: 2}
+  - {x: 0, y: 3}
+  - {x: 1, y: 3}
+  - {x: 2, y: 3}
+  - {x: 3, y: 3}
+  anchor: {x: 2, y: 2}
+  sizeCategory: 0
+  maxInstancesPerComposition: 0

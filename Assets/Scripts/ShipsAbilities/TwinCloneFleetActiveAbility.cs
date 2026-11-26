@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using Zenject;
 
-public sealed class TwinCloneFleetActiveAbility : ActiveAbility
+public sealed partial class TwinCloneFleetActiveAbility : ActiveAbility
 {
     [InjectOptional] private DiContainer container;
 
@@ -14,27 +14,35 @@ public sealed class TwinCloneFleetActiveAbility : ActiveAbility
     [SerializeField, Min(0f)] private float cloneLifetime = 6f;
 
     private Coroutine spawnRoutine;
+    private int runNextClone;
+    private float runNextCloneAt;
+
+    protected override bool HasBlockingActiveEffect => spawnRoutine != null;
 
     public override bool Activate(ParentShip owner)
     {
         if (owner == null || spawnRoutine != null)
             return false;
 
+        runNextClone = 0;
         spawnRoutine = StartCoroutine(SpawnFleet(owner));
         return true;
     }
 
     private IEnumerator SpawnFleet(ParentShip fleetOwner)
     {
-        for (int i = 0; i < cloneCount; i++)
+        while (runNextClone < cloneCount)
         {
             if (fleetOwner == null)
                 break;
 
             SpawnClone(fleetOwner);
-
-            if (spawnInterval > 0f && i < cloneCount - 1)
+            runNextClone++;
+            if (spawnInterval > 0f && runNextClone < cloneCount)
+            {
+                runNextCloneAt = Time.time + spawnInterval;
                 yield return new WaitForSeconds(spawnInterval);
+            }
         }
 
         spawnRoutine = null;

@@ -12,6 +12,89 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 83b1941e8f9e38343906f546321083a9, type: 3}
   m_Name: BladeMeta
   m_EditorClassIdentifier: Assembly-CSharp::ShipMetaConfig
+  statDisplay:
+    baseStats:
+      rows:
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/basic
+          statId: ShipMetaBasicStats.MaximumHealthPoints
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/basic
+          statId: ShipMetaBasicStats.MaximumShieldPoints
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+    secondaryStats:
+      rows:
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/AbilityRecoveryShipMetaContract/recovery
+          statId: AbilityMetaRecoverySettings.Cooldown
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/AbilityRecoveryShipMetaContract/recovery
+          statId: AbilityMetaRecoverySettings.MaxCharges
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: ship/BladeShipMetaContract
+          statId: BladeShipMetaContract.Damage
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+  activeAbilityDescription:
+    text: 
+    localizedText:
+      m_TableReference:
+        m_TableCollectionName: 
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    boldValues: 0
+    valueColor: {r: 1, g: 1, b: 1, a: 1}
+    colorValues: 0
+    insertions: []
+  passiveAbilityDescription:
+    text: 
+    localizedText:
+      m_TableReference:
+        m_TableCollectionName: 
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    boldValues: 0
+    valueColor: {r: 1, g: 1, b: 1, a: 1}
+    colorValues: 0
+    insertions: []
   sourceShipData: {fileID: 11400000, guid: 60dc0b5f9e0240f419b80d75e876dcd1, type: 2}
   sourceHullPrefab: {fileID: 5713520068090865019, guid: fe720e056c95da449b4a7d1513d3f154, type: 3}
   maxLevels: 1
@@ -48,6 +131,7 @@ MonoBehaviour:
         width: 0.45
         speed: 12
         damage: 50
+        damageType: 4
         lifetime: 4
         passiveSpeedDivisor: 40
         passiveSpeedMultiplier: 1.2

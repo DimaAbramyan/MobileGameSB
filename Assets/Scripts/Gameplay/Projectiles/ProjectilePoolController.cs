@@ -91,4 +91,14 @@ public class ProjectilePoolController : MonoBehaviour
 
         Destroy(projectile.gameObject);
     }
+
+    public void ClearActiveProjectiles()
+    {
+        foreach (var entry in poolsByPrefab.Values)
+        {
+            var active = new Projectile[entry.Active.Count];
+            entry.Active.CopyTo(active);
+            foreach (var projectile in active) if (projectile != null) Release(projectile);
+        }
+    }
 }

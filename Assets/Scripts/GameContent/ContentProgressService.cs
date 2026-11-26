@@ -36,8 +36,9 @@ public readonly struct ContentProgressState
     public bool CanPurchase => Status == ContentProgressStatus.Purchasable;
 }
 
-public sealed class ContentProgressService
+public sealed partial class ContentProgressService
 {
+    [Zenject.InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
     private readonly SaveManager saveManager;
     private readonly ContentAvailabilityService availabilityService;
     private readonly PlayerResourceWallet resourceWallet;
@@ -62,6 +63,15 @@ public sealed class ContentProgressService
     }
 
     public event Action ProgressChanged;
+    public SavePersistenceStatus PersistenceStatus => saveManager.PersistenceStatus;
+    public event Action<SavePersistenceStatus> PersistenceStatusChanged
+    { add => saveManager.PersistenceStatusChanged += value; remove => saveManager.PersistenceStatusChanged -= value; }
+    // Acceptance is separate from durability: never retry the purchase to retry a disk write.
+    public bool TryPurchase(CraftContentDefinition content, out SavePersistenceStatus persistence)
+    { bool accepted = TryPurchase(content); persistence = PersistenceStatus; return accepted; }
+    public bool TryUpgrade(CraftContentDefinition content, out SavePersistenceStatus persistence)
+    { bool accepted = TryUpgrade(content); persistence = PersistenceStatus; return accepted; }
+
 
     public ContentProgressState GetState(CraftContentDefinition content)
     {
@@ -110,7 +120,7 @@ public sealed class ContentProgressService
             return new ContentProgressState(
                 ContentProgressStatus.Purchasable,
                 0,
-                content.PurchaseCost,
+                default, // Unlock now consumes item fragments, not wallet currency.
                 false,
                 "Можно приобрести.");
         }
@@ -165,23 +175,32 @@ public sealed class ContentProgressService
 
     public bool TryPurchase(CraftContentDefinition content)
     {
+        if (PersistenceStatus == SavePersistenceStatus.ReadOnly) return false;
         ContentProgressState state = GetState(content);
         if (!state.CanPurchase)
             return false;
 
-        if (!resourceWallet.TrySpend(state.ActionCost.Metal, state.ActionCost.Cores, false))
-            return false;
-
-        ContentProgressEntry entry = GetOrCreateEntry(content.Id);
-        entry.isOwned = true;
-        entry.upgradeLevel = 0;
-        Save();
-        ProgressChanged?.Invoke();
-        return true;
+        bool accepted = false;
+        saveManager.UpdateProfile(data =>
+        {
+            var savedContent = data.progression.content;
+            var owned = savedContent.entries.Find(x => x.contentId == content.Id);
+            if (owned != null && owned.isOwned) return;
+            var balance = FragmentRewardService.FindBalance(savedContent, content.Id, content.Rarity);
+            if ((balance?.amount ?? 0) < content.FragmentUnlockCost) return;
+            if (balance != null) balance.amount -= content.FragmentUnlockCost;
+            if (owned == null) { owned = new ContentProgressEntry { contentId = content.Id }; savedContent.entries.Add(owned); }
+            owned.isOwned = true; owned.upgradeLevel = 0; accepted = true;
+        });
+        loaded = false;
+        if (accepted) analytics?.ItemUnlocked(content, PersistenceStatus);
+        if (accepted) ProgressChanged?.Invoke();
+        return accepted;
     }
 
     public bool TryUpgrade(CraftContentDefinition content)
     {
+        if (PersistenceStatus == SavePersistenceStatus.ReadOnly) return false;
         ContentProgressState state = GetState(content);
         if (!state.IsOwned || !state.CanUpgrade)
             return false;
@@ -195,12 +214,14 @@ public sealed class ContentProgressService
             content.MaxUpgradeLevel,
             state.UpgradeLevel + 1);
         Save();
+        analytics?.ItemUpgraded(content, entry.upgradeLevel, state.ActionCost, PersistenceStatus);
         ProgressChanged?.Invoke();
         return true;
     }
 
     public void ResetProgress()
     {
+        if (PersistenceStatus == SavePersistenceStatus.ReadOnly) return;
         entriesById.Clear();
         loaded = true;
 
@@ -245,13 +266,14 @@ public sealed class ContentProgressService
         }
     }
 
-    private void Save()
+    private SavePersistenceStatus Save()
     {
         var data = new ContentProgressSaveData
         {
             entries = new List<ContentProgressEntry>(entriesById.Values)
         };
-        saveManager.UpdateProgression(progress => progress.content = data, true);
+        bool saved = saveManager.UpdateProgression(progress => progress.content.entries = data.entries, true);
+        return saved ? SavePersistenceStatus.Saved : saveManager.PersistenceStatus;
     }
 
 }

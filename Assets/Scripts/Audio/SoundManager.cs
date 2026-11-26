@@ -19,7 +19,7 @@ public class SoundManager
 
     public void PlaySound(EventReference audio, Vector3 position, float cooldown = 0.1f)
     {
-        if (audio.IsNull) return;
+        if (audio.IsNull || audioVolumeService.IsGameplaySfxBlocked) return;
 
         float now = Time.time;
         if (!lastPlayTime.TryGetValue(audio, out float lastTime))
@@ -33,7 +33,12 @@ public class SoundManager
     }
     public void PlayContiniousSound(EventReference audio, Vector3 position)
     {
-        if (audio.IsNull)
+        PlayContiniousSound(audio, position, null);
+    }
+
+    public void PlayContiniousSound(EventReference audio, Vector3 position, Behaviour owner)
+    {
+        if (audio.IsNull || audioVolumeService.IsGameplaySfxBlocked)
             return;
 
         if (playingLoops.TryGetValue(audio, out var existingInstance))
@@ -42,7 +47,7 @@ public class SoundManager
             playingLoops.Remove(audio);
         }
 
-        EventInstance instance = audioVolumeService.PlaySfxLoop(audio, position);
+        EventInstance instance = audioVolumeService.PlaySfxLoop(audio, position, owner);
         if (!instance.isValid())
             return;
 

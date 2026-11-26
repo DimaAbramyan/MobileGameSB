@@ -6,8 +6,9 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Zenject;
 
-public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
+public partial class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
 {
+    [InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
     private ParentShip currentShip;
     public ParentShip CurrentShip => currentShip;
     public Camera GameplayCamera => gameplayCamera;
@@ -66,6 +67,8 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
     private float touchOffsetY;
     private Vector2 previousTouchPosition;
     private bool hasDirectTouchAnchor;
+    private bool applicationFocused = true;
+    private bool applicationPaused;
     private readonly List<RaycastResult> movementUIHits = new List<RaycastResult>();
     private PointerEventData movementPointer;
     private EventSystem movementEventSystem;
@@ -126,6 +129,11 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
 
     private void Update()
     {
+        if (!applicationFocused || applicationPaused || Time.timeScale <= 0f)
+        {
+            CancelGameplayInput();
+            return;
+        }
         SynchronizeMovementMode();
         if (UsesDirectMovement)
             CurrentVelocity = Vector2.zero;
@@ -475,15 +483,30 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
         movementModeInitialized = false;
     }
 
-    private void OnApplicationFocus(bool focused)
+    public void CancelGameplayInput()
     {
-        if (focused)
-            return;
         ResetShipSwitchTouch();
         ResetMovementTouch();
         joystick?.CancelInput();
         knockbackVelocity = Vector2.zero;
         CurrentVelocity = Vector2.zero;
+        if (playerRB != null)
+        {
+            playerRB.linearVelocity = Vector2.zero;
+            playerRB.angularVelocity = 0f;
+        }
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        applicationFocused = focused;
+        if (!focused) CancelGameplayInput();
+    }
+
+    private void OnApplicationPause(bool suspended)
+    {
+        applicationPaused = suspended;
+        if (suspended) CancelGameplayInput();
     }
 
     public void OnBeforeSerialize() { }
@@ -649,7 +672,10 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
     /// <param name="currShip"></param>
     public void ChangeShipData(ParentShip currShip)
     {
+        var previousShip = currentShip;
         currentShip = currShip;
+        if (previousShip != null && previousShip != currShip)
+            analytics?.ShipSwitched(previousShip.RunSlot, currShip.RunSlot);
 
         playerRB.mass = currShip.ShipData.mass;
         playerRB.linearDamping = currShip.ShipData.drag;
@@ -706,12 +732,7 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
         if (multiplier <= 0f || duration <= 0f)
             return;
 
-        Effects.ApplyOrRefresh(
-            PlayerEffectType.TeamMagnetBoost,
-            PlayerEffectPolarity.Positive,
-            PlayerEffectScope.Team,
-            null,
-            duration);
+        Effects.ApplyOrRefreshTeamPickup(PlayerEffectType.TeamMagnetBoost, duration);
         shipSelect?.ForEachAvailableShip(ship =>
             ship.MultiplyMagnetRadiusForSeconds(multiplier, duration));
     }
@@ -721,14 +742,8 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
         if (duration <= 0f)
             return;
 
-        Effects.ApplyOrRefresh(
-            PlayerEffectType.TeamInvulnerability,
-            PlayerEffectPolarity.Positive,
-            PlayerEffectScope.Team,
-            null,
-            duration);
-        shipSelect?.ForEachAvailableShip(ship =>
-            ship.SetDamageInvulnerableForSeconds(duration));
+        Effects.ApplyOrRefreshTeamPickup(PlayerEffectType.TeamInvulnerability, duration);
+        shipSelect?.ForEachAvailableShip(ship => ship.ApplyPickupInvulnerability(duration));
     }
 
     public void MultiplyTeamFireRateForSeconds(
@@ -738,12 +753,7 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
         if (multiplier <= 0f || duration <= 0f)
             return;
 
-        Effects.ApplyOrRefresh(
-            PlayerEffectType.TeamFireRate,
-            PlayerEffectPolarity.Positive,
-            PlayerEffectScope.Team,
-            null,
-            duration);
+        Effects.ApplyOrRefreshTeamPickup(PlayerEffectType.TeamFireRate, duration);
         shipSelect?.ForEachAvailableShip(ship =>
         {
             WeaponController weaponController =
@@ -790,12 +800,7 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
         if (multiplier <= 0f || duration <= 0f)
             return;
 
-        Effects.ApplyOrRefresh(
-            PlayerEffectType.TeamMetalDropBoost,
-            PlayerEffectPolarity.Positive,
-            PlayerEffectScope.Team,
-            null,
-            duration);
+        Effects.ApplyOrRefreshTeamPickup(PlayerEffectType.TeamMetalDropBoost, duration);
 
         bool hasActiveMultiplier = Time.time < metalDropMultiplierUntil;
         metalDropMultiplier = hasActiveMultiplier
@@ -804,6 +809,40 @@ public class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
         metalDropMultiplierUntil = Mathf.Max(
             metalDropMultiplierUntil,
             Time.time + duration);
+    }
+
+    internal void ExtendOtherTimedPickups(PlayerEffectType collectedType, float seconds)
+    {
+        if (seconds <= 0f)
+            return;
+
+        var effects = Effects;
+        foreach (var effect in effects.ActiveEffects)
+        {
+            if (effect.Type == collectedType || !effect.IsTimedPickup || effect.RemainingDuration <= 0f)
+                continue;
+
+            switch (effect.Type)
+            {
+                case PlayerEffectType.TeamFireRate:
+                    shipSelect?.ForEachAvailableShip(ship => ship.GetComponent<WeaponController>()?.ExtendTemporaryFireRate(seconds));
+                    break;
+                case PlayerEffectType.TeamMagnetBoost:
+                    shipSelect?.ForEachAvailableShip(ship => ship.ExtendPickupMagnetBoost(seconds));
+                    break;
+                case PlayerEffectType.TeamInvulnerability:
+                    shipSelect?.ForEachAvailableShip(ship => ship.ExtendPickupInvulnerability(seconds));
+                    break;
+                case PlayerEffectType.TeamMetalDropBoost:
+                    if (Time.time < metalDropMultiplierUntil)
+                        metalDropMultiplierUntil += seconds;
+                    break;
+                default:
+                    continue;
+            }
+
+            effects.ExtendTeamPickup(effect, seconds);
+        }
     }
 
     public int GetModifiedMetalDropAmount(int baseAmount)

@@ -26,6 +26,7 @@ public sealed partial class WaveConductorShootingPreview
         private readonly bool[] started;
         private readonly List<WaveShootingPreviewSession.VisualState> visuals = new();
         private readonly string warning;
+        private readonly BattleAnomalySnapshot anomalies;
         public int Frame { get; }
         public long EstimatedBytes { get; }
         internal Snapshot(WaveConductorShootingPreview owner)
@@ -43,7 +44,9 @@ public sealed partial class WaveConductorShootingPreview
             }
             managed = WavePreviewStateGraph.Capture(roots.ToArray());
             projectiles = new EnemyProjectilePreviewWorld.Snapshot(owner.projectiles);
-            EstimatedBytes = projectiles.EstimatedBytes + managed.EstimatedBytes;
+            anomalies = owner.Anomalies?.Capture();
+            EstimatedBytes = projectiles.EstimatedBytes + managed.EstimatedBytes
+                + (anomalies == null ? 0 : 256L + 64L * (anomalies.nebulae.Length + anomalies.meteors.Length));
             foreach (var state in visuals) EstimatedBytes += state.EstimatedBytes;
         }
         internal void Restore()
@@ -65,6 +68,12 @@ public sealed partial class WaveConductorShootingPreview
             foreach (var state in visuals) state.Restore();
             foreach (var participant in owner.coordinatorParticipants.Values) participant.ResetBinding();
             owner.projectiles.RestoreClock(owner.Time);
+            if (anomalies != null)
+            {
+                owner.Anomalies.Restore(anomalies);
+                if (owner.Anomalies.PortalSettings != null)
+                    owner.projectiles.SetSpatialPortals(owner.Anomalies.Portals);
+            }
             if (!owner.DeferRenderCapture) owner.PublishRenderState();
         }
         public void Dispose() => projectiles.Dispose();

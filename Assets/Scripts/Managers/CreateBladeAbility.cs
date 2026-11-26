@@ -5,8 +5,9 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Zenject;
 
-public class CreateBladeAbility : ActiveAbility, IStatValueResolver
+public partial class CreateBladeAbility : ActiveAbility, IStatValueResolver
 {
+    public override bool DealsActiveAbilityDamage => true;
     private BladeShipMetaContract displayStatSnapshot;
     public override IStatValueProvider DisplayStatSnapshot => displayStatSnapshot;
     public bool IsRuntime => true;
@@ -33,6 +34,7 @@ public class CreateBladeAbility : ActiveAbility, IStatValueResolver
 
     private readonly List<Vector2> savedPoints = new();
     private Coroutine collectCoroutine;
+    private float runRecordedElapsed, runSampleWaitUntil;
     private LineRenderer previewLine;
     private ParentShip intangibleOwner;
       private WeaponController suppressedWeaponController;
@@ -61,6 +63,8 @@ public class CreateBladeAbility : ActiveAbility, IStatValueResolver
           abilityDamageMultiplier = Mathf.Max(1f, damageMultiplier);
       }
 
+    protected override bool HasBlockingActiveEffect => collectCoroutine != null;
+
     public override bool Activate(ParentShip owner)
     {
         if (blade == null || collectCoroutine != null)
@@ -75,6 +79,7 @@ public class CreateBladeAbility : ActiveAbility, IStatValueResolver
     private IEnumerator CollectAndSpawn(ParentShip owner)
     {
         savedPoints.Clear();
+        runRecordedElapsed = 0f;
         EnsurePreviewLine();
         UpdatePreviewLine();
         yield return StartCoroutine(CollectPoints(owner));
@@ -86,8 +91,7 @@ public class CreateBladeAbility : ActiveAbility, IStatValueResolver
 
     private IEnumerator CollectPoints(ParentShip owner)
     {
-        float elapsed = 0f;
-        while (elapsed < recordingDuration)
+        while (runRecordedElapsed < recordingDuration)
         {
             Transform pointSource = owner != null ? owner.transform : transform;
             Vector2 currentPoint = pointSource.position;
@@ -99,8 +103,9 @@ public class CreateBladeAbility : ActiveAbility, IStatValueResolver
                 UpdatePreviewLine();
             }
 
+            runSampleWaitUntil = Time.time + sampleInterval;
             yield return new WaitForSeconds(sampleInterval);
-            elapsed += sampleInterval;
+            runRecordedElapsed += sampleInterval;
         }
     }
 
@@ -236,7 +241,8 @@ public sealed class MaterializedBladeTrail : EnemyProjectileInterceptor
 {
     public static float GetDamage(float baseDamage, ParentShip source, float fallbackMultiplier)
         => baseDamage * (source != null && source.ShipData != null
-            ? source.ShipData.GetAbilityDamageMultiplier(source.GetLevel()) : fallbackMultiplier);
+            ? source.ShipData.GetAbilityDamageMultiplier(source.GetLevel()) : fallbackMultiplier)
+            * (source != null ? source.RunActiveAbilityDamageMultiplier : 1f);
     private DealDamageManager damageManager;
     private EnemyDamageType damageType = EnemyDamageType.Default;
     private readonly ContactFilter2D damageFilter = new ContactFilter2D { useTriggers = true };

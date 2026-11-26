@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class ConvertToHealthAbility : ActiveAbility
+public partial class ConvertToHealthAbility : ActiveAbility, IShipFullDamageProtection
 {
     private ParentShip ship;
 
@@ -9,8 +9,11 @@ public class ConvertToHealthAbility : ActiveAbility
     private float duration = 4f;
 
     private Coroutine activeRoutine;
+    private float runConversionUntil;
     private bool autoActivationSubscribed;
     private bool conversionSubscribed;
+    public bool IsProvidingFullDamageProtection => conversionSubscribed;
+    protected override bool HasBlockingActiveEffect => activeRoutine != null;
 
     protected override void Awake()
     {
@@ -34,6 +37,7 @@ public class ConvertToHealthAbility : ActiveAbility
         if (activeRoutine != null)
             ship.StopCoroutine(activeRoutine);
 
+        runConversionUntil = Time.time + duration;
         activeRoutine = ship.StartCoroutine(AbilityRoutine());
 
         return true;
@@ -44,7 +48,7 @@ public class ConvertToHealthAbility : ActiveAbility
         Debug.Log("НАЧАЛО");
         SubscribeConversion();
 
-        yield return new WaitForSeconds(duration);
+        yield return new WaitForSeconds(Mathf.Max(0, runConversionUntil - Time.time));
 
         UnsubscribeConversion();
 
@@ -54,16 +58,15 @@ public class ConvertToHealthAbility : ActiveAbility
 
     float TryAutoActivateOnLethalDamage(float damage)
     {
-        if (damage <= 0 || ship == null || activeRoutine != null || cooldownTimer > 0)
+        if (damage <= 0 || ship == null || activeRoutine != null || AbilityMode != UltimateAbilityMode.Charges && cooldownTimer > 0)
             return damage;
 
         if (!IsLethalDamage(damage))
             return damage;
 
-        activeRoutine = ship.StartCoroutine(AbilityRoutine());
-        StartCooldown();
-
-        return ConvertDamageToHeal(damage);
+        bool activated = AbilityMode == UltimateAbilityMode.Charges
+            ? TryActivateCharge(ship) : TryActivateActive(ship);
+        return activated ? ConvertDamageToHeal(damage) : damage;
     }
 
     bool IsLethalDamage(float damage)

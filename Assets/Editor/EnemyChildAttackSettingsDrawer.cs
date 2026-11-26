@@ -56,6 +56,7 @@ public sealed class EnemyChildAttackSettingsDrawer : PropertyDrawer
         if (WaveInspectorSections.Expanded(property, "Child Shooting Pattern"))
             height += EnemyAttackPatternFields.Height(property.FindPropertyRelative("pattern"), true);
         if (WaveInspectorSections.Expanded(property, "Advanced / Child Limits")) height += 46f;
+        height += WaveContextWarnings.Height(WaveContextWarnings.Child(property));
         return height;
     }
     public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
@@ -83,10 +84,12 @@ public sealed class EnemyChildAttackSettingsDrawer : PropertyDrawer
             position.height = 44f;
             bool untilDestroyed = property.FindPropertyRelative("repeatMode").intValue == (int)EnemyChildAttackRepeatMode.UntilParentDestroyed;
             EditorGUI.HelpBox(position, untilDestroyed
-                ? "Repeats while the parent exists; Destroy Parent does not apply. Interval starts after all shots finish. Limits: 8 generations, 2048 descendants per repetition, 512 child spawns per step."
+                ? "Repeats while the parent exists. Interval starts after all shots finish. Limits: 8 generations, 2048 descendants per repetition, 512 child spawns per step."
                 : "Origin is Parent + Spawn Offset. Repeat Interval starts after all shots and Sector launches finish. Limits: 8 generations, 2048 descendants per root, 512 child spawns per simulation step.", MessageType.Info);
             position.y += 46f;
         }
+        string warning = WaveContextWarnings.Child(property);
+        WaveContextWarnings.Draw(ref position, warning, warning == WaveContextWarnings.BoundaryDisabled ? MessageType.Warning : MessageType.Info);
         EditorGUI.EndProperty();
     }
 

@@ -44,14 +44,14 @@ public sealed class CraftWeaponSlotButton : MonoBehaviour
         clickAction = action;
     }
 
-    public void SetWeapon(WeaponContentDefinition weapon)
+    public void SetWeapon(WeaponContentDefinition weapon, bool showIcon = true)
     {
         hasWeapon = weapon != null;
 
         if (weaponIcon != null)
         {
             weaponIcon.sprite = weapon != null ? weapon.Icon : null;
-            weaponIcon.enabled = weaponIcon.sprite != null;
+            weaponIcon.enabled = showIcon && weaponIcon.sprite != null;
         }
 
         RefreshVisuals();

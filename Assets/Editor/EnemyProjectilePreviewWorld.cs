@@ -19,7 +19,7 @@ public sealed partial class EnemyProjectilePreviewWorld : IDisposable
     private readonly EntityQuery projectiles;
     private readonly EntityQuery renderProjectiles;
     private Entity registry;
-    private readonly SystemHandle speed, scale, homing, burst, movement, lifetime, compositePose, compositeCleanup, playerCollision, sizeCleanup, collisionState;
+    private readonly SystemHandle speed, scale, homing, burst, movement, portalSystem, lifetime, compositePose, compositeCleanup, playerCollision, sizeCleanup, collisionState;
     private readonly EnemyProjectileTargetPositionSystem targetPosition;
     private readonly EnemyProjectileHiddenAnchorCleanupSystem anchorCleanup;
     private readonly EnemyProjectileScreenBoundarySystem screenBoundary;
@@ -41,6 +41,34 @@ public sealed partial class EnemyProjectilePreviewWorld : IDisposable
     private long omitted;
     public long Omitted { get => omitted + spawner.OmittedChildProjectiles; private set => omitted = value - spawner.OmittedChildProjectiles; }
     public World SimulationWorld => world;
+    public void SetSpatialPortals(SpatialPortalPair pair) => spawner.SetSpatialPortals(pair);
+
+    public void ConfigureAnomalies(BattleAnomalyPlan plan, BattleAnomalySimulation simulation)
+    {
+        spawner.ConfigureAnomalyRicochet(plan, simulation);
+        spawner.ConfigureAnomalyProjectileProtection(plan.Find(BattleAnomalyKind.IndestructibleProjectiles) != null);
+    }
+
+    internal string ProjectileFingerprint(bool includeAll = false)
+    {
+        using var entities = projectiles.ToEntityArray(Allocator.Temp);
+        var manager = world.EntityManager;
+        var entries = new List<string>();
+        foreach (var entity in entities)
+        {
+            var state = manager.HasComponent<EnemyProjectileScreenState>(entity)
+                ? manager.GetComponentData<EnemyProjectileScreenState>(entity) : default;
+            if (!includeAll && !(state.AnomalyBounceSpeed > 0f)) continue;
+            if (!manager.HasComponent<EnemyProjectileVelocity>(entity)) continue;
+            var pose = manager.GetComponentData<LocalTransform>(entity);
+            var velocity = manager.GetComponentData<EnemyProjectileVelocity>(entity);
+            var protection = manager.GetComponentData<EnemyProjectileStaticData>(entity).ProtectedByAnomaly;
+            entries.Add(FormattableString.Invariant(
+                $"{pose.Position.x:R},{pose.Position.y:R},{velocity.Value.x:R},{velocity.Value.y:R},{state.CompletedBounces},{protection}"));
+        }
+        entries.Sort(StringComparer.Ordinal);
+        return string.Join("|", entries);
+    }
 
     public EnemyProjectilePreviewWorld()
     {
@@ -60,6 +88,7 @@ public sealed partial class EnemyProjectilePreviewWorld : IDisposable
         homing = world.GetOrCreateSystem<ProjectileHomingSystem>();
         burst = world.GetOrCreateSystem<ProjectileBurstAtPointSystem>();
         movement = world.GetOrCreateSystem<ProjectileMovementSystem>();
+        portalSystem = world.GetOrCreateSystem<EnemyProjectilePortalSystem>();
         compositePose = world.GetOrCreateSystem<EnemyCompositePoseSystem>();
         collisionState = world.GetOrCreateSystem<EnemyProjectileCollisionStateSystem>();
         sizeCleanup = world.GetOrCreateSystem<EnemyProjectileSizeCleanupSystem>();
@@ -98,6 +127,9 @@ public sealed partial class EnemyProjectilePreviewWorld : IDisposable
         Draw(camera);
     }
 
+    public EnemyLaserPredictionTicket PredictScheduledLaser(EnemyProjectileSpawnRequest request, float delay, int order)
+        => spawner.PredictScheduledLaser(request, delay, order);
+
     public void Spawn(List<EnemyProjectileSpawnRequest> requests)
     {
         using var profileScope = WavePreviewProfiler.Measure(WavePreviewProfiler.Area.Spawn);
@@ -130,6 +162,7 @@ public sealed partial class EnemyProjectilePreviewWorld : IDisposable
         using (WavePreviewProfiler.Measure(WavePreviewProfiler.Area.SpeedCurve)) speed.Update(world.Unmanaged);
         using (WavePreviewProfiler.Measure(WavePreviewProfiler.Area.SizeCurve)) scale.Update(world.Unmanaged);
         using (WavePreviewProfiler.Measure(WavePreviewProfiler.Area.Movement)) movement.Update(world.Unmanaged);
+        portalSystem.Update(world.Unmanaged);
         compositePose.Update(world.Unmanaged);
         collisionState.Update(world.Unmanaged);
         sizeCleanup.Update(world.Unmanaged);

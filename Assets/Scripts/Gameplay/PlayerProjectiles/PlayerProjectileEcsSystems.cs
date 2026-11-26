@@ -116,6 +116,8 @@ public partial struct PlayerProjectileMovementSystem : ISystem
     {
         float deltaTime = SystemAPI.Time.DeltaTime;
         var distanceCurves = SystemAPI.GetComponentLookup<PlayerProjectileDistanceDamageCurve>(true);
+        var data = SystemAPI.GetComponentLookup<PlayerProjectileStaticData>(true);
+        bool portalsActive = SystemAPI.TryGetSingleton<SpatialPortalPair>(out var portals) && portals.IsActive;
         foreach ((RefRW<LocalTransform> transform,
                   RefRW<PlayerProjectilePreviousPosition> previousPosition,
                   RefRO<PlayerProjectileVelocity> velocity,
@@ -138,12 +140,21 @@ public partial struct PlayerProjectileMovementSystem : ISystem
 
             float2 currentPosition = transform.ValueRO.Position.xy;
             previousPosition.ValueRW.Value = currentPosition;
+            previousPosition.ValueRW.PortalEntry.Exists = false;
 
             float2 currentVelocity = velocity.ValueRO.Value;
-            transform.ValueRW.Position += new float3(
-                currentVelocity.x * deltaTime,
-                currentVelocity.y * deltaTime,
-                0f);
+            float2 next = currentPosition + currentVelocity * deltaTime;
+            float2 travel = next - currentPosition;
+            if (portalsActive && data.HasComponent(entity) && data[entity].ExcludeFromPortals == 0
+                && SpatialPortalGeometry.TryMove(portals, currentPosition, next,
+                    out float fraction, out float2 entry, out float2 exit, out float2 destination))
+            {
+                previousPosition.ValueRW.PortalEntry = new SpatialPortalEntrySweep
+                    { Exists = true, Start = currentPosition, End = entry, Fraction = fraction };
+                previousPosition.ValueRW.Value = exit;
+                next = destination;
+            }
+            transform.ValueRW.Position.xy = next;
 
             if (math.lengthsq(currentVelocity) > 0.0001f)
             {
@@ -159,7 +170,7 @@ public partial struct PlayerProjectileMovementSystem : ISystem
             scaleState.ValueRW.RootScale = rootScale;
             if (distanceCurves.HasComponent(entity))
             {
-                scaleState.ValueRW.TraveledDistance += math.distance(currentPosition, transform.ValueRO.Position.xy);
+                scaleState.ValueRW.TraveledDistance += math.length(travel);
                 float progress = scaleState.ValueRO.InitialRange > 0f
                     ? scaleState.ValueRO.TraveledDistance / scaleState.ValueRO.InitialRange : 0f;
                 float multiplier = distanceCurves[entity].Evaluate(progress);
@@ -589,242 +600,243 @@ public partial struct PlayerProjectileEnemyCollisionSystem : ISystem
               if (staticData.ValueRO.ContactMode == ProjectileContactMode.Ignore)
                   continue;
 
-            float2 start = previousPosition.ValueRO.Value;
-            float2 end = transform.ValueRO.Position.xy;
-            float radius = staticData.ValueRO.Radius
-                * GetCollisionScale(scaleState.ValueRO);
-            float2 minimum = math.min(start, end) - radius;
-            float2 maximum = math.max(start, end) + radius;
-            int minimumX = (int)math.floor(minimum.x / cellSize);
-            int maximumX = (int)math.floor(maximum.x / cellSize);
-            int minimumY = (int)math.floor(minimum.y / cellSize);
-            int maximumY = (int)math.floor(maximum.y / cellSize);
+            var entry = previousPosition.ValueRO.PortalEntry;
+            int segmentCount = entry.Exists ? 2 : 1;
             bool didHit = false;
-
-            for (int cellX = minimumX; cellX <= maximumX && !didHit; cellX++)
+            for (int leg = 0; leg < segmentCount && !didHit; leg++)
             {
-                for (int cellY = minimumY; cellY <= maximumY && !didHit; cellY++)
+                bool incoming = leg == 0 && entry.Exists;
+                float2 start = incoming ? entry.Start : previousPosition.ValueRO.Value;
+                float2 end = incoming ? entry.End : transform.ValueRO.Position.xy;
+                float radius = staticData.ValueRO.Radius
+                    * GetCollisionScale(scaleState.ValueRO);
+                float2 minimum = math.min(start, end) - radius;
+                float2 maximum = math.max(start, end) + radius;
+                int minimumX = (int)math.floor(minimum.x / cellSize);
+                int maximumX = (int)math.floor(maximum.x / cellSize);
+                int minimumY = (int)math.floor(minimum.y / cellSize);
+                int maximumY = (int)math.floor(maximum.y / cellSize);
+
+                for (int cellX = minimumX; cellX <= maximumX && !didHit; cellX++)
                 {
-                    int gridIndex = FindFirstGridEntry(grid, cellX, cellY);
-                    if (gridIndex < 0)
-                        continue;
-
-                    for (; gridIndex < grid.Length && !didHit; gridIndex++)
+                    for (int cellY = minimumY; cellY <= maximumY && !didHit; cellY++)
                     {
-                        PlayerProjectileCollisionGridEntry gridEntry = grid[gridIndex];
-                        if (gridEntry.CellX != cellX || gridEntry.CellY != cellY)
-                            break;
-
-                        int targetIndex = gridEntry.TargetIndex;
-                        if ((uint)targetIndex >= (uint)targets.Length)
+                        int gridIndex = FindFirstGridEntry(grid, cellX, cellY);
+                        if (gridIndex < 0)
                             continue;
 
-                        PlayerProjectileCollisionTarget target = targets[targetIndex];
-                        if (!PlayerProjectileCollisionMath.IntersectsExpandedBounds(
-                            start,
-                            end,
-                            target.Min,
-                            target.Max,
-                            radius))
-                    {
-                        continue;
-                    }
-
-                    if (ignoredTargetLookup.HasBuffer(entity)
-                        && HasIgnoredTarget(
-                            ignoredTargetLookup[entity],
-                            target.TargetId))
-                    {
-                        continue;
-                    }
-
-                    if (staticData.ValueRO.ContactMode
-                        == ProjectileContactMode.PierceOnce)
-                    {
-                        if (HasHitTarget(hitTargets, target.TargetId))
-                            continue;
-
-                        hitTargets.Add(new PlayerProjectileHitTarget
+                        for (; gridIndex < grid.Length && !didHit; gridIndex++)
                         {
-                            TargetId = target.TargetId
-                        });
-                        AddDamageEvent(
-                            events,
-                            target,
-                            ownerLookup[entity].Id,
-                            staticData.ValueRO,
-                            damageLookup[entity].Value,
-                            end,
-                            damageLookup[entity].HeatMultiplierDelta);
-                        continue;
-                    }
+                            PlayerProjectileCollisionGridEntry gridEntry = grid[gridIndex];
+                            if (gridEntry.CellX != cellX || gridEntry.CellY != cellY)
+                                break;
 
-                      if (staticData.ValueRO.ContactMode
-                          == ProjectileContactMode.PierceContinuous)
-                    {
-                        if (!CanDamageContinuously(
-                                continuousHitTargets,
-                                target.TargetId,
-                                currentTime,
-                                staticData.ValueRO.ContinuousDamageInterval))
+                            int targetIndex = gridEntry.TargetIndex;
+                            if ((uint)targetIndex >= (uint)targets.Length)
+                                continue;
+
+                            PlayerProjectileCollisionTarget target = targets[targetIndex];
+                            if (!PlayerProjectileCollisionMath.IntersectsTarget(start, end, target, radius))
                         {
                             continue;
                         }
 
-                        AddDamageEvent(
-                            events,
-                            target,
-                            ownerLookup[entity].Id,
-                            staticData.ValueRO,
-                            damageLookup[entity].Value,
-                            end,
-                            damageLookup[entity].HeatMultiplierDelta);
-                          continue;
-                      }
+                        if (ignoredTargetLookup.HasBuffer(entity)
+                            && HasIgnoredTarget(
+                                ignoredTargetLookup[entity],
+                                target.TargetId))
+                        {
+                            continue;
+                        }
 
-                      if (staticData.ValueRO.ContactMode
-                          == ProjectileContactMode.BallLightning)
-                      {
-                          if (!ballLightningContactLookup.HasBuffer(entity)
-                              || !TryRegisterBallLightningDirectContact(
-                                  ballLightningContactLookup[entity],
-                                  target.TargetId,
-                                  currentTime))
-                          {
+                        if (staticData.ValueRO.ContactMode
+                            == ProjectileContactMode.PierceOnce)
+                        {
+                            if (HasHitTarget(hitTargets, target.TargetId))
+                                continue;
+
+                            hitTargets.Add(new PlayerProjectileHitTarget
+                            {
+                                TargetId = target.TargetId
+                            });
+                            AddDamageEvent(
+                                events,
+                                target,
+                                ownerLookup[entity].Id,
+                                staticData.ValueRO,
+                                damageLookup[entity].Value,
+                                end,
+                                damageLookup[entity].HeatMultiplierDelta);
+                            continue;
+                        }
+
+                          if (staticData.ValueRO.ContactMode
+                              == ProjectileContactMode.PierceContinuous)
+                        {
+                            if (!CanDamageContinuously(
+                                    continuousHitTargets,
+                                    target.TargetId,
+                                    currentTime,
+                                    staticData.ValueRO.ContinuousDamageInterval))
+                            {
+                                continue;
+                            }
+
+                            AddDamageEvent(
+                                events,
+                                target,
+                                ownerLookup[entity].Id,
+                                staticData.ValueRO,
+                                damageLookup[entity].Value,
+                                end,
+                                damageLookup[entity].HeatMultiplierDelta);
                               continue;
                           }
 
-                          AddDamageEvent(
-                              events,
-                              target,
-                              ownerLookup[entity].Id,
-                              staticData.ValueRO,
-                              damageLookup[entity].Value,
-                              end,
-                              damageLookup[entity].HeatMultiplierDelta);
-                          continue;
-                      }
-
-                      if (staticData.ValueRO.ContactMode
-                          == ProjectileContactMode.CircularChain)
-                      {
-                          if (target.Kind != PlayerProjectileCollisionTargetKind.Enemy
-                              || !circularChainLookup.HasComponent(entity)
-                              || !circularVisitedLookup.HasBuffer(entity))
+                          if (staticData.ValueRO.ContactMode
+                              == ProjectileContactMode.BallLightning)
                           {
-                              continue;
-                          }
-
-                          PlayerProjectileCircularChainState chainState =
-                              circularChainLookup[entity];
-                          DynamicBuffer<PlayerProjectileCircularChainVisitedTarget>
-                              visitedTargets = circularVisitedLookup[entity];
-                          if (chainState.IsAttachedToTarget != 0
-                              || HasVisitedTarget(visitedTargets, target.TargetId)
-                              || !TryFindHomingTarget(
-                                  homingTargets,
-                                  target.TargetId,
-                                  out PlayerProjectileHomingTarget homingTarget))
-                          {
-                              continue;
-                          }
-
-                          float2 targetScale = math.max(
-                              new float2(0.001f),
-                              math.abs(homingTarget.Scale));
-                          float2 relativePosition = end - homingTarget.Position;
-                          float2 unrotatedPosition = math.mul(
-                              quaternion.RotateZ(-homingTarget.RotationRadians),
-                              new float3(
-                                  relativePosition.x,
-                                  relativePosition.y,
-                                  0f)).xy;
-                          chainState.CurrentTargetId = target.TargetId;
-                          chainState.AttachmentLocalPosition =
-                              unrotatedPosition / targetScale;
-                          chainState.HitsAppliedToCurrentTarget = 0;
-                          chainState.NextHitTime = currentTime;
-                          chainState.IsAttachedToTarget = 1;
-                          circularChainLookup[entity] = chainState;
-                          visitedTargets.Add(
-                              new PlayerProjectileCircularChainVisitedTarget
+                              if (!ballLightningContactLookup.HasBuffer(entity)
+                                  || !TryRegisterBallLightningDirectContact(
+                                      ballLightningContactLookup[entity],
+                                      target.TargetId,
+                                      currentTime))
                               {
-                                  TargetId = target.TargetId
-                              });
-                          velocityLookup[entity] = new PlayerProjectileVelocity
+                                  continue;
+                              }
+
+                              AddDamageEvent(
+                                  events,
+                                  target,
+                                  ownerLookup[entity].Id,
+                                  staticData.ValueRO,
+                                  damageLookup[entity].Value,
+                                  end,
+                                  damageLookup[entity].HeatMultiplierDelta);
+                              continue;
+                          }
+
+                          if (staticData.ValueRO.ContactMode
+                              == ProjectileContactMode.CircularChain)
                           {
-                              Value = float2.zero
-                          };
+                              if (target.Kind != PlayerProjectileCollisionTargetKind.Enemy
+                                  || !circularChainLookup.HasComponent(entity)
+                                  || !circularVisitedLookup.HasBuffer(entity))
+                              {
+                                  continue;
+                              }
+
+                              PlayerProjectileCircularChainState chainState =
+                                  circularChainLookup[entity];
+                              DynamicBuffer<PlayerProjectileCircularChainVisitedTarget>
+                                  visitedTargets = circularVisitedLookup[entity];
+                              if (chainState.IsAttachedToTarget != 0
+                                  || HasVisitedTarget(visitedTargets, target.TargetId)
+                                  || !TryFindHomingTarget(
+                                      homingTargets,
+                                      target.TargetId,
+                                      out PlayerProjectileHomingTarget homingTarget))
+                              {
+                                  continue;
+                              }
+
+                              float2 targetScale = math.max(
+                                  new float2(0.001f),
+                                  math.abs(homingTarget.Scale));
+                              float2 relativePosition = end - homingTarget.Position;
+                              float2 unrotatedPosition = math.mul(
+                                  quaternion.RotateZ(-homingTarget.RotationRadians),
+                                  new float3(
+                                      relativePosition.x,
+                                      relativePosition.y,
+                                      0f)).xy;
+                              chainState.CurrentTargetId = target.TargetId;
+                              chainState.AttachmentLocalPosition =
+                                  unrotatedPosition / targetScale;
+                              chainState.HitsAppliedToCurrentTarget = 0;
+                              chainState.NextHitTime = currentTime;
+                              chainState.IsAttachedToTarget = 1;
+                              circularChainLookup[entity] = chainState;
+                              visitedTargets.Add(
+                                  new PlayerProjectileCircularChainVisitedTarget
+                                  {
+                                      TargetId = target.TargetId
+                                  });
+                              velocityLookup[entity] = new PlayerProjectileVelocity
+                              {
+                                  Value = float2.zero
+                              };
+                              didHit = true;
+                              break;
+                          }
+
+                          resolution.ValueRW = new PlayerProjectileResolution
+                        {
+                            Kind = PlayerProjectileResolutionKind.HitEnemy,
+                            TargetId = target.TargetId,
+                            TargetKind = target.Kind
+                        };
                           didHit = true;
                           break;
-                      }
-
-                      resolution.ValueRW = new PlayerProjectileResolution
-                    {
-                        Kind = PlayerProjectileResolutionKind.HitEnemy,
-                        TargetId = target.TargetId,
-                        TargetKind = target.Kind
-                    };
-                      didHit = true;
-                      break;
+                       }
                    }
-               }
-            }
+                }
 
-            if (resolution.ValueRO.Kind != PlayerProjectileResolutionKind.None)
-                  continue;
-
-              for (int gridIndex = 0;
-                   gridIndex < entityDamageReceiverGrid.Length && !didHit;
-                   gridIndex++)
-              {
-                  PlayerProjectileEntityDamageReceiverGridEntry gridEntry =
-                      entityDamageReceiverGrid[gridIndex];
-                  if (gridEntry.CellX < minimumX || gridEntry.CellX > maximumX
-                      || gridEntry.CellY < minimumY || gridEntry.CellY > maximumY
-                      || gridEntry.Entity == entity)
-                  {
+                if (resolution.ValueRO.Kind != PlayerProjectileResolutionKind.None)
                       continue;
-                  }
 
-                  for (int targetIndex = 0;
-                       targetIndex < entityDamageReceiverTargets.Length;
-                       targetIndex++)
+                  for (int gridIndex = 0;
+                       gridIndex < entityDamageReceiverGrid.Length && !didHit;
+                       gridIndex++)
                   {
-                      PlayerProjectileEntityDamageReceiverTarget target =
-                          entityDamageReceiverTargets[targetIndex];
-                      if (target.Entity != gridEntry.Entity
-                          || !PlayerProjectileCollisionMath.IntersectsExpandedBounds(
-                              start,
-                              end,
-                              target.Min,
-                              target.Max,
-                              radius)
-                          || !resonanceSphereStaticLookup.HasComponent(target.Entity)
-                          || !resonanceSphereStateLookup.HasComponent(target.Entity))
+                      PlayerProjectileEntityDamageReceiverGridEntry gridEntry =
+                          entityDamageReceiverGrid[gridIndex];
+                      if (gridEntry.CellX < minimumX || gridEntry.CellX > maximumX
+                          || gridEntry.CellY < minimumY || gridEntry.CellY > maximumY
+                          || gridEntry.Entity == entity)
                       {
                           continue;
                       }
 
-                      if (TryHandleResonanceSphereContact(
-                              entity,
-                              target.Entity,
-                              staticData.ValueRO,
-                              damageLookup[entity].Value,
-                              currentTime,
-                              hitEntityDamageReceiverLookup,
-                              continuousEntityDamageReceiverLookup,
-                              resonanceSphereStaticLookup,
-                              resonanceSphereStateLookup,
-                              ref resolution.ValueRW))
+                      for (int targetIndex = 0;
+                           targetIndex < entityDamageReceiverTargets.Length;
+                           targetIndex++)
                       {
-                          didHit = resolution.ValueRO.Kind
-                              != PlayerProjectileResolutionKind.None;
-                          if (didHit)
-                              break;
+                          PlayerProjectileEntityDamageReceiverTarget target =
+                              entityDamageReceiverTargets[targetIndex];
+                          if (target.Entity != gridEntry.Entity
+                              || !PlayerProjectileCollisionMath.IntersectsExpandedBounds(
+                                  start,
+                                  end,
+                                  target.Min,
+                                  target.Max,
+                                  radius)
+                              || !resonanceSphereStaticLookup.HasComponent(target.Entity)
+                              || !resonanceSphereStateLookup.HasComponent(target.Entity))
+                          {
+                              continue;
+                          }
+
+                          if (TryHandleResonanceSphereContact(
+                                  entity,
+                                  target.Entity,
+                                  staticData.ValueRO,
+                                  damageLookup[entity].Value,
+                                  currentTime,
+                                  hitEntityDamageReceiverLookup,
+                                  continuousEntityDamageReceiverLookup,
+                                  resonanceSphereStaticLookup,
+                                  resonanceSphereStateLookup,
+                                  ref resolution.ValueRW))
+                          {
+                              didHit = resolution.ValueRO.Kind
+                                  != PlayerProjectileResolutionKind.None;
+                              if (didHit)
+                                  break;
+                          }
                       }
                   }
-              }
+            }
           }
       }
 
@@ -1208,12 +1220,10 @@ public partial struct PlayerProjectileExplosionSystem : ISystem
 
                             PlayerProjectileCollisionTarget target =
                                 targets[gridEntry.TargetIndex];
-                            if (HasHitTarget(hitTargets, target.TargetId)
-                                || !IntersectsCircleBounds(
-                                position,
-                                radius,
-                                target.Min,
-                                target.Max))
+                            bool overlaps = target.CircleRadius > 0f
+                                ? PlayerProjectileCollisionMath.IntersectsTarget(position, position, target, radius)
+                                : IntersectsCircleBounds(position, radius, target.Min, target.Max);
+                            if (HasHitTarget(hitTargets, target.TargetId) || !overlaps)
                             {
                                 continue;
                             }
@@ -1394,6 +1404,7 @@ public partial struct PlayerContactAttackSystem : ISystem
                                 OwnerId = attack.ValueRO.OwnerId,
                                 DebuffSetId = attack.ValueRO.DebuffSetId,
                                 Damage = attack.ValueRO.Damage,
+                                IsContactAttack = 1,
                                 DamageType = attack.ValueRO.DamageType,
                                 BypassesEnemyShield = attack.ValueRO.BypassesEnemyShield,
                                 ImpactPosition = position
@@ -1923,6 +1934,19 @@ public partial struct PlayerProjectileCleanupSystem : ISystem
 
 public static class PlayerProjectileCollisionMath
 {
+    public static bool IntersectsTarget(float2 start, float2 end, in PlayerProjectileCollisionTarget target, float radius)
+    {
+        if (target.CircleRadius <= 0f)
+            return IntersectsExpandedBounds(start, end, target.Min, target.Max, radius);
+
+        float2 center = (target.Min + target.Max) * .5f;
+        float2 travel = end - start;
+        float lengthSquared = math.lengthsq(travel);
+        float t = lengthSquared > 0f ? math.saturate(math.dot(center - start, travel) / lengthSquared) : 0f;
+        float combinedRadius = radius + target.CircleRadius;
+        return math.distancesq(start + travel * t, center) <= combinedRadius * combinedRadius;
+    }
+
     public static bool IntersectsExpandedBounds(
         float2 start,
         float2 end,

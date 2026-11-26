@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using Zenject;
 
-public sealed class CrossfireEdgePatrolActiveAbility : ActiveAbility
+public sealed partial class CrossfireEdgePatrolActiveAbility : ActiveAbility
 {
     [InjectOptional] private Camera injectedCamera;
 
@@ -17,7 +17,10 @@ public sealed class CrossfireEdgePatrolActiveAbility : ActiveAbility
     [SerializeField] private AnimationCurve edgeMovementCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
 
     private Coroutine patrolRoutine;
+    private RunPatrolState runPatrol;
     private CrossfireCompanionWeaponsPassiveAbility activeCompanions;
+
+    protected override bool HasBlockingActiveEffect => patrolRoutine != null;
 
     public override bool Activate(ParentShip owner)
     {
@@ -35,6 +38,7 @@ public sealed class CrossfireEdgePatrolActiveAbility : ActiveAbility
             return false;
         }
 
+        runPatrol = new RunPatrolState { active = true };
         activeCompanions = companions;
         patrolRoutine = StartCoroutine(RunPatrol(owner, gameplayCamera, leftWeapon, rightWeapon));
         return true;
@@ -72,7 +76,7 @@ public sealed class CrossfireEdgePatrolActiveAbility : ActiveAbility
         Quaternion leftEdgeRotation = GetRotationForDirection(Vector2.right);
         Quaternion rightEdgeRotation = GetRotationForDirection(Vector2.left);
 
-        yield return MoveToEdgeCenters(
+        if (!runPatrol.approachComplete) yield return MoveToEdgeCenters(
             owner,
             leftWeapon,
             rightWeapon,
@@ -109,23 +113,18 @@ public sealed class CrossfireEdgePatrolActiveAbility : ActiveAbility
             rightWeapon.transform.position.z);
 
         float edgeHeight = Mathf.Max(0.01f, leftTop.y - leftBottom.y);
-        float leftProgress = 0.5f;
-        float rightProgress = 0.5f;
-        float leftDirection = 1f;
-        float rightDirection = -1f;
-        float elapsed = 0f;
-
-        while (elapsed < duration && CanContinue(owner, leftWeapon, rightWeapon))
+        runPatrol.approachComplete = true;
+        while (runPatrol.elapsed < duration && CanContinue(owner, leftWeapon, rightWeapon))
         {
             float deltaTime = Time.deltaTime;
-            elapsed += deltaTime;
+            runPatrol.elapsed += deltaTime;
 
             float progressDelta = speed / edgeHeight * deltaTime;
-            AdvancePingPong(ref leftProgress, ref leftDirection, progressDelta);
-            AdvancePingPong(ref rightProgress, ref rightDirection, progressDelta);
+            AdvancePingPong(ref runPatrol.leftProgress, ref runPatrol.leftDirection, progressDelta);
+            AdvancePingPong(ref runPatrol.rightProgress, ref runPatrol.rightDirection, progressDelta);
 
-            float leftCurveValue = EvaluateCurve(edgeMovementCurve, leftProgress);
-            float rightCurveValue = EvaluateCurve(edgeMovementCurve, rightProgress);
+            float leftCurveValue = EvaluateCurve(edgeMovementCurve, runPatrol.leftProgress);
+            float rightCurveValue = EvaluateCurve(edgeMovementCurve, runPatrol.rightProgress);
             activeCompanions.SetEdgePatrolPose(
                 Vector3.LerpUnclamped(leftBottom, leftTop, leftCurveValue),
                 leftEdgeRotation,
@@ -147,14 +146,15 @@ public sealed class CrossfireEdgePatrolActiveAbility : ActiveAbility
         Quaternion leftTargetRotation,
         Quaternion rightTargetRotation)
     {
-        Vector3 leftStart = leftWeapon.transform.position;
-        Vector3 rightStart = rightWeapon.transform.position;
-        Quaternion leftStartRotation = leftWeapon.transform.rotation;
-        Quaternion rightStartRotation = rightWeapon.transform.rotation;
-        float farthestDistance = Mathf.Max(
-            Vector3.Distance(leftStart, leftTarget),
-            Vector3.Distance(rightStart, rightTarget));
-        float moveDuration = farthestDistance / speed;
+        if (!runPatrol.initialized)
+        {
+            runPatrol.initialized = true;
+            runPatrol.leftStart = leftWeapon.transform.position; runPatrol.rightStart = rightWeapon.transform.position;
+            runPatrol.leftRotation = leftWeapon.transform.rotation; runPatrol.rightRotation = rightWeapon.transform.rotation;
+            runPatrol.approachDuration = Mathf.Max(Vector3.Distance(runPatrol.leftStart, leftTarget),
+                Vector3.Distance(runPatrol.rightStart, rightTarget)) / speed;
+        }
+        float moveDuration = runPatrol.approachDuration;
 
         if (moveDuration <= 0f)
         {
@@ -166,16 +166,15 @@ public sealed class CrossfireEdgePatrolActiveAbility : ActiveAbility
             yield break;
         }
 
-        float elapsed = 0f;
-        while (elapsed < moveDuration && CanContinue(owner, leftWeapon, rightWeapon))
+        while (runPatrol.approachElapsed < moveDuration && CanContinue(owner, leftWeapon, rightWeapon))
         {
-            elapsed += Time.deltaTime;
-            float progress = EvaluateCurve(approachCurve, elapsed / moveDuration);
+            runPatrol.approachElapsed += Time.deltaTime;
+            float progress = EvaluateCurve(approachCurve, runPatrol.approachElapsed / moveDuration);
             activeCompanions.SetEdgePatrolPose(
-                Vector3.LerpUnclamped(leftStart, leftTarget, progress),
-                Quaternion.SlerpUnclamped(leftStartRotation, leftTargetRotation, progress),
-                Vector3.LerpUnclamped(rightStart, rightTarget, progress),
-                Quaternion.SlerpUnclamped(rightStartRotation, rightTargetRotation, progress));
+                Vector3.LerpUnclamped(runPatrol.leftStart, leftTarget, progress),
+                Quaternion.SlerpUnclamped(runPatrol.leftRotation, leftTargetRotation, progress),
+                Vector3.LerpUnclamped(runPatrol.rightStart, rightTarget, progress),
+                Quaternion.SlerpUnclamped(runPatrol.rightRotation, rightTargetRotation, progress));
             yield return null;
         }
 

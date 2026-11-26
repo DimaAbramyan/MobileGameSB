@@ -19,6 +19,14 @@ public sealed class EnemyEmissionLayoutSettingsDrawer : PropertyDrawer
                 yield return "startAngle";
                 if (!EnemyChildAttackSettingsDrawer.IsChildPattern(property)) yield return "rotateShootingPointOffset";
                 break;
+            case EnemyEmissionLayoutType.Linear:
+                yield return "emitterCount";
+                yield return "radius";
+                yield return "startAngle";
+                yield return "centerOffset";
+                yield return "linearLaunchOrder";
+                if (property.FindPropertyRelative("linearLaunchOrder").intValue != 0) yield return "launchInterval";
+                break;
             case EnemyEmissionLayoutType.Circle:
                 yield return "emitterCount";
                 yield return "radius";
@@ -50,6 +58,7 @@ public sealed class EnemyEmissionLayoutSettingsDrawer : PropertyDrawer
         if (!WaveInspectorSections.Expanded(property, "Settings")) return height;
         foreach (string field in Fields(property))
             height += EditorGUI.GetPropertyHeight(property.FindPropertyRelative(field), true) + 2f;
+        height += WaveContextWarnings.Height(WaveContextWarnings.Layout(property));
         return height;
     }
 
@@ -86,6 +95,9 @@ public sealed class EnemyEmissionLayoutSettingsDrawer : PropertyDrawer
                 "rotateShootingPointOffset" => new GUIContent("Rotate Shooting Point Offset", "Preserves the moving shooting origin of old Single Rotation profiles. Independent of Enemy Facing."),
                 _ => new GUIContent(child.displayName)
             };
+            if ((EnemyEmissionLayoutType)property.FindPropertyRelative("type").intValue == EnemyEmissionLayoutType.Linear)
+                fieldLabel = new GUIContent(field == "radius" ? "Spacing" : field == "startAngle" ? "Layout Angle"
+                    : field == "linearLaunchOrder" ? "Launch Order" : child.displayName);
             if (field == "launchOrder")
             {
                 var legacyReverse = property.FindPropertyRelative("reverseOrder");
@@ -98,6 +110,8 @@ public sealed class EnemyEmissionLayoutSettingsDrawer : PropertyDrawer
             }
             else EditorGUI.PropertyField(position, child, fieldLabel, true);
         }
+        position.y += position.height + 2f;
+        WaveContextWarnings.Draw(ref position, WaveContextWarnings.Layout(property), MessageType.Info);
         EditorGUI.indentLevel--;
         EditorGUI.EndProperty();
     }

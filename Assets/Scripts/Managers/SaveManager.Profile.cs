@@ -3,6 +3,8 @@ using System.IO;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
+public enum SavePersistenceStatus { Saved, PendingRetry, ReadOnly }
+
 public partial class SaveManager
 {
     private PlayerSaveData profile;
@@ -18,6 +20,23 @@ public partial class SaveManager
     public SaveLoadStatus LastLoadStatus { get; private set; }
     public bool IsFirstLaunch { get { InitializeProfile(); return firstLaunch; } }
     public event Action<string> SaveFailed;
+    public event Action<SavePersistenceStatus> PersistenceStatusChanged;
+    private SavePersistenceStatus publishedStatus;
+    public SavePersistenceStatus PersistenceStatus
+    {
+        get { InitializeProfile(); return CurrentPersistenceStatus; }
+    }
+    private SavePersistenceStatus CurrentPersistenceStatus => IsReadOnly ? SavePersistenceStatus.ReadOnly
+        : IsDirty ? SavePersistenceStatus.PendingRetry : SavePersistenceStatus.Saved;
+    private void NotifyPersistenceStatus()
+    {
+        var status = CurrentPersistenceStatus;
+        if (publishedStatus == status) return;
+        publishedStatus = status;
+        if (PersistenceStatusChanged == null) return;
+        foreach (Action<SavePersistenceStatus> callback in PersistenceStatusChanged.GetInvocationList())
+            try { callback(status); } catch (Exception e) { Debug.LogException(e); }
+    }
 
     // Snapshots cannot silently change persisted state without a dirty flag.
     public PlayerSaveData ReadSnapshot() { InitializeProfile(); return Copy(profile); }
@@ -25,6 +44,9 @@ public partial class SaveManager
     public OnboardingSaveData ReadOnboarding() { InitializeProfile(); return Copy(profile.onboarding); }
     public ProgressionSaveData ReadProgression() { InitializeProfile(); return Copy(profile.progression); }
     public RunStateSaveData ReadRunState() { InitializeProfile(); return Copy(profile.runState); }
+
+    public bool TrackWaveLoot { get; set; }
+    public bool UpdateProfile(Action<PlayerSaveData> update, bool saveImmediately = true) => Update(update, saveImmediately);
 
     public bool UpdateSettings(Action<SettingsSaveData> update, bool saveImmediately = false)
         => Update(data => update(data.settings), saveImmediately);
@@ -76,6 +98,7 @@ public partial class SaveManager
         }
         if (IsDirty)
             Flush();
+        NotifyPersistenceStatus();
     }
 
     public bool Flush()
@@ -95,6 +118,7 @@ public partial class SaveManager
                 var latest = JsonSaveFile.Read(ProfilePath, PlayerSaveMigration.IsProfile);
                 if (latest.Status == SaveLoadStatus.UnsupportedVersion || latest.Status == SaveLoadStatus.Unavailable)
                 {
+                    if (latest.Status == SaveLoadStatus.UnsupportedVersion) IsReadOnly = true;
                     ReportFailure(latest.Error);
                     return false;
                 }
@@ -108,6 +132,7 @@ public partial class SaveManager
                 persistedJson = JsonUtility.ToJson(profile);
                 IsDirty = false;
                 LastError = null;
+                NotifyPersistenceStatus();
                 return true;
             }
         }
@@ -135,6 +160,7 @@ public partial class SaveManager
         // Detach references retained by the callback/caller.
         profile = JsonUtility.FromJson<PlayerSaveData>(json);
         IsDirty = true;
+        NotifyPersistenceStatus();
         return !saveImmediately || Flush();
     }
 
@@ -178,6 +204,7 @@ public partial class SaveManager
 
     private void ReportFailure(string error)
     {
+        NotifyPersistenceStatus();
         if (LastError == error)
             return;
         LastError = error;

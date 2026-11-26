@@ -6,6 +6,7 @@ public sealed class BattleLaunchService
 {
     private readonly TeamSelectionService selectedShips;
     private readonly TeamSave teamSave;
+    [Zenject.InjectOptional] private WaveCheckpointService checkpoints;
 
     public BattleLaunchService(
         TeamSelectionService selectedShips,
@@ -34,6 +35,11 @@ public sealed class BattleLaunchService
 
     public bool TryPrepareBattle(out string failureReason)
     {
+        if (checkpoints != null && (checkpoints.HasUnfinishedRun || checkpoints.IsAbandonPending || checkpoints.IsResumePending))
+        {
+            failureReason = new UnityEngine.Localization.LocalizedString("UI", "runRecovery.resolveFirst").GetLocalizedString();
+            return false;
+        }
         if (selectedShips == null || teamSave == null)
         {
             failureReason = "Не удалось получить данные выбранных кораблей.";
@@ -63,6 +69,10 @@ public sealed class BattleLaunchService
         return new SaveData
         {
             shipId = ship.shipId,
+            colors = ship.colors?.Clone() ?? new ShipColorPalette(),
+            surface = ship.surface?.Copy() ?? new ShipSurfaceSettings(),
+            pattern = ship.pattern?.Copy() ?? new ShipPatternSettings(),
+            trail = ship.trail?.Copy() ?? new ShipTrailSettings(),
             hullContentId = ship.hullContentId,
             shipName = ship.shipName,
             WeaponData = CopyWeapons(ship.weaponData)

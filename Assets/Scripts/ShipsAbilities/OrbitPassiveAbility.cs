@@ -3,7 +3,7 @@ using UnityEngine;
 using Zenject;
 
 [DefaultExecutionOrder(-600)]
-public sealed class OrbitPassiveAbility : PassiveAbility, IStatValueResolver
+public sealed partial class OrbitPassiveAbility : PassiveAbility, IStatValueResolver
 {
     public override IStatValueProvider DisplayStatSnapshot => settings;
     public float RuntimeContactDamage => settings != null ? settings.ContactDamage * damageMultiplier : 0f;

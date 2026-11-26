@@ -36,6 +36,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
 
     public bool Prewarm(ProjectileData projectileData)
     {
+        if (disposed) return false;
         if (projectileData != null
             && projectileData.DeliveryType == ProjectileDeliveryType.Contact)
         {
@@ -72,6 +73,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
         Vector3 position,
         ParentShip owner)
     {
+        if (disposed) return false;
         if (explosionPrefab == null
             || !EnsureEntityManager()
             || !TryGetExplosionVisual(explosionPrefab, out ExplosionRuntimeVisual visual))
@@ -86,9 +88,10 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
         float effectiveRadius = radius > 0f
             ? radius
             : GetExplosionColliderRadius(explosionPrefab);
+        float areaScale = owner != null ? owner.WeaponRunModifiers.DamageRadius : 1f;
         entityManager.SetComponentData(entity, new PlayerProjectileExplosionData
         {
-            Radius = effectiveRadius,
+            Radius = effectiveRadius * areaScale,
             Damage = Mathf.Max(0f, damage),
             OwnerId = collisionRegistry != null
                 ? collisionRegistry.GetOrRegisterOwnerId(owner)
@@ -100,7 +103,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
             LocalTransform.FromPositionRotationScale(
             position,
             quaternion.identity,
-            1f));
+            areaScale));
         return true;
     }
 
@@ -110,6 +113,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
         ProjectileParams parameters,
         ParentShip owner)
     {
+        if (disposed) return false;
         if (!TryGetContactConfiguration(projectileData, out ContactConfiguration configuration)
             || !EnsureEntityManager())
         {
@@ -131,6 +135,14 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
         }
 
         Entity entity = entityManager.Instantiate(prefab);
+        var modifiers = owner != null ? owner.WeaponRunModifiers : RunBuffModifiers.Identity;
+        if (modifiers.WeaponRange != 1f || modifiers.DamageRadius != 1f)
+        {
+            var vertices = entityManager.GetBuffer<PlayerContactPolygonVertex>(entity);
+            float2 scale = new(modifiers.DamageRadius, modifiers.WeaponRange);
+            for (int i = 0; i < vertices.Length; i++)
+                vertices[i] = new PlayerContactPolygonVertex { LocalPosition = vertices[i].LocalPosition * scale };
+        }
         entityManager.SetComponentData(entity, new PlayerContactAttackData
         {
             Position = new float2(position.x, position.y),
@@ -152,6 +164,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
            ProjectileParams parameters,
            ParentShip owner)
       {
+        if (disposed) return false;
           return TrySpawnInternal(
               projectileData,
               position,
@@ -179,6 +192,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
           bool hasSecondaryRuntimeStats,
           ProjectileRuntimeStats secondaryRuntimeStats)
       {
+        if (disposed) return false;
           return TrySpawnInternal(
               projectileData,
               position,
@@ -204,6 +218,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
           float areaTickInterval,
           int damageLayers)
       {
+        if (disposed) return false;
           return TrySpawnInternal(
               projectileData,
               position,
@@ -231,6 +246,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
           ParentShip owner,
           int ignoredTargetId)
       {
+        if (disposed) return false;
           return TrySpawnInternal(
               projectileData,
               position,
@@ -293,14 +309,16 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
                 new float3(direction.x, direction.y, 0f)).xy;
         }
 
-        float initialRange = Mathf.Max(0f, parameters.maxLength);
+        var modifiers = owner != null ? owner.WeaponRunModifiers : RunBuffModifiers.Identity;
+        float speed = Mathf.Max(0f, parameters.speed) * modifiers.ProjectileSpeed;
+        float initialRange = Mathf.Max(0f, parameters.maxLength) * modifiers.WeaponRange;
         if (configuration.SecondaryProjectileConfigId != 0
             && configuration.SecondarySpawnTrigger
                 == SecondaryProjectileSpawnTrigger.AfterTravelDistance)
         {
             initialRange = Mathf.Max(
                 initialRange,
-                configuration.SecondaryTravelDistance);
+                configuration.SecondaryTravelDistance * modifiers.WeaponRange);
         }
 
         if (!TryGetOrCreateProjectilePrefab(
@@ -315,7 +333,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
         Entity entity = entityManager.Instantiate(prefab);
         entityManager.SetComponentData(entity, new PlayerProjectileVelocity
         {
-            Value = direction * Mathf.Max(0f, parameters.speed)
+            Value = direction * speed
         });
         entityManager.SetComponentData(entity, new PlayerProjectilePreviousPosition
         {
@@ -329,19 +347,45 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
         {
             Value = Mathf.Max(0f, parameters.damage)
         });
+        var scaleState = entityManager.GetComponentData<PlayerProjectileScaleState>(entity);
+        if (modifiers.ProjectileSize != 1f)
+        {
+            scaleState.RootScale *= modifiers.ProjectileSize;
+            scaleState.GrowthPerSecond *= modifiers.ProjectileSize;
+            float2 visualScale = scaleState.VisualScalePerRootUnit * scaleState.RootScale;
+            entityManager.SetComponentData(entity, new PostTransformMatrix
+                { Value = float4x4.Scale(new float3(visualScale, 1f)) });
+        }
         if (configuration.DamageMultiplierByDistance != null)
         {
-            PlayerProjectileScaleState scaleState = entityManager.GetComponentData<PlayerProjectileScaleState>(entity);
             scaleState.InitialDamage = Mathf.Max(0f, parameters.damage);
             scaleState.InitialRange = initialRange;
             scaleState.TraveledDistance = 0f;
-            entityManager.SetComponentData(entity, scaleState);
             float multiplier = Mathf.Max(0f, configuration.DamageMultiplierByDistance.Evaluate(0f));
             entityManager.SetComponentData(entity, new PlayerProjectileDamage
             {
                 Value = scaleState.InitialDamage * multiplier,
                 HeatMultiplierDelta = multiplier - 1f
             });
+        }
+        if (modifiers.ProjectileSize != 1f || configuration.DamageMultiplierByDistance != null)
+            entityManager.SetComponentData(entity, scaleState);
+        if (configuration.IsResonanceSphere && (modifiers.DamageRadius != 1f || modifiers.WeaponRange != 1f))
+        {
+            var sphere = entityManager.GetComponentData<PlayerProjectileResonanceSphereStaticData>(entity);
+            sphere.ExplosionRadius *= modifiers.DamageRadius;
+            // The orb can detonate at authored heights before its ordinary range expires.
+            // Extend those forward distances relative to the shot's spawn position.
+            float additionalReach = modifiers.WeaponRange - 1f;
+            sphere.SlowdownStartY += Mathf.Max(0f, sphere.SlowdownStartY - position.y) * additionalReach;
+            sphere.DetonationY += Mathf.Max(0f, sphere.DetonationY - position.y) * additionalReach;
+            entityManager.SetComponentData(entity, sphere);
+        }
+        if (configuration.IsCircularChain && modifiers.WeaponRange != 1f)
+        {
+            var chain = entityManager.GetComponentData<PlayerProjectileCircularChainStaticData>(entity);
+            chain.SearchRange *= modifiers.WeaponRange;
+            entityManager.SetComponentData(entity, chain);
         }
         entityManager.SetComponentData(entity, new PlayerProjectileOwner
         {
@@ -369,7 +413,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
                        SecondaryProjectileConfigId =
                            configuration.SecondaryProjectileConfigId,
                        SpawnTrigger = configuration.SecondarySpawnTrigger,
-                       TravelDistance = configuration.SecondaryTravelDistance,
+                       TravelDistance = configuration.SecondaryTravelDistance * modifiers.WeaponRange,
                        TraveledDistance = 0f,
                        Damage = Mathf.Max(0f, secondaryStats.Damage),
                        Range = Mathf.Max(0f, secondaryStats.Range),
@@ -384,7 +428,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
                   new PlayerProjectileBallLightningStaticData
                   {
                       AreaDamage = Mathf.Max(0f, ballLightningAreaDamage),
-                      AreaRadius = Mathf.Max(0f, ballLightningAreaRadius),
+                      AreaRadius = Mathf.Max(0f, ballLightningAreaRadius) * modifiers.DamageRadius,
                       AreaTickInterval = Mathf.Max(0.02f, ballLightningAreaTickInterval),
                       DamageLayers = ballLightningDamageLayers
                    });
@@ -397,7 +441,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
                       CurrentTargetId = 0,
                       AttachmentLocalPosition = float2.zero,
                       TravelDirection = direction,
-                      TravelSpeed = math.length(direction * Mathf.Max(0f, parameters.speed)),
+                      TravelSpeed = speed,
                       HitsAppliedToCurrentTarget = 0,
                       NextHitTime = 0d,
                       IsAttachedToTarget = 0
@@ -414,12 +458,12 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
                           NetworkId = projectileData.GetInstanceID(),
                           DamagePerArc = arcNodes.DamagePerArc
                               * arcDamageMultiplier,
-                        ConnectionRange = arcNodes.ConnectionRange,
+                        ConnectionRange = arcNodes.ConnectionRange * modifiers.WeaponRange,
                         PulseInterval = arcNodes.PulseInterval,
                         MaximumConnections = arcNodes.MaximumConnections,
-                        HitRadius = arcNodes.ArcHitRadius,
+                        HitRadius = arcNodes.ArcHitRadius * modifiers.DamageRadius,
                         VisualDuration = arcNodes.VisualDuration,
-                        VisualWidth = arcNodes.VisualWidth,
+                        VisualWidth = arcNodes.VisualWidth * modifiers.DamageRadius,
                         VisualSegments = arcNodes.VisualSegments,
                         VisualJitter = arcNodes.VisualJitter,
                         VisualColor = new float4(
@@ -444,8 +488,18 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
           return true;
     }
 
+    private bool disposed;
+    public void ClearForLevelTransition()
+    {
+        if (disposed || entityWorld == null || !entityWorld.IsCreated) return;
+        entityManager.CompleteAllTrackedJobs();
+        DestroySpawnedEntities(); // Queries exclude entity prefabs; keep reusable configurations.
+    }
+
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
         DestroySpawnedEntities();
         DestroyEntityPrefabs();
 
@@ -489,11 +543,11 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
         if (entityWorld == null || !entityWorld.IsCreated)
             return;
 
-        EntityQuery projectiles = entityManager.CreateEntityQuery(
+        using EntityQuery projectiles = entityManager.CreateEntityQuery(
             ComponentType.ReadOnly<PlayerProjectileStaticData>());
         entityManager.DestroyEntity(projectiles);
 
-        EntityQuery explosions = entityManager.CreateEntityQuery(
+        using EntityQuery explosions = entityManager.CreateEntityQuery(
             ComponentType.ReadOnly<PlayerProjectileExplosionData>());
         entityManager.DestroyEntity(explosions);
     }
@@ -559,7 +613,9 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
             ExplosionConfigId = configuration.ExplosionConfigId,
             ExplodesAtMaximumRange = configuration.ExplodesAtMaximumRange,
             DebuffSetId = configuration.DebuffSetId,
-            BypassesEnemyShield = configuration.BypassesEnemyShield
+            BypassesEnemyShield = configuration.BypassesEnemyShield,
+            ExcludeFromPortals = (byte)(projectileData.ProjectilePrefab != null
+                && projectileData.ProjectilePrefab.ExcludesPortals ? 1 : 0)
         });
         entityManager.AddComponentData(prefab, new PlayerProjectileVelocity());
         entityManager.AddComponentData(prefab, new PlayerProjectilePreviousPosition());
@@ -1047,6 +1103,7 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
 
     private bool EnsureEntityManager()
     {
+        if (disposed || (entityWorld != null && !entityWorld.IsCreated)) return false;
         if (entityWorld != null && entityWorld.IsCreated)
             return true;
 

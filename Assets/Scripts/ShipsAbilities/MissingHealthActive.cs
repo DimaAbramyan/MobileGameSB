@@ -2,13 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class MissingHealthActive : ActiveAbility
+public partial class MissingHealthActive : ActiveAbility
 {
     [HideInInspector] public float healPercent = 0.2f;
     [HideInInspector] public float duration = 5f;
 
     private System.Action<float> handler;
     private Coroutine buffRoutine;
+    private float runBuffUntil;
     private ParentShip activeOwner;
 
     protected override void ApplySpecificShipMetaStats(
@@ -20,6 +21,8 @@ public class MissingHealthActive : ActiveAbility
         healPercent = contract.HealFromDamagePercent;
         duration = contract.HealDuration;
     }
+
+    protected override bool HasBlockingActiveEffect => handler != null;
 
     public override bool Activate(ParentShip owner)
     {
@@ -42,6 +45,7 @@ public class MissingHealthActive : ActiveAbility
 
         Debug.Log("Buff ON");
 
+        runBuffUntil = Time.time + duration;
         buffRoutine = StartCoroutine(BuffRoutine());
 
         return true;
@@ -49,7 +53,7 @@ public class MissingHealthActive : ActiveAbility
 
     private IEnumerator BuffRoutine()
     {
-        yield return new WaitForSeconds(duration);
+        yield return new WaitForSeconds(Mathf.Max(0, runBuffUntil - Time.time));
         buffRoutine = null;
         EndVampirism();
     }

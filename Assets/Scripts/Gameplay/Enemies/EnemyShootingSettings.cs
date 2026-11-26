@@ -356,13 +356,13 @@ public sealed partial class EnemyShootingSettings : ISerializationCallbackReceiv
         {
             requestedDirection.z = 0f;
             Vector3 fixedDirection = requestedDirection.sqrMagnitude > .0001f ? requestedDirection.normalized : Vector3.up;
-            if (EmissionLayout.Type == EnemyEmissionLayoutType.Circle)
+            if ((EmissionLayout.Type == EnemyEmissionLayoutType.Circle || EmissionLayout.IsLinear))
                 return aimed ? fixedDirection : turn * fixedDirection;
             if (EmissionLayout.Type == EnemyEmissionLayoutType.Point && aimed)
                 return fixedDirection;
             return turn * Quaternion.Euler(0f, 0f, EmissionLayout.GetAngle(emitterIndex)) * fixedDirection;
         }
-        if (EmissionLayout.Type == EnemyEmissionLayoutType.Circle && aimed)
+        if ((EmissionLayout.Type == EnemyEmissionLayoutType.Circle || EmissionLayout.IsLinear) && aimed)
             return requestedDirection.sqrMagnitude > 0.0001f ? requestedDirection.normalized : basis * Vector3.up;
         if (EmissionLayout.Type == EnemyEmissionLayoutType.Sector && aimed)
         {
@@ -394,7 +394,7 @@ public sealed partial class EnemyShootingSettings : ISerializationCallbackReceiv
         Vector3 requestedDirection,
         bool useAimedShotGunDirection = false)
     {
-        Vector3 direction = EmissionLayout.Type != EnemyEmissionLayoutType.Point ? basis * Vector3.up : requestedDirection;
+        Vector3 direction = EmissionLayout.Type != EnemyEmissionLayoutType.Point && !EmissionLayout.IsLinear ? basis * Vector3.up : requestedDirection;
         if (UsesShotGun && !useAimedShotGunDirection)
             direction = basis * (Vector3)shotGunDirection;
         return direction.sqrMagnitude < 0.0001f ? basis * Vector3.up : direction.normalized;

@@ -4,7 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public sealed class WavePreviewPlayerWindow : EditorWindow
+public sealed partial class WavePreviewPlayerWindow : EditorWindow
 {
     private static readonly string[] SpeedLabels = { "0.25×", "0.5×", "1×", "2×", "4×", "8×", "16×", "Max Speed" };
     private static readonly float[] Speeds = { .25f, .5f, 1f, 2f, 4f, 8f, 16f, 1f };
@@ -101,8 +101,8 @@ public sealed class WavePreviewPlayerWindow : EditorWindow
     }
     private static Wave SelectedWave()
     {
-        var selected = Selection.activeGameObject;
-        return selected != null ? selected.GetComponentInParent<Wave>() : null;
+        var selected = Selection.activeObject as GameObject ?? Selection.activeGameObject;
+        return selected != null ? selected.GetComponentInParent<Wave>(true) : null;
     }
     private void SelectionChanged()
     {
@@ -118,9 +118,15 @@ public sealed class WavePreviewPlayerWindow : EditorWindow
     private WavePreviewPlayer EnsurePlayer()
     {
         if (player == null && source != null)
+        {
+            var plan = TryBuildAnomalyPlan();
+            if (plan == null) return null;
+            anomalyRevision = AnomalyRevision();
             player = new WavePreviewPlayer(source, previewDuration, targetPosition)
             { SnapshotInterval = snapshotInterval, SnapshotMemoryLimitMB = snapshotMemoryLimitMB, RecordPlayerMovement = recordPlayerMovement,
-                SimulationTimeBudget = simulationTimeBudget, MaxStepsPerUpdate = maxStepsPerUpdate };
+                SimulationTimeBudget = simulationTimeBudget, MaxStepsPerUpdate = maxStepsPerUpdate,
+                AnomalyPlan = plan };
+        }
         ActivePlayer = player;
         return player;
     }
@@ -132,6 +138,8 @@ public sealed class WavePreviewPlayerWindow : EditorWindow
         if (EditorApplication.isPlayingOrWillChangePlaymode || source == null) { Release(); return; }
         try
         {
+            RefreshAnomalyConfiguration();
+            if (player == null) return;
             if (invalidated) { player.Invalidate(); invalidated = false; }
             player.PlaybackSpeed = Speeds[Mathf.Clamp(speedIndex, 0, Speeds.Length - 1)];
             player.MaxSpeed = speedIndex == Speeds.Length - 1;
@@ -196,6 +204,7 @@ public sealed class WavePreviewPlayerWindow : EditorWindow
             if (GUILayout.Button("Step ▶", EditorStyles.toolbarButton)) EnsurePlayer().Step(1);
             speedIndex = EditorGUILayout.Popup(speedIndex, SpeedLabels, EditorStyles.toolbarPopup, GUILayout.Width(92f));
         }
+        DrawAnomalyTools();
         DrawCoordinatorNavigation();
         EditorGUI.BeginChangeCheck();
         previewDuration = Mathf.Max(WavePreviewPlayer.StepInterval, EditorGUILayout.FloatField(new GUIContent("Preview Duration",

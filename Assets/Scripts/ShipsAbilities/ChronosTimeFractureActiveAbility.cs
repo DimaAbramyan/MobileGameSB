@@ -3,6 +3,7 @@ using Zenject;
 
 public sealed class ChronosTimeFractureActiveAbility : ActiveAbility
 {
+    public override bool DealsActiveAbilityDamage => true;
     [Inject] private DealDamageManager damageManager;
     [SerializeField] private ChronosTimeFractureField fieldPrefab;
     [SerializeField] private Vector2 fieldSpawnOffset = new Vector2(0f, 1.2f);
@@ -14,6 +15,8 @@ public sealed class ChronosTimeFractureActiveAbility : ActiveAbility
     [SerializeField, Min(1f)] private float playerProjectileDamageMultiplier = 1.35f;
     [SerializeField, Min(0f)] private float collapseDamage = 45f;
     [SerializeField] private EnemyDamageType damageType = EnemyDamageType.Default;
+    private ChronosTimeFractureField activeField;
+    protected override bool HasBlockingActiveEffect => activeField != null;
 
     public override bool Activate(ParentShip owner)
     {
@@ -34,6 +37,7 @@ public sealed class ChronosTimeFractureActiveAbility : ActiveAbility
             playerProjectileDamageMultiplier,
             collapseDamage,
             owner, damageManager, damageType);
+        activeField = field;
 
         return true;
     }

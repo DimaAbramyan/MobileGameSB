@@ -89,7 +89,7 @@ public struct DirectedWaveAttackAimState
         for (int i = 0; i < settings.PatternCount; i++)
         {
             var shooting = settings.GetPattern(i).Shooting;
-            if (shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle
+            if ((shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle || shooting.EmissionLayout.IsLinear)
                 || !shooting.EmissionOrigin.IsDefault) return true;
         }
         return false;

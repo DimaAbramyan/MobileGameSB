@@ -28,7 +28,7 @@ public sealed class LaserWeapon : ContinuousBeamWeapon
         dealDamageManager.DealDamage(
             enemy,
             Owner,
-            Damage,
+            Damage * (Owner != null ? Owner.RunWeaponDamageMultiplier : 1f),
             weaponData.DamageType);
         return true;
     }

@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a48fd75722206864aac235d31ef01865, type: 3}
+  m_Name: InfiniteWaveCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteWaveCatalog
+  id: 626262feb5ccc5f43abd98cc64c40a39
+  version: 1
+  templates:
+  - id: 65d1267d3e45d834c8c58e6518880de8
+    version: 1
+    enabled: 1
+    prefab: {fileID: 5142897750625784009, guid: 65d1267d3e45d834c8c58e6518880de8, type: 3}
+    weight: 1
+    minimumThreat: 0
+    mechanics: 1
+    complexity: 0
+    concurrentThreats: 0
+    metalDrops:
+      minMetal: 35
+      maxMetal: 45
+      carrierChance: 0.5
+    metalPickupPrefab: {fileID: 3886868107388774, guid: 5fa59a7895d3c6f4abe58c09fb53f0ce, type: 3}
+  - id: 0b7195310b606044cb1672ffca526e2e
+    version: 1
+    enabled: 1
+    prefab: {fileID: 5142897750625784009, guid: 0b7195310b606044cb1672ffca526e2e, type: 3}
+    weight: 1
+    minimumThreat: 0
+    mechanics: 1
+    complexity: 0
+    concurrentThreats: 0
+    metalDrops:
+      minMetal: 35
+      maxMetal: 45
+      carrierChance: 0.5
+    metalPickupPrefab: {fileID: 3886868107388774, guid: 5fa59a7895d3c6f4abe58c09fb53f0ce, type: 3}
+  - id: 84b0caf349b208647bbe3dbbcfef5f96
+    version: 1
+    enabled: 1
+    prefab: {fileID: 5142897750625784009, guid: 84b0caf349b208647bbe3dbbcfef5f96, type: 3}
+    weight: 1
+    minimumThreat: 0
+    mechanics: 1
+    complexity: 0
+    concurrentThreats: 0
+    metalDrops:
+      minMetal: 40
+      maxMetal: 50
+      carrierChance: 0.5
+    metalPickupPrefab: {fileID: 3886868107388774, guid: 5fa59a7895d3c6f4abe58c09fb53f0ce, type: 3}

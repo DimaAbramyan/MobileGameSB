@@ -4,11 +4,15 @@ using UnityEngine;
 
 public sealed class PlayerResourceWallet
 {
+    [Zenject.InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
     private readonly SaveManager saveManager;
     private readonly ResourceCatalog resourceCatalog;
     private readonly Dictionary<ResourceKind, PlayerResource> resources = new();
     private bool loaded;
     internal SaveManager Persistence => saveManager;
+    public SavePersistenceStatus PersistenceStatus => saveManager.PersistenceStatus;
+    public event Action<SavePersistenceStatus> PersistenceStatusChanged
+    { add => saveManager.PersistenceStatusChanged += value; remove => saveManager.PersistenceStatusChanged -= value; }
 
     public event Action<int, int> OnChanged;
     public event Action<int, int, int> OnResourcesChanged;
@@ -49,6 +53,7 @@ public sealed class PlayerResourceWallet
     public void Add(ResourceKind kind, int amount)
     {
         EnsureLoaded();
+        if (PersistenceStatus == SavePersistenceStatus.ReadOnly) return;
 
         int addedAmount = Mathf.Max(0, amount);
         if (addedAmount <= 0)
@@ -58,12 +63,14 @@ public sealed class PlayerResourceWallet
         resource.Add(addedAmount);
         Save();
         NotifyChanged();
+        if (kind == ResourceKind.Metal) analytics?.MetalCollected(addedAmount);
         OnResourceAdded?.Invoke(resource, addedAmount);
     }
 
     public void Add(int metalAmount, int coreAmount)
     {
         EnsureLoaded();
+        if (PersistenceStatus == SavePersistenceStatus.ReadOnly) return;
 
         int addedMetal = Mathf.Max(0, metalAmount);
         int addedChip = Mathf.Max(0, coreAmount);
@@ -77,6 +84,7 @@ public sealed class PlayerResourceWallet
         Save();
         NotifyChanged();
 
+        if (addedMetal > 0) analytics?.MetalCollected(addedMetal);
         if (addedMetal > 0)
             OnResourceAdded?.Invoke(metal, addedMetal);
         if (addedChip > 0)
@@ -88,9 +96,15 @@ public sealed class PlayerResourceWallet
         Add(ResourceKind.Gold, amount);
     }
 
+    // True means applied in memory; PersistenceStatus distinguishes pending disk writes.
+    public bool TrySpend(ResourceKind kind, int amount, out SavePersistenceStatus persistence)
+    { bool accepted = TrySpend(kind, amount); persistence = PersistenceStatus; return accepted; }
+    public bool TrySpend(int metalCost, int coreCost, out SavePersistenceStatus persistence)
+    { bool accepted = TrySpend(metalCost, coreCost); persistence = PersistenceStatus; return accepted; }
     public bool TrySpend(ResourceKind kind, int amount)
     {
         EnsureLoaded();
+        if (PersistenceStatus == SavePersistenceStatus.ReadOnly) return false;
 
         PlayerResource resource = GetResourceInternal(kind);
         if (!resource.TrySpend(amount))
@@ -106,6 +120,7 @@ public sealed class PlayerResourceWallet
     internal bool TrySpend(int metalCost, int coreCost, bool saveImmediately)
     {
         EnsureLoaded();
+        if (PersistenceStatus == SavePersistenceStatus.ReadOnly) return false;
 
         int metalAmount = Mathf.Max(0, metalCost);
         int chipAmount = Mathf.Max(0, coreCost);
@@ -123,6 +138,8 @@ public sealed class PlayerResourceWallet
 
     public void Reset()
     {
+        EnsureLoaded();
+        if (PersistenceStatus == SavePersistenceStatus.ReadOnly) return;
         EnsureResourceModels();
         foreach (PlayerResource resource in resources.Values)
             resource.SetAmount(0);
@@ -163,7 +180,7 @@ public sealed class PlayerResourceWallet
         GetResourceInternal(ResourceKind.Chip).SetAmount(data.cores);
     }
 
-    private void Save(bool immediately = false)
+    private SavePersistenceStatus Save(bool immediately = false)
     {
         var data = new ResourceSaveData
         {
@@ -171,7 +188,29 @@ public sealed class PlayerResourceWallet
             gold = GetResourceInternal(ResourceKind.Gold).Amount,
             cores = GetResourceInternal(ResourceKind.Chip).Amount
         };
-        saveManager.UpdateProgression(progress => progress.resources = data, immediately);
+        bool saved = saveManager.UpdateProfile(profile =>
+        {
+            if (saveManager.TrackWaveLoot && profile.runState.hasActiveRun)
+            {
+                var before = profile.progression.resources;
+                var pending = profile.runState.pendingWaveLoot;
+                pending.metal += Mathf.Max(0, data.metal - before.metal);
+                pending.gold += Mathf.Max(0, data.gold - before.gold);
+                pending.cores += Mathf.Max(0, data.cores - before.cores);
+            }
+            profile.progression.resources = data;
+        }, immediately);
+        return saved && !saveManager.IsDirty ? SavePersistenceStatus.Saved : saveManager.PersistenceStatus;
+    }
+
+    internal void RefreshFromPersistence(bool notifyAdded = false)
+    {
+        int oldGold = Gold, oldChip = Chip;
+        loaded = false;
+        EnsureLoaded();
+        NotifyChanged();
+        if (notifyAdded && Gold > oldGold) OnResourceAdded?.Invoke(GetResourceInternal(ResourceKind.Gold), Gold - oldGold);
+        if (notifyAdded && Chip > oldChip) OnResourceAdded?.Invoke(GetResourceInternal(ResourceKind.Chip), Chip - oldChip);
     }
 
     private void NotifyChanged()

@@ -12,6 +12,83 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86f0ef5653a76f74e87639ed347e72b5, type: 3}
   m_Name: ImpactRelayMeta
   m_EditorClassIdentifier: Assembly-CSharp::WeaponMetaConfig
+  statDisplay:
+    baseStats:
+      rows:
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.Damage
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.ReloadTime
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: weapon/basic
+          statId: WeaponMetaBasicStats.Range
+          sourceAsset: {fileID: 11400000}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: projectile/impact-relay-primary/basic
+          statId: ProjectileData.DamageType
+          sourceAsset: {fileID: 11400000, guid: 3284b2070acf86f40b5b909a59197fa4, type: 2}
+          overrideLabel: 0
+          valueFormat: 
+    secondaryStats:
+      rows:
+      - cells:
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: projectile/impact-relay-primary/child/basic
+          statId: ProjectileData.Damage
+          sourceAsset: {fileID: 11400000, guid: 4b3414ce7c410874eb33a053c7f58921, type: 2}
+          overrideLabel: 0
+          valueFormat: 
+        - label: Stat
+          value: "\u2014"
+          labelLocalizationKey: 
+          useBinding: 1
+          sourcePath: projectile/impact-relay-primary/child/ProjectileExplosionContract
+          statId: ProjectileExplosionContract.ExplosionRadius
+          sourceAsset: {fileID: 11400000, guid: 4b3414ce7c410874eb33a053c7f58921, type: 2}
+          overrideLabel: 0
+          valueFormat: 
+  description:
+    text: 
+    localizedText:
+      m_TableReference:
+        m_TableCollectionName: 
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    boldValues: 0
+    valueColor: {r: 1, g: 1, b: 1, a: 1}
+    colorValues: 0
+    insertions: []
   energyCost: 4
   projectileSlots:
   - id: impact-relay-primary
@@ -28,6 +105,7 @@ MonoBehaviour:
       range: 8
       projectileSpeed: 4
       angle: 0
+      initialDirectionAngle: 0
     contracts: []
   references:
     version: 2

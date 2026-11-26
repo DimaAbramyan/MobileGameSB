@@ -146,7 +146,7 @@ public static class PerformanceSuiteEditor
     }
     private static void AddCases(PerformanceSuiteConfig c)
     {
-        foreach (int count in new[] { 500, 1000, 2000, 5000 }) Add(c, "ecs_" + count, PerformanceWorkload.Projectiles, count);
+        foreach (int count in new[] { 500, 1000, 2000, 3000, 5000 }) Add(c, "ecs_" + count, PerformanceWorkload.Projectiles, count);
         Add(c, "ecs_churn_2000", PerformanceWorkload.Churn, 2000).lifetime = .7f;
         Add(c, "ecs_collision_1000", PerformanceWorkload.Collision, 1000);
         Add(c, "homing_1000", PerformanceWorkload.Homing, 1000);

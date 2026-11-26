@@ -1,0 +1,773 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13a29579821d802408b9454498d0027d, type: 3}
+  m_Name: FlanksGroups
+  m_EditorClassIdentifier: Assembly-CSharp::WaveCompositionBlueprint
+  blueprintId: d53c9cd3c4a84acf8e4e759a25e1f0e6
+  version: 1
+  field: {fileID: 11400000, guid: 0d862dedd8f326f428e34512706e362c, type: 2}
+  cells:
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 1
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 2
+    groupId: 51cfea78289e4d8f8cd344a01f258e32
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 2
+    groupId: 81f2b3b9a3e64816b3f167b02ffab5d1
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  - type: 0
+    groupId: 
+  groups:
+  - id: 51cfea78289e4d8f8cd344a01f258e32
+    displayName: "Group A \xB7 Left"
+    color: {r: 0.31500003, g: 0.82980007, b: 0.9, a: 1}
+    mode: 0
+    settings:
+      masks:
+      - id: Prototype 4x4 (not formation inference)
+        cells:
+        - {x: 0, y: 0}
+        - {x: 1, y: 0}
+        - {x: 2, y: 0}
+        - {x: 3, y: 0}
+        - {x: 0, y: 1}
+        - {x: 1, y: 1}
+        - {x: 2, y: 1}
+        - {x: 3, y: 1}
+        - {x: 0, y: 2}
+        - {x: 1, y: 2}
+        - {x: 2, y: 2}
+        - {x: 3, y: 2}
+        - {x: 0, y: 3}
+        - {x: 1, y: 3}
+        - {x: 2, y: 3}
+        - {x: 3, y: 3}
+      minSubwaves: 1
+      maxSubwaves: 1
+      maximumAttempts: 4096
+      allowPartial: 0
+      leaveUnused: 1
+      spawnTime:
+        min: 0
+        max: 6
+      source: {fileID: 6631323700954970077, guid: c6d00f95e742a5f43ae318c252ecf4c8, type: 3}
+      sourceContentId: 
+      sourceVersion: 1
+    subgroups: []
+  - id: 81f2b3b9a3e64816b3f167b02ffab5d1
+    displayName: "Group B \xB7 Right"
+    color: {r: 0.74789983, g: 0.31500003, b: 0.9, a: 1}
+    mode: 0
+    settings:
+      masks:
+      - id: Prototype 4x4 (not formation inference)
+        cells:
+        - {x: 0, y: 0}
+        - {x: 1, y: 0}
+        - {x: 2, y: 0}
+        - {x: 3, y: 0}
+        - {x: 0, y: 1}
+        - {x: 1, y: 1}
+        - {x: 2, y: 1}
+        - {x: 3, y: 1}
+        - {x: 0, y: 2}
+        - {x: 1, y: 2}
+        - {x: 2, y: 2}
+        - {x: 3, y: 2}
+        - {x: 0, y: 3}
+        - {x: 1, y: 3}
+        - {x: 2, y: 3}
+        - {x: 3, y: 3}
+      minSubwaves: 1
+      maxSubwaves: 1
+      maximumAttempts: 4096
+      allowPartial: 0
+      leaveUnused: 1
+      spawnTime:
+        min: 3
+        max: 9
+      source: {fileID: 6631323700954970077, guid: cc7d2404f4c15334494774df1f5f6012, type: 3}
+      sourceContentId: 
+      sourceVersion: 1
+    subgroups: []
+  freeSettings:
+    masks:
+    - id: Prototype 4x4 (not formation inference)
+      cells:
+      - {x: 0, y: 0}
+      - {x: 1, y: 0}
+      - {x: 2, y: 0}
+      - {x: 3, y: 0}
+      - {x: 0, y: 1}
+      - {x: 1, y: 1}
+      - {x: 2, y: 1}
+      - {x: 3, y: 1}
+      - {x: 0, y: 2}
+      - {x: 1, y: 2}
+      - {x: 2, y: 2}
+      - {x: 3, y: 2}
+      - {x: 0, y: 3}
+      - {x: 1, y: 3}
+      - {x: 2, y: 3}
+      - {x: 3, y: 3}
+    minSubwaves: 1
+    maxSubwaves: 1
+    maximumAttempts: 4096
+    allowPartial: 0
+    leaveUnused: 1
+    spawnTime:
+      min: 0
+      max: 12
+    source: {fileID: 3856196788852829282, guid: 5352ab9337e10d6458cc1bfb5e8e1b5c, type: 3}
+    sourceContentId: 
+    sourceVersion: 1
+  freeOverrides: []

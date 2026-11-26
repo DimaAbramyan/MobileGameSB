@@ -561,6 +561,18 @@ public sealed class WeaponMetaConfig : ScriptableObject, IStatDisplaySource
     public StatDisplaySettings StatDisplay => statDisplay ??= new();
     [SerializeField] private StatDescriptionSettings description = new();
     public StatDescriptionSettings Description => description ??= new();
+    [SerializeField] private StatSummarySettings summary = new();
+    [SerializeField] private UnityEngine.Localization.LocalizedString localizedDisplayName = new();
+    public StatSummarySettings Summary => summary ??= new();
+    public UnityEngine.Localization.LocalizedString LocalizedDisplayName => localizedDisplayName;
+    [SerializeField] private Sprite detailedPortraitSprite;
+    [SerializeField] private UnityEngine.Localization.LocalizedString detailedEffectName = new();
+    [SerializeField] private bool overrideDetailedOverview;
+    [SerializeField] private StatDisplaySettings detailedOverviewStats = new();
+    public Sprite DetailedPortraitSprite => detailedPortraitSprite;
+    public UnityEngine.Localization.LocalizedString DetailedEffectName => detailedEffectName;
+    public bool OverrideDetailedOverview => overrideDetailedOverview;
+    public StatDisplaySettings DetailedOverviewStats => detailedOverviewStats ??= new();
     [Header("Build")]
     [SerializeField, Min(0)] private int energyCost = 1;
 

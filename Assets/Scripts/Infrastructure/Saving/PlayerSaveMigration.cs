@@ -43,10 +43,14 @@ internal static class PlayerSaveMigration
 
     public static void Normalize(PlayerSaveData data)
     {
+        if (data.infiniteEntry?.pending == true && (data.infiniteEntry.version != 1
+            || string.IsNullOrWhiteSpace(data.infiniteEntry.entryId) || data.infiniteEntry.metalCost < 0))
+            throw new InvalidDataException("Invalid Infinite entry receipt; preserving profile for recovery.");
         data.settings ??= new();
         data.onboarding ??= new();
         data.progression ??= new();
         data.runState ??= new();
+        data.runState.pendingWaveLoot ??= new();
         data.settings.languageCode = string.IsNullOrWhiteSpace(data.settings.languageCode) ? "en" : data.settings.languageCode;
         data.settings.musicVolume = Mathf.Clamp(data.settings.musicVolume, 0, 100);
         data.settings.sfxVolume = Mathf.Clamp(data.settings.sfxVolume, 0, 100);
@@ -57,6 +61,22 @@ internal static class PlayerSaveMigration
         data.progression.levels.completedDifficultyKeys ??= new();
         data.progression.content ??= new();
         data.progression.content.entries ??= new();
+        data.progression.content.unlockedCosmeticIds ??= new();
+        data.progression.content.cosmeticRewards ??= new();
+        data.progression.content.unlockedCosmeticIds.RemoveAll(string.IsNullOrWhiteSpace);
+        data.progression.content.cosmeticRewards.RemoveAll(x => x == null || string.IsNullOrWhiteSpace(x.rewardId));
+        foreach (var receipt in data.progression.content.cosmeticRewards)
+        {
+            receipt.awards ??= new(); receipt.entries ??= new();
+            receipt.awards.RemoveAll(x => x == null || string.IsNullOrWhiteSpace(x.contentId));
+        }
+        data.progression.content.fragments ??= new();
+        data.progression.content.wishlistIds ??= new();
+        data.progression.content.fragmentRewards ??= new();
+        data.progression.content.fragments.RemoveAll(x => x == null || string.IsNullOrWhiteSpace(x.contentId)
+            || !Enum.IsDefined(typeof(ContentRarity), x.rarity));
+        foreach (var balance in data.progression.content.fragments) balance.amount = Mathf.Max(0, balance.amount);
+        data.progression.content.fragmentRewards.RemoveAll(x => x == null || string.IsNullOrWhiteSpace(x.rewardId));
         if (!Enum.IsDefined(typeof(TutorialStatus), data.onboarding.tutorialStatus))
             throw new InvalidDataException("Unknown tutorial status.");
     }

@@ -15,10 +15,11 @@ MonoBehaviour:
   id: 3
   displayName: Level 4
   difficulty: 0
-  requiredLevel: {fileID: 11400000, guid: da01e0dd8b6844a493817563015fb540, type: 2}
+  requiredLevel: {fileID: 0}
   bonusLevel: 0
   goldReward: 0
   coreReward: 0
+  fragmentRewards: []
   metalPickupPrefab: {fileID: 3886868107388774, guid: 5fa59a7895d3c6f4abe58c09fb53f0ce, type: 3}
   waveMetalDrops: []
   enemyHullHealthMultiplier: 1

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class ChronosEchoPassiveAbility : PassiveAbility
+public sealed partial class ChronosEchoPassiveAbility : PassiveAbility
 {
     [Header("Echo")]
     [SerializeField, Min(0.1f)] private float rewindSeconds = 2f;

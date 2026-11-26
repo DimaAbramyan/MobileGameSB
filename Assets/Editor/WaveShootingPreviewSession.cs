@@ -119,6 +119,8 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         public EnemyBurstAttackSettings Settings;
         public EnemyAttackNumericState Numeric;
         public EnemyAttackPatternSchedule Schedule;
+        public EnemyMultiplePatternExecution Execution;
+        public EnemyPatternLayoutRotation Rotation;
         public EnemyProjectileInitialSpeedState Speed;
         public EnemyEmissionOriginCaptureState OriginCapture;
         public Vector3? LastOrigin;
@@ -155,6 +157,8 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
     }
     private sealed class Volley
     {
+        public EnemyAttackCompletionTracker Completion;
+        public readonly List<EnemyLaserPredictionTicket> Predictions = new();
         public EnemyShootingSettings Shooting;
         public Slot Slot;
         public Pattern Pattern;
@@ -303,6 +307,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         for (int i = 0; i < slot.Patterns.Length; i++)
         {
             var pattern = new Pattern { Settings = profile.GetPattern(i) };
+            if (profile.HasMultiplePatterns) pattern.Rotation = new EnemyPatternLayoutRotation(pattern.Settings.Shooting.Rotation, 0f);
             pattern.InitialFrame = EnemyShootingPreview.CreateFrame(executor, pattern.Settings.Shooting,
                 prefab.transform.position, 0f, slot.RotationOverride, out pattern.Basis);
             var point = serialized.FindProperty("projectileSpawnPoint").objectReferenceValue as Transform;
@@ -489,6 +494,8 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         for (int i = 0; i < slots.Count; i++)
         {
             var slot = slots[i];
+            foreach (var pattern in slot.Patterns) pattern.Rotation?.LayoutRotationTime(time);
+            slot.Pose.TickLayout(time);
             bool visible = positions.TryGetValue(slot.Index, out var position);
             if (stationaryFormation && !formationOnly)
                 visible &= time >= slot.SpawnTime;
@@ -573,7 +580,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         {
             var volley = volleys[i];
             if (volley.Slot.Entrance && worldTime >= postStart)
-            { volley.LaunchOrder.Cancel(); volleys.RemoveAt(i); volleyPool.Push(volley); continue; }
+            { volley.LaunchOrder.Cancel(); CancelPredictions(volley); ReleaseVolleyCompletion(volley); volleys.RemoveAt(i); volleyPool.Push(volley); continue; }
             var layout = volley.Shooting.EmissionLayout;
             int directions = Mathf.Min(MaximumDirections, layout.EmissionCount);
             while (volley.Order < directions)
@@ -582,12 +589,13 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
                 float delay = layout.IsSequential ? layout.StartDelay + order * layout.LaunchInterval : 0f;
                 if (time + .00001f < volley.Start + delay) break;
                 int direction = layout.IsSequential ? volley.LaunchOrder.GetLaunchIndex(layout, order) : order;
+                CancelPredictions(volley, volley.Order + 1);
                 EmitDirection(volley, direction, time);
                 volley.Order++;
             }
             if (volley.Order < directions) continue;
             volley.LaunchOrder.Complete();
-            volleys.RemoveAt(i); volleyPool.Push(volley);
+            ReleaseVolleyCompletion(volley); volleys.RemoveAt(i); volleyPool.Push(volley);
         }
     }
 
@@ -632,20 +640,40 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         }
         for (int i = 0; i < slot.Patterns.Length; i++)
         {
-            var pattern = slot.Patterns[i]; pattern.Aim = default; pattern.CircleAimCaptured = false; pattern.Speed = default;
-            slot.SectorOrders.BeginAttack(pattern.Settings.Shooting.EmissionLayout);
-            pattern.Numeric = slot.Numeric.Get(pattern.Settings); pattern.Numeric?.BeginSpeed();
-            pattern.OriginCapture.Begin(pattern.Settings.Shooting.EmissionOrigin, TargetPosition, pattern.Numeric);
-            pattern.Schedule.Begin(pattern.Settings, time, 1f, slot.Profile.HasMultiplePatterns || group.Autonomous || pattern.Settings.AttackStartDelayRandom.enabled, pattern.Numeric);
+            var pattern = slot.Patterns[i];
+            pattern.Execution = slot.Profile.HasMultiplePatterns ? new EnemyMultiplePatternExecution(group.Completion) : null;
+            BeginPreviewPattern(slot, pattern, time, slot.Profile.HasMultiplePatterns || group.Autonomous || pattern.Settings.AttackStartDelayRandom.enabled);
         }
     }
+    private void BeginPreviewPattern(Slot slot, Pattern pattern, float time, bool initialDelay)
+    {
+        pattern.Rotation?.Begin(time);
+        pattern.Aim = default; pattern.CircleAimCaptured = false; pattern.Speed = default;
+        slot.SectorOrders.BeginAttack(pattern.Settings.Shooting.EmissionLayout);
+        pattern.Numeric = slot.Numeric.Get(pattern.Settings); pattern.Numeric?.BeginSpeed();
+        pattern.OriginCapture.Begin(pattern.Settings.Shooting.EmissionOrigin, TargetPosition, pattern.Numeric);
+        pattern.Schedule.Begin(pattern.Settings, time, 1f, initialDelay, pattern.Numeric);
+    }
 
+    private sealed class LayoutSource : IEnemyLayoutRotationSource
+    {
+        private readonly Slot slot;
+        private readonly Pattern pattern;
+        public LayoutSource(Slot slot, Pattern pattern = null) { this.slot = slot; this.pattern = pattern; }
+        public EnemyLayoutLaserActivity LayoutLasers => pattern?.Rotation?.LayoutLasers ?? slot.Pose.LayoutLasers;
+        public bool RotateOnlyDuringAttack => pattern?.Rotation?.RotateOnlyDuringAttack ?? slot.Pose.LayoutOnlyDuringAttack;
+        public float LayoutRotationRate => 1f;
+        public float LayoutPredictionRate => pattern?.Rotation?.LayoutPredictionRate ?? (slot.Pose.LayoutRunning ? 1f : 0f);
+        public float LayoutRotationTime(float time) => pattern == null ? WaveShootingPreviewSession.LayoutRotationTime(slot, time) : PatternRotationTime(slot, pattern, time);
+    }
     private static void BeginRotation(Slot slot, float time)
     {
         if (!slot.LayoutActive)
         {
+            slot.Pose.LayoutOnlyDuringAttack = EnemyRotationSettings.OnlyDuringAttack(slot.Profile);
             slot.Pose.BeginLayout(EnemyRotationSettings.AttackFinishedMode(slot.Profile), time);
             slot.LayoutActive = true;
+            if (EnemyRotationSettings.HasNonFollowingPattern(slot.Profile)) slot.Pose.LayoutNonLaserAttacks++;
         }
         // Runtime binds a rotation clock to the profile, not to each cooldown cycle.
         if (slot.RotationStarted) return;
@@ -654,9 +682,13 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
     private static void EndLayoutRotation(Slot slot, float time)
     {
         if (!slot.LayoutActive) return;
-        slot.LayoutActive = false; slot.Pose.EndLayout(time);
+        slot.LayoutActive = false;
+        if (EnemyRotationSettings.HasNonFollowingPattern(slot.Profile)) slot.Pose.LayoutNonLaserAttacks = Mathf.Max(0, slot.Pose.LayoutNonLaserAttacks - 1);
+        slot.Pose.EndLayout(time);
     }
-    private static float LayoutRotationTime(Slot slot, float time) => slot.Pose.LayoutFinish == EnemyLayoutRotationOnAttackFinished.ContinueRotation
+    private static float PatternRotationTime(Slot slot, Pattern pattern, float time)
+        => pattern.Rotation?.LayoutRotationTime(time) ?? LayoutRotationTime(slot, time);
+    private static float LayoutRotationTime(Slot slot, float time) => !slot.Pose.LayoutOnlyDuringAttack && slot.Pose.LayoutFinish == EnemyLayoutRotationOnAttackFinished.ContinueRotation
         ? Mathf.Max(0f, time - slot.RotationStart) : slot.Pose.LayoutTime(time);
 
     private void TickEntrance(float time, float? emissionTime = null)
@@ -720,18 +752,43 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
             }
             return;
         }
+        bool originalPending = false;
+        if (slot.Profile.HasMultiplePatterns)
+            for (int i = 0; i < slot.Patterns.Length; i++)
+            {
+                var pattern = slot.Patterns[i];
+                if (pattern.Execution.FinishIfReady(pattern.Schedule.IsComplete, time))
+                { pattern.Rotation?.End(time); slot.Numeric.Release(pattern.Settings); }
+                originalPending |= !pattern.Execution.InitialFinished;
+            }
         bool pending = false;
         for (int i = 0; i < slot.Patterns.Length; i++)
         {
             var pattern = slot.Patterns[i];
+            if (pattern.Execution?.CanRepeat(time, pattern.Schedule.NextAttackTime, originalPending) == true)
+            {
+                pattern.Execution.Begin();
+                BeginPreviewPattern(slot, pattern, time, false);
+            }
             int events = 0;
             while (pattern.Schedule.IsDue(time) && events++ < 64)
             {
                 QueueVolley(slot, pattern, time, pattern.Schedule.IsBurstStart);
-                pattern.Schedule.Advance(pattern.Settings, time, 1f);
+                if (pattern.Execution != null && pattern.Schedule.IsLastShot)
+                    pattern.Execution.Cooldown = EnemyAttackCooldownSampler.Sample(pattern.Settings, slot.Numeric);
+                pattern.Schedule.Advance(pattern.Settings, time, 1f,
+                    pattern.Execution != null && pattern.Schedule.IsLastShot ? pattern.Execution.Cooldown : (float?)null);
             }
-            pending |= !pattern.Schedule.IsComplete;
+            pending |= pattern.Execution != null ? pattern.Execution.Running : !pattern.Schedule.IsComplete;
         }
+        if (!pending)
+            for (int i = 0; i < slot.Profile.PatternCount; i++)
+            {
+                var shooting = slot.Profile.GetPattern(i).Shooting;
+                if (shooting.ProjectileType == EnemyProjectileType.Laser && shooting.Laser.ActivitySequence.Enabled
+                    && shooting.Laser.ActivitySequence.RepeatUntilLaserDuration && slot.Pose.LayoutLasers.Pending(time))
+                { pending = true; break; }
+            }
         if (pending || time + .00001f < slot.CompletionTime) return;
         EndLayoutRotation(slot, time);
         slot.Active = false; slot.Group.Active--;
@@ -770,7 +827,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         shooting = shooting.SampleGeometry(numericSpeed.Numeric);
         var prefab = shooting.ResolveProjectilePrefab(slot.Prefabs[shooting.ProjectilePrefabIndex] ?? slot.Prefabs[0]);
         if (prefab == null && shooting.ProjectileType != EnemyProjectileType.Laser) { Warning = "Missing projectile prefab in the enemy executor."; return; }
-        float rotationTime = LayoutRotationTime(slot, time);
+        float rotationTime = PatternRotationTime(slot, pattern, time);
         var frame = Frame(slot, pattern, rotationTime);
         pattern.Numeric ??= slot.Numeric.Get(pattern.Settings);
         frame.PlayerPosition = pattern.OriginCapture.Prepare(shooting.EmissionOrigin, TargetPosition, burstStart, burstStart && pattern.Settings.RepeatBurst);
@@ -800,7 +857,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
             direction = aimMode == DirectedWaveAttackAimMode.AimOnStart
                 ? slot.AttackAim.ResolveDirection(aimOrigin, TargetPosition, false)
                 : pattern.Aim.ResolveDirection(aimOrigin, TargetPosition, refresh);
-            if ((shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle || !shooting.EmissionOrigin.IsDefault)
+            if (((shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle || shooting.EmissionLayout.IsLinear) || !shooting.EmissionOrigin.IsDefault)
                 && (!pattern.CircleAimCaptured || refresh))
             {
                 int count = Mathf.Min(MaximumDirections, shooting.DirectionCount);
@@ -823,6 +880,8 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         var volley = volleyPool.Count > 0 ? volleyPool.Pop() : new Volley();
         volley.LaunchOrder = slot.SectorOrders.Reserve(shooting.EmissionLayout);
         volley.Shooting = shooting;
+        volley.Completion = pattern.Execution?.Completion ?? slot.Group?.Completion;
+        if (volley.Completion?.TrackPatternLifetime == true) volley.Completion.BeginChild();
         volley.Slot = slot; volley.Pattern = pattern; volley.Start = time; volley.Order = 0;
         volley.Origin = shooting.EmissionOrigin.IsDefault ? (Vector3?)null : frame.Origin;
         if (shooting.EmissionLayout.IsSequential && shooting.EmissionLayout.WaitUntilSectorReady)
@@ -844,6 +903,23 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         pattern.Speed.AdvanceAfterVolley(shooting);
         volley.Spread = shooting.ShootingMode == EnemyProjectileFireMode.Random
             ? Mathf.Lerp(shooting.RandomMinAngle, shooting.RandomMaxAngle, Random01()) : 0f;
+        if (shooting.ProjectileType == EnemyProjectileType.Laser && shooting.Laser.FutureStatePrediction && shooting.EmissionLayout.IsSequential
+            && !(shooting.UsesShotGun && shooting.ShootingMode == EnemyProjectileFireMode.Random && (!shooting.UsesExtendedNumericRandomization || !numericSpeed.Numeric.Active)))
+        {
+            int count = Mathf.Min(MaximumDirections, shooting.EmissionLayout.EmissionCount);
+            var randomState = UnityEngine.Random.state;
+            try
+            {
+                for (int order = 0; order < count; order++)
+                {
+                    int sampled = SampleIndex(order, count, shooting.EmissionLayout.EmissionCount);
+                    int arm = volley.LaunchOrder.GetLaunchIndex(shooting.EmissionLayout, sampled);
+                    EmitDirection(volley, arm, time, true,
+                        Mathf.Max(0f, volley.Start + shooting.EmissionLayout.GetLaunchDelayForOrder(sampled) - time), order);
+                }
+            }
+            finally { UnityEngine.Random.state = randomState; }
+        }
         volleys.Add(volley);
         slot.CompletionTime = Mathf.Max(slot.CompletionTime, volley.Start + shooting.EmissionLayout.LaunchDuration + StepInterval);
         if (shooting.DirectionCount > MaximumDirections)
@@ -856,7 +932,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         return (random & 0xffffff) / 16777216f;
     }
 
-    private void EmitDirection(Volley volley, int arm, float time)
+    private void EmitDirection(Volley volley, int arm, float time, bool predictionOnly = false, float delay = 0f, int order = 0)
     {
         using var profileScope = WavePreviewProfiler.Measure(WavePreviewProfiler.Area.EmitDirection);
         var slot = volley.Slot;
@@ -867,9 +943,9 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
             slot.Pose.RequiresLiveSource = true;
             slot.Pose.UpdateAnchor();
         }
-        if (remainingStepEmissions <= 0)
+        if (!predictionOnly && remainingStepEmissions <= 0)
         { omittedRays += shooting.ProjectilesPerDirection; return; }
-        float rotationTime = LayoutRotationTime(slot, time);
+        float rotationTime = PatternRotationTime(slot, volley.Pattern, time);
         var frame = Frame(slot, volley.Pattern, rotationTime);
         frame.Origin = volley.Origin ?? slot.Position;
         bool point = volley.Stationary && volley.StationarySettings.DirectionMode == EnemyStationaryDirectionMode.WorldPoint;
@@ -887,7 +963,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
             rotationTime, slot.RotationOverride, requested, volley.Aimed || point, volley.Stationary);
         int perDirection = Mathf.Max(1, MaximumVolley / Mathf.Min(MaximumDirections, shooting.DirectionCount));
         int count = Mathf.Min(remainingStepEmissions, Mathf.Min(perDirection, shooting.ProjectilesPerDirection));
-        remainingStepEmissions -= count;
+        if (!predictionOnly) remainingStepEmissions -= count;
         requests.Clear();
         if (shooting.UsesExtendedNumericRandomization || shooting.UsesTargetPoint)
         {
@@ -896,10 +972,13 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
                 new EnemyProjectilePrefabSet(slot.Prefabs[0], slot.Prefabs[1], slot.Prefabs[2]), maximum: count,
                 randomSpeed: volley.NumericSpeed, projectileOffset: arm * shooting.ProjectilesPerDirection, directionIndex: arm,
                 targetPoint: shooting.UsesTargetPoint ? TargetPosition : null,
-                completionTracker: slot.Group?.Completion,
-                laserOrigin: new EnemyLaserOrigin(slot.Visual, slot.Position, shooting.EmissionOrigin, WavePreviewGameplayCamera.GameplayCamera, player: targetObject.transform, cancelWithSource: true));
-            omittedRays += shooting.ProjectilesPerDirection - requests.Count;
-            SpawnObserved(slot.Index); return;
+                completionTracker: volley.Completion,
+                laserOrigin: new EnemyLaserOrigin(slot.Visual, slot.Position, shooting.EmissionOrigin, WavePreviewGameplayCamera.GameplayCamera, player: targetObject.transform, cancelWithSource: true, layout: new LayoutSource(slot, volley.Pattern), shooting: shooting, layoutTime: PatternRotationTime(slot, volley.Pattern, time),
+                    emissionCenter: (shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle || shooting.EmissionLayout.IsLinear)
+                        ? frame.Origin.Value + frame.EnemyBasis * Vector3.Scale(shooting.EmissionLayout.CenterOffset, frame.Scale) : (Vector3?)null,
+                    emissionPosition: emitter.Position));
+            if (!predictionOnly) omittedRays += shooting.ProjectilesPerDirection - requests.Count;
+            SpawnVolleyRequests(volley, predictionOnly, delay, order); return;
         }
         int fanCount = shooting.UsesFan ? shooting.FanProjectileCount : 1;
         int lastStack = -1;
@@ -908,9 +987,9 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         {
             int projectile = SampleIndex(i, count, shooting.ProjectilesPerDirection);
             int stack = projectile / fanCount;
-            if (stack != lastStack && shooting.UsesShotGun && shooting.ShootingMode == EnemyProjectileFireMode.Random)
+            if (!predictionOnly && stack != lastStack && shooting.UsesShotGun && shooting.ShootingMode == EnemyProjectileFireMode.Random)
                 spread = Mathf.Lerp(shooting.RandomMinAngle, shooting.RandomMaxAngle, Random01());
-            if (!volley.NumericSpeed.Active && shooting.InitialSpeedMode == EnemyProjectileInitialSpeedMode.Random && (!shooting.UsesDnaOrbit || stack != lastStack))
+            if (!predictionOnly && !volley.NumericSpeed.Active && shooting.InitialSpeedMode == EnemyProjectileInitialSpeedMode.Random && (!shooting.UsesDnaOrbit || stack != lastStack))
                 speed = Mathf.Lerp(shooting.RandomInitialSpeedMinimum, shooting.RandomInitialSpeedMaximum, Random01());
             if (volley.NumericSpeed.Active) speed = volley.NumericSpeed.Evaluate(arm * shooting.ProjectilesPerDirection + projectile);
             lastStack = stack;
@@ -930,16 +1009,38 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
                 shooting.OverwritesProjectileCharacteristic,
                 shooting.ProjectileCharacteristic, shooting.ChildAttack,
                 new EnemyProjectilePrefabSet(slot.Prefabs[0], slot.Prefabs[1], slot.Prefabs[2]),
-                speedCurveTarget: shooting.SpeedCurveTarget, completionTracker: slot.Group?.Completion, numericSeedKey: NumericRandomStream.Hash(volley.NumericSpeed.SeedKey ^ (uint)(arm * shooting.ProjectilesPerDirection + projectile)),
+                speedCurveTarget: shooting.SpeedCurveTarget, completionTracker: volley.Completion, numericSeedKey: NumericRandomStream.Hash(volley.NumericSpeed.SeedKey ^ (uint)(arm * shooting.ProjectilesPerDirection + projectile)),
                 laser: shooting.ProjectileType == EnemyProjectileType.Laser ? shooting.Laser : null,
                 laserOrigin: shooting.ProjectileType == EnemyProjectileType.Laser
-                    ? new EnemyLaserOrigin(slot.Visual, slot.Position, shooting.EmissionOrigin, WavePreviewGameplayCamera.GameplayCamera, player: targetObject.transform, cancelWithSource: true) : default,
+                    ? new EnemyLaserOrigin(slot.Visual, slot.Position, shooting.EmissionOrigin, WavePreviewGameplayCamera.GameplayCamera, player: targetObject.transform, cancelWithSource: true, layout: new LayoutSource(slot, volley.Pattern), shooting: shooting, layoutTime: PatternRotationTime(slot, volley.Pattern, time),
+                        emissionCenter: (shooting.EmissionLayout.Type == EnemyEmissionLayoutType.Circle || shooting.EmissionLayout.IsLinear)
+                            ? frame.Origin.Value + frame.EnemyBasis * Vector3.Scale(shooting.EmissionLayout.CenterOffset, frame.Scale) : (Vector3?)null,
+                        emissionPosition: emitter.Position) : default,
                 screenBoundary: shooting.ScreenBoundary, composite: shooting.IsComposite ? shooting.Composite.Resolve(shooting.ProjectileType) : default,
                 baseSize: shooting.OverrideBaseSize ? shooting.BaseSize : 1f, collisionSettings: shooting.CollisionSettings,
                 targetPositionSettings: shooting.TargetPositionSettings));
         }
-        omittedRays += shooting.ProjectilesPerDirection - count;
-        SpawnObserved(slot.Index);
+        if (!predictionOnly) omittedRays += shooting.ProjectilesPerDirection - count;
+        SpawnVolleyRequests(volley, predictionOnly, delay, order);
+    }
+    private void SpawnVolleyRequests(Volley volley, bool predictionOnly, float delay, int order)
+    {
+        if (!predictionOnly) { SpawnObserved(volley.Slot.Index); return; }
+        foreach (var request in requests)
+        {
+            var ticket = projectiles.PredictScheduledLaser(request, delay, order);
+            if (ticket != null) volley.Predictions.Add(ticket);
+        }
+    }
+    private static void ReleaseVolleyCompletion(Volley volley)
+    {
+        if (volley.Completion?.TrackPatternLifetime == true) volley.Completion.EndChild();
+        volley.Completion = null;
+    }
+    private static void CancelPredictions(Volley volley, int end = int.MaxValue)
+    {
+        for (int i = volley.Predictions.Count - 1; i >= 0; i--)
+            if (volley.Predictions[i].Order < end) { volley.Predictions[i].Cancelled = true; volley.Predictions.RemoveAt(i); }
     }
 
     private void SpawnObserved(int slot)
@@ -964,7 +1065,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
             DrawAttackOrders();
             Handles.color = Color.cyan;
             Handles.DrawWireDisc(TargetPosition, Vector3.forward, .4f);
-            Handles.Label(TargetPosition + Vector3.down * .55f, "Preview Player · drag the handle");
+            Handles.Label(TargetPosition + Vector3.down * .55f, "Preview Player Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· drag the handle");
         }
         EditorGUI.BeginChangeCheck();
         Vector3 next = WavePreviewTargetHandle.Draw(TargetPosition);
@@ -989,7 +1090,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
                 Handles.DrawWireDisc(origin.Value, Vector3.forward, .1f);
                 Handles.DrawLine(origin.Value - Vector3.right * .15f, origin.Value + Vector3.right * .15f);
                 Handles.DrawLine(origin.Value - Vector3.up * .15f, origin.Value + Vector3.up * .15f);
-                Handles.Label(origin.Value + Vector3.up * .18f, $"Emission Origin · Slot {slot.Index}, Pattern {p + 1}");
+                Handles.Label(origin.Value + Vector3.up * .18f, $"Emission Origin Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· Slot {slot.Index}, Pattern {p + 1}");
                 drawn++;
             }
         }
@@ -1008,7 +1109,7 @@ public sealed partial class WaveShootingPreviewSession : IDisposable
         if (visualsRoot != null) Object.DestroyImmediate(visualsRoot);
         if (targetMesh != null) Object.DestroyImmediate(targetMesh);
         if (targetMaterial != null) Object.DestroyImmediate(targetMaterial);
-        for (int i = 0; i < volleys.Count; i++) volleys[i].LaunchOrder.Cancel();
+        for (int i = 0; i < volleys.Count; i++) { volleys[i].LaunchOrder.Cancel(); CancelPredictions(volleys[i]); ReleaseVolleyCompletion(volleys[i]); }
         sectorOrderRegistries.Clear();
         slots.Clear(); groups.Clear(); entranceSequences.Clear(); volleys.Clear(); volleyPool.Clear();
     }

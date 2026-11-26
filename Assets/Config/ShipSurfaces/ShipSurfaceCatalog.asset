@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a18ea58c50022d44b7ba5b51e313995, type: 3}
+  m_Name: ShipSurfaceCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ShipSurfaceCatalog
+  materials:
+  - {fileID: 11400000, guid: 0548c9dcf401ff94ca869ee45b91e62b, type: 2}
+  - {fileID: 11400000, guid: 7de792de2c2e18544b697e043f14a474, type: 2}
+  - {fileID: 11400000, guid: b3d63b4d499f9a54d99d8c9089f948f8, type: 2}
+  - {fileID: 11400000, guid: 3b52a38d00ae3b14291f0bb449ff9965, type: 2}
+  - {fileID: 11400000, guid: 8d671bd7294886b4eab689cd374a3306, type: 2}
+  - {fileID: 11400000, guid: 4c2faa2d8ed5de5418f680388014ee8d, type: 2}
+  - {fileID: 11400000, guid: 3629014f1fd45ca489396309b0dac2ef, type: 2}
+  - {fileID: 11400000, guid: 641ca142787636d4590a36d185c2dafb, type: 2}
+  - {fileID: 11400000, guid: e2f56aef0245b014794b228d37e73878, type: 2}

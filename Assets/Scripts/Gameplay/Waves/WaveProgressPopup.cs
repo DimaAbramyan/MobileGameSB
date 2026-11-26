@@ -48,11 +48,14 @@ public sealed class WaveProgressPopup : MonoBehaviour
     }
 
     public void Show(int current, int total)
+        => ShowMessage(string.Format(format, current, total));
+
+    private void ShowMessage(string message)
     {
         EnsureReferences();
 
         if (progressText != null)
-            progressText.text = string.Format(format, current, total);
+            progressText.text = message;
 
         if (root != null)
             root.SetActive(true);
@@ -67,15 +70,55 @@ public sealed class WaveProgressPopup : MonoBehaviour
     }
 
     public IEnumerator ShowAndWait(int current, int total)
+        => ShowMessageAndWait(string.Format(format, current, total));
+
+    public IEnumerator ShowInfiniteVictoryAndWait(InfiniteLevelRewardReceipt reward, string evolutionBuffName = null)
+    {
+        EnsureReferences();
+        string message = FormatInfiniteVictory(reward, evolutionBuffName);
+        if (progressText == null) yield break;
+        float fontSize = progressText.fontSize;
+        var alignment = progressText.alignment;
+        try
+        {
+            // The wave banner normally uses a large, single-line label.
+            progressText.fontSize = Mathf.Min(fontSize, 14f);
+            progressText.alignment = TextAlignmentOptions.Center;
+            yield return ShowMessageAndWait(message);
+        }
+        finally
+        {
+            progressText.fontSize = fontSize;
+            progressText.alignment = alignment;
+        }
+    }
+
+    internal static string FormatInfiniteVictory(InfiniteLevelRewardReceipt reward, string evolutionBuffName = null)
+    {
+        bool russian = RunBuffLocale.IsRussian;
+        string message = russian ? "Победа" : "Victory";
+        if (reward.HasAdventurerReward)
+            message += russian
+                ? $" · Авантюрист\nМеталл +{reward.adventurerMetal}\nЗолото +{reward.adventurerGold}"
+                : $" · Adventurer\nMetal +{reward.adventurerMetal}\nGold +{reward.adventurerGold}";
+        if (reward.HasEvolutionReward)
+            message += russian
+                ? $"\nЭволюция · {evolutionBuffName ?? reward.evolutionBuffId} (ур. {reward.evolutionBuffLevel})"
+                : $"\nEvolution · {evolutionBuffName ?? reward.evolutionBuffId} (Lv. {reward.evolutionBuffLevel})";
+        return message;
+    }
+
+    private IEnumerator ShowMessageAndWait(string message)
     {
         bool previousHideAfterDelay = hideAfterDelay;
         hideAfterDelay = false;
 
-        Show(current, total);
-
-        yield return new WaitForSeconds(visibleDuration);
-        hideAfterDelay = previousHideAfterDelay;
-        Hide();
+        try
+        {
+            ShowMessage(message);
+            yield return new WaitForSeconds(visibleDuration);
+        }
+        finally { hideAfterDelay = previousHideAfterDelay; Hide(); }
     }
 
     public void Hide()

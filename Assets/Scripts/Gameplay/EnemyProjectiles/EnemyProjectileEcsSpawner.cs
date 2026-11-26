@@ -35,16 +35,64 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
     private EnemyChildAttackRunner childAttacks;
     private EnemyLaserRuntime lasers;
     private Entity laserOwner;
+    private Entity portalOwner;
+    private SpatialPortalPair spatialPortals;
+    private BattleAnomalySimulation spatialPortalClock;
+
+    public void SetSpatialPortals(SpatialPortalPair pair)
+    {
+        if (!pair.IsActive && portalOwner == Entity.Null) return;
+        if (!EnsureEntityManager()) return;
+        if (!pair.IsActive)
+        {
+            if (entityManager.Exists(portalOwner)) entityManager.DestroyEntity(portalOwner);
+            portalOwner = Entity.Null;
+        }
+        else if (!entityManager.Exists(portalOwner))
+        {
+            portalOwner = entityManager.CreateEntity(typeof(SpatialPortalPair));
+            entityManager.SetComponentData(portalOwner, pair);
+        }
+        else if (pair.Generation != spatialPortals.Generation || !pair.First.Equals(spatialPortals.First)
+            || !pair.Second.Equals(spatialPortals.Second) || pair.Radius != spatialPortals.Radius
+            || pair.MaximumLaserPasses != spatialPortals.MaximumLaserPasses)
+            entityManager.SetComponentData(portalOwner, pair);
+        spatialPortals = pair;
+        if (lasers != null) lasers.Portals = pair;
+        if (collisionRegistry != null) collisionRegistry.SpatialPortals = pair;
+    }
     public int ActiveLasers => lasers?.Count ?? 0;
-    public void UpdateLasers(float time, Camera camera = null) => lasers?.Tick(time, camera);
-    public void DrawLaserPreview(Camera camera) => lasers?.DrawPreview(camera);
+    public void UpdateLasers(float time, Camera camera = null) { if (!disposed && entityWorld != null && entityWorld.IsCreated) lasers?.Tick(time, camera); }
+    public void DrawLaserPreview(Camera camera) { if (!disposed && entityWorld != null && entityWorld.IsCreated) lasers?.DrawPreview(camera); }
     private Entity childAttackOwner;
     public long OmittedChildProjectiles => childAttacks?.Omitted ?? 0;
     public int ActiveChildAttackParents => childAttacks?.ActiveParents ?? 0;
     public void UpdateChildAttacks(float time, float delta, Vector3? target = null, int maximumLive = EnemyChildAttackSettings.MaximumLiveProjectiles, Camera gameplayCamera = null)
-        => childAttacks?.Tick(time, delta, target, maximumLive, gameplayCamera);
-    public void ResolveRemovedChildAttackParents(float time) => childAttacks?.ResolveRemovedParents(time);
+        { if (!disposed && entityWorld != null && entityWorld.IsCreated) childAttacks?.Tick(time, delta, target, maximumLive, gameplayCamera); }
+    public void ResolveRemovedChildAttackParents(float time) { if (!disposed && entityWorld != null && entityWorld.IsCreated) childAttacks?.ResolveRemovedParents(time); }
 
+    private bool battleStopped;
+    public void ClearForLevelTransition()
+    {
+        if (disposed || entityWorld == null || !entityWorld.IsCreated) return;
+        entityManager.CompleteAllTrackedJobs();
+        childAttacks?.Dispose();
+        lasers?.Dispose();
+        if (entityManager.Exists(childAttackOwner)) entityManager.DestroyEntity(childAttackOwner);
+        if (entityManager.Exists(laserOwner)) entityManager.DestroyEntity(laserOwner);
+        childAttacks = null; lasers = null;
+        childAttackOwner = laserOwner = Entity.Null;
+        using var live = entityManager.CreateEntityQuery(ComponentType.ReadOnly<EnemyProjectileStaticData>());
+        entityManager.DestroyEntity(live); // Entity prefabs and their visual/config caches stay alive.
+        compositeCenters.Clear(); compositeMembers.Clear();
+    }
+
+    public void StopBattle()
+    {
+        if (battleStopped) return;
+        battleStopped = true;
+        Dispose();
+    }
     private EntityManager entityManager;
     private World entityWorld;
 
@@ -72,7 +120,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         if (previewBurstPrefabs == null) throw new InvalidOperationException("Snapshots require an Editor preview spawner.");
         if (lasers == null)
         {
-            lasers = new EnemyLaserRuntime(entityManager);
+            lasers = new EnemyLaserRuntime(entityManager) { Portals = spatialPortals, PortalClock = spatialPortalClock };
             laserOwner = entityManager.CreateEntity();
             entityManager.AddComponentObject(laserOwner, new EnemyLaserSimulation { Runtime = lasers });
         }
@@ -95,6 +143,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
 
     public bool TrySpawnEditorPreviewBurst(EnemyProjectileBurstSpawnRequest request)
     {
+        if (disposed) return false;
         if (previewBurstPrefabs == null
             || !previewBurstPrefabs.TryGetValue(request.BurstProjectileConfigId, out var prefab))
             return false;
@@ -106,6 +155,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
 
     public bool AppendBurstSpawnRequest(List<EnemyProjectileSpawnRequest> destination, EnemyProjectileBurstSpawnRequest request, EnemyBullet prefab)
     {
+        if (disposed) return false;
         if (request.HasChildLineage != 0)
             return childAttacks != null && childAttacks.AppendBurstRequest(destination, request, prefab);
         destination.Add(new EnemyProjectileSpawnRequest(prefab,
@@ -121,6 +171,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         Vector3 direction,
         float damageMultiplier)
     {
+        if (disposed) return false;
         return TrySpawn(
             legacyPrefab,
             position,
@@ -147,6 +198,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         float speedChangeY,
         AnimationCurve speedByDistance, bool normalized = false)
     {
+        if (disposed) return false;
         return TrySpawn(
             legacyPrefab,
             position,
@@ -178,6 +230,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         AnimationCurve sizeChangeCurve,
         float finalSize)
     {
+        if (disposed) return false;
         singleSpawnRequestBuffer.Clear();
         singleSpawnRequestBuffer.Add(new EnemyProjectileSpawnRequest(
             legacyPrefab,
@@ -201,8 +254,21 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
     /// The requests preserve all authoring and per-shot overrides while avoiding
     /// a structural component addition for every projectile.
     /// </summary>
+    public EnemyLaserPredictionTicket PredictScheduledLaser(EnemyProjectileSpawnRequest request, float delay, int order)
+    {
+        if (request.Laser == null || !request.Laser.FutureStatePrediction || !EnsureEntityManager()) return null;
+        if (lasers == null)
+        {
+            lasers = new EnemyLaserRuntime(entityManager) { Portals = spatialPortals, PortalClock = spatialPortalClock };
+            laserOwner = entityManager.CreateEntity();
+            entityManager.AddComponentObject(laserOwner, new EnemyLaserSimulation { Runtime = lasers });
+        }
+        return lasers.PredictScheduled(request, (float)entityWorld.Time.ElapsedTime + Mathf.Max(0f, delay), order);
+    }
+
     public bool TrySpawnBatch(IReadOnlyList<EnemyProjectileSpawnRequest> requests)
     {
+        if (disposed) return false;
         if (requests == null || requests.Count == 0 || !EnsureEntityManager())
             return false;
 
@@ -247,7 +313,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         {
             if (lasers == null)
             {
-                lasers = new EnemyLaserRuntime(entityManager);
+                lasers = new EnemyLaserRuntime(entityManager) { Portals = spatialPortals, PortalClock = spatialPortalClock };
                 laserOwner = entityManager.CreateEntity();
                 entityManager.AddComponentObject(laserOwner, new EnemyLaserSimulation { Runtime = lasers });
             }
@@ -411,7 +477,8 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
             BaseDamage = ParentShip.EnemyHitDamage,
             Radius = configuration.EffectiveRadius,
             BaseLifetime = configuration.BaseLifetime,
-            BaseSpeed = configuration.BaseSpeed
+            BaseSpeed = configuration.BaseSpeed,
+            ExcludeFromPortals = (byte)(configuration.ExcludesPortals ? 1 : 0)
         });
         entityManager.AddComponentData(template, new EnemyProjectileVisualStaticData
         {
@@ -488,6 +555,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         entityManager.AddComponent<EnemyChildAttackLineage>(template);
         entityManager.SetComponentEnabled<EnemyChildAttackLineage>(template, false);
         entityManager.AddComponent<Prefab>(template);
+        TagCompositionTemplate(template);
         return template;
     }
 
@@ -529,13 +597,69 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         }
     }
 
-    private void ConfigureScreenBoundary(Entity entity, EnemyProjectileSpawnRequest request)
+    private RicochetSettings anomalyRicochet;
+    private int anomalySeed;
+    private BattleAnomalySimulation anomalyClock;
+    private bool protectEnemyProjectiles;
+
+    public void ConfigureAnomalyProjectileProtection(bool enabled)
+    {
+        protectEnemyProjectiles = enabled;
+        if (collisionRegistry != null) collisionRegistry.SetAnomalyProjectileProtection(enabled);
+    }
+
+    public void ConfigureAnomalyRicochet(BattleAnomalyPlan plan, BattleAnomalySimulation clock)
+    {
+        anomalyRicochet = clock != null ? plan.Find(BattleAnomalyKind.Ricochet)?.ricochet : null;
+        anomalySeed = plan?.seed ?? 0;
+        anomalyClock = anomalyRicochet != null ? clock : null;
+        spatialPortalClock = clock?.PortalSettings != null ? clock : null;
+        if (lasers != null) lasers.PortalClock = spatialPortalClock;
+    }
+
+    private RicochetSettings SelectRicochet(in PreparedProjectileSpawn prepared)
+    {
+        if (anomalyRicochet == null) return null;
+        var request = prepared.Request;
+        // Keep authored interactions. Only free-moving ECS bodies use the anomaly.
+        if (request.ScreenBoundary.BounceOnScreenBounds || request.Composite.Enabled
+            || request.Laser != null || request.ChildAttack != null || request.ChildGeneration != 0
+            || request.TargetPositionSettings.ScreenBoundary
+            || request.SpeedBehavior == EnemyProjectileSpeedBehavior.Customized
+            || prepared.SpawnSettings.FlightMode != EnemyProjectileFlightMode.Straight) return null;
+        RicochetMovement movement = request.MovementPattern switch
+        {
+            EnemyProjectileMovementPattern.Default => RicochetMovement.Straight,
+            EnemyProjectileMovementPattern.Lateral => RicochetMovement.Lateral,
+            EnemyProjectileMovementPattern.AngularTurn => RicochetMovement.Turning,
+            _ => 0
+        };
+        RicochetProjectileTypes type = prepared.EffectiveCharacteristic switch
+        {
+            EnemyProjectileCharacteristic.Normal => RicochetProjectileTypes.Normal,
+            EnemyProjectileCharacteristic.Fragile => RicochetProjectileTypes.Fragile,
+            EnemyProjectileCharacteristic.Indestructible => RicochetProjectileTypes.Indestructible,
+            _ => 0
+        };
+        if ((anomalyRicochet.supportedMovement & movement) == 0 || (anomalyRicochet.projectileTypes & type) == 0)
+            return null;
+        return BattleAnomalyRandom.Unit(anomalySeed ^ 0x2F1CC0DE, ref anomalyClock.RicochetRolls)
+            < anomalyRicochet.probability ? anomalyRicochet : null;
+    }
+
+    private void ConfigureScreenBoundary(Entity entity, EnemyProjectileSpawnRequest request, RicochetSettings ricochet = null)
     {
         var position = entityManager.GetComponentData<LocalTransform>(entity).Position;
-        entityManager.SetComponentData(entity, new EnemyProjectileScreenState { Settings = request.ScreenBoundary, Previous = position.xy });
+        var settings = ricochet == null ? request.ScreenBoundary : new EnemyProjectileScreenSettings(
+            true, request.ScreenBoundary.OffsetMode, request.ScreenBoundary.BoundaryOffset,
+            true, ricochet.edges, true, ricochet.maximumBounces);
+        entityManager.SetComponentData(entity, new EnemyProjectileScreenState
+        {
+            Settings = settings, Previous = position.xy, AnomalyBounceSpeed = ricochet?.speedAfterBounce ?? 0f
+        });
         if (entityManager.HasComponent<EnemyProjectileBounceEnabled>(entity))
-            entityManager.SetComponentEnabled<EnemyProjectileBounceEnabled>(entity, request.ScreenBoundary.BounceOnScreenBounds
-                && request.ScreenBoundary.BounceEdges != EnemyChildAttackBoundaries.None);
+            entityManager.SetComponentEnabled<EnemyProjectileBounceEnabled>(entity, settings.BounceOnScreenBounds
+                && settings.BounceEdges != EnemyChildAttackBoundaries.None);
     }
 
     private void ConfigureSpawnedEntity(Entity entity, PreparedProjectileSpawn prepared)
@@ -550,19 +674,23 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
             prepared.Request.CollisionSettings, prepared.Request.BaseSize));
         if (prepared.Request.Laser != null)
         {
-            lasers.Register(entity, prepared.Request, (float)entityWorld.Time.ElapsedTime);
+            lasers.Register(entity, prepared.Request, (float)entityWorld.Time.ElapsedTime, protectEnemyProjectiles);
             ConfigureScreenBoundary(entity, prepared.Request);
             return;
         }
         var staticData = entityManager.GetComponentData<EnemyProjectileStaticData>(entity);
         staticData.Characteristic = prepared.EffectiveCharacteristic;
+        staticData.ProtectedByAnomaly = protectEnemyProjectiles ? (byte)1 : (byte)0;
         staticData.BaseDamage = prepared.EffectiveDamage;
         entityManager.SetComponentData(entity, staticData);
-        if (prepared.Request.OverwritesBaseColour
+        bool showAnomalyProtection = protectEnemyProjectiles
+            && prepared.EffectiveCharacteristic != EnemyProjectileCharacteristic.Indestructible;
+        if (showAnomalyProtection || prepared.Request.OverwritesBaseColour
             || prepared.EffectiveCharacteristic == EnemyProjectileCharacteristic.Fragile
             || prepared.Request.OverwritesCharacteristic)
         {
-            Color colour = prepared.EffectiveCharacteristic == EnemyProjectileCharacteristic.Fragile
+            Color colour = showAnomalyProtection ? EnemyProjectileCharacteristics.AnomalyProtectedColour
+                : prepared.EffectiveCharacteristic == EnemyProjectileCharacteristic.Fragile
                 ? EnemyProjectileCharacteristics.FragileColour
                 : prepared.Request.OverwritesBaseColour ? prepared.Request.ProjectileColour
                 : prepared.Configuration.VisualRenderer.color;
@@ -579,9 +707,11 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
             Value = prepared.Direction * prepared.EffectiveSpeed
         });
         entityManager.SetComponentData(entity, movement);
+        var ricochet = SelectRicochet(prepared);
         entityManager.SetComponentData(entity, new EnemyProjectileRemainingLifetime
         {
-            Value = prepared.EffectiveLifetime
+            Value = ricochet == null ? prepared.EffectiveLifetime
+                : Mathf.Clamp(prepared.EffectiveLifetime + ricochet.lifetimeAdjustment, .01f, ricochet.maximumLifetime)
         });
         entityManager.SetComponentData(entity, new EnemyProjectileDamage
         {
@@ -679,7 +809,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
                 GetRotation(prepared.Direction),
                 prepared.Request.BaseSize));
         // Entry/crossing history starts at the real spawn pose, including Orbit's resolved radius.
-        ConfigureScreenBoundary(entity, prepared.Request);
+        ConfigureScreenBoundary(entity, prepared.Request, ricochet);
         var targetState=entityManager.GetComponentData<EnemyProjectileTargetPosition>(entity);
         targetState.Previous=new float2(spawnPosition.x,spawnPosition.y);entityManager.SetComponentData(entity,targetState);
     }
@@ -924,8 +1054,13 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         }
     }
 
+    private bool disposed;
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
+        if (collisionRegistry != null) collisionRegistry.SpatialPortals = default;
+        if (compositionOwner != 0) collisionRegistry?.UnregisterCompositionSpawner(compositionOwner);
         // Presentation resources and completion gates outlive ECS handles during World shutdown.
         childAttacks?.Dispose();
         lasers?.Dispose();
@@ -933,6 +1068,7 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
         {
             if (entityManager.Exists(childAttackOwner)) entityManager.DestroyEntity(childAttackOwner);
             if (entityManager.Exists(laserOwner)) entityManager.DestroyEntity(laserOwner);
+            if (entityManager.Exists(portalOwner)) entityManager.DestroyEntity(portalOwner);
         }
         lasers = null;
         childAttacks = null;
@@ -965,8 +1101,9 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
     {
         if (entityWorld == null || !entityWorld.IsCreated)
             return;
+        if (DestroyCompositionEntities()) return;
 
-        EntityQuery projectiles = entityManager.CreateEntityQuery(
+        using EntityQuery projectiles = entityManager.CreateEntityQuery(
             ComponentType.ReadOnly<EnemyProjectileStaticData>());
         entityManager.DestroyEntity(projectiles);
 
@@ -1017,6 +1154,8 @@ public sealed partial class EnemyProjectileEcsSpawner : IDisposable
 
     private bool EnsureEntityManager()
     {
+        if (disposed || (entityWorld != null && !entityWorld.IsCreated)) return false;
+        if (battleStopped) return false;
         if (entityWorld != null && entityWorld.IsCreated)
             return true;
 

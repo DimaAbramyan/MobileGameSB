@@ -49,6 +49,8 @@ namespace Game.Performance
                 bool selected = d.Name == "Main Thread" || d.Name == "Render Thread" || d.Name == "GC.Alloc"
                     || d.Name == "GC.Collect" || d.Name == "GC.CollectIncremental" || d.Name == "Native Used Memory" || d.Name == "GC Allocated In Frame"
                     || d.Name == "Structural Changes" || d.Name == "World.EntityManager.StructuralChanges"
+                    || d.Name == "Draw Calls Count" || d.Name == "SetPass Calls Count" || d.Name == "Batches Count"
+                    || d.Name == "Triangles Count" || d.Name == "Vertices Count"
                     || d.Name.StartsWith("PerformanceSuite.", StringComparison.Ordinal) || system;
                 if (!selected || counters.Count >= 48) continue;
                 if (counters.Exists(c => c.name == d.Name)) continue;
@@ -126,7 +128,7 @@ namespace Game.Performance
                     distribution = available ? PerformanceDistribution.Calculate(c.values) : new PerformanceDistribution() });
             }
             AddTiming("CPU Frame Time", cpu); AddTiming("GPU Frame Time", gpu);
-            string[] required = { "Main Thread", "Render Thread", "GC.Alloc", "GC Allocated In Frame", "Native Used Memory", "GC.Collect", "Structural Changes", "Structural Changes Count" };
+            string[] required = { "Main Thread", "Render Thread", "GC.Alloc", "GC Allocated In Frame", "Native Used Memory", "GC.Collect", "Structural Changes", "Structural Changes Count", "Draw Calls Count", "SetPass Calls Count", "Batches Count", "Triangles Count", "Vertices Count" };
             foreach (string name in required)
                 if (!result.metrics.Exists(m => m.name == name))
                     result.metrics.Add(new PerformanceMetric { name = name, unit = "unavailable", available = false,

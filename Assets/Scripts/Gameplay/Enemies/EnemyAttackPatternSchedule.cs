@@ -42,3 +42,33 @@ public struct EnemyAttackPatternSchedule
         NextAttackTime = time + (cooldown ?? settings.AttackCooldown) / Mathf.Max(0.01f, fireRate);
     }
 }
+
+// Per enemy, per pattern, per dispatch. The original cohort bounds internal repeats:
+// repeated cycles may finish their work, but cannot keep admitting each other forever.
+public sealed class EnemyMultiplePatternExecution
+{
+    private readonly EnemyAttackCompletionTracker parent;
+    public EnemyAttackCompletionTracker Completion { get; private set; }
+    public bool InitialFinished { get; private set; }
+    public bool Running { get; private set; }
+    public float Cooldown;
+    private bool deferred;
+    private float readyTime;
+    public EnemyMultiplePatternExecution(EnemyAttackCompletionTracker parent)
+    { this.parent = parent; Begin(); }
+    public void Begin()
+    {
+        Completion = new EnemyAttackCompletionTracker(parent, true);
+        Running = true; deferred = false; readyTime = 0f;
+    }
+    public bool FinishIfReady(bool scheduleComplete, float time, bool pendingEmissions = false)
+    {
+        if (!Running) return false;
+        if (pendingEmissions || !Completion.IsComplete) { deferred = true; return false; }
+        if (!scheduleComplete) return false;
+        readyTime = deferred ? time + Cooldown : 0f;
+        Running = false; InitialFinished = true; return true;
+    }
+    public bool CanRepeat(float time, float readyTime, bool originalCohortPending)
+        => !Running && originalCohortPending && time >= Mathf.Max(readyTime, this.readyTime);
+}

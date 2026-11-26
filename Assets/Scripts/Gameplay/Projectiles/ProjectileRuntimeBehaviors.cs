@@ -139,7 +139,7 @@ public sealed class ProjectileRuntimeBehaviorSet
         this.enemyManager = enemyManager;
     }
 
-    public void Build(ProjectileRuntimeConfig config, Projectile projectile)
+    public void Build(ProjectileRuntimeConfig config, Projectile projectile, in RunBuffModifiers modifiers)
     {
         Reset();
 
@@ -158,7 +158,7 @@ public sealed class ProjectileRuntimeBehaviorSet
                     config.circularChainHitInterval,
                     config.circularChainMaximumTargets,
                     config.circularChainSearchConeAngle,
-                    config.circularChainSearchRange,
+                    config.circularChainSearchRange * modifiers.WeaponRange,
                     config.circularChainRandomEscapeAngle,
                     dealDamageManager,
                     enemyManager);
@@ -172,7 +172,7 @@ public sealed class ProjectileRuntimeBehaviorSet
             contactBehavior = ballLightningContact;
             tickBehaviors.Add(new BallLightningAreaTickBehavior(
                 config.ballLightningAreaDamage,
-                config.ballLightningAreaRadius,
+                config.ballLightningAreaRadius * modifiers.DamageRadius,
                 config.ballLightningAreaTickInterval,
                 config.ballLightningAreaDamageLayers,
                 dealDamageManager,
@@ -212,14 +212,14 @@ public sealed class ProjectileRuntimeBehaviorSet
         if (config.growDuringFlight)
         {
             tickBehaviors.Add(
-                new ScaleGrowthTickBehavior(config.scaleGrowthPerSecond));
+                new ScaleGrowthTickBehavior(config.scaleGrowthPerSecond * modifiers.ProjectileSize));
         }
 
         if (config.secondaryProjectile != null)
         {
             SecondaryProjectileSpawnBehavior secondarySpawn = new(
                 config.secondarySpawnTrigger,
-                config.secondaryTravelDistance,
+                config.secondaryTravelDistance * modifiers.WeaponRange,
                 config.secondaryProjectile,
                 config.ignoreSecondaryProjectileTriggeringEnemy);
 
@@ -695,7 +695,7 @@ public sealed class BallLightningAreaTickBehavior : IProjectileTickBehavior
             dealDamageManager.DealDamage(
                 target,
                 projectile.Owner,
-                areaDamage,
+                projectile.ScaleImpactDamage(areaDamage),
                 projectile.DamageType);
         }
     }
@@ -789,7 +789,7 @@ public sealed class CircularChainContactBehavior
             dealDamageManager.DealDamage(
                 currentTarget,
                 projectile.Owner,
-                damagePerHit,
+                projectile.ScaleImpactDamage(damagePerHit),
                 projectile.DamageType);
         }
 
@@ -929,7 +929,7 @@ public sealed class ExplodeAndSpawnContactBehavior
             explosionRadius,
             projectile.transform.position,
             projectile.Owner,
-            dealDamageManager);
+            dealDamageManager, projectile.IsWeaponProjectile);
 
         projectile.ReturnToPool();
     }
@@ -978,7 +978,7 @@ public sealed class ExplodeOnContactBehavior : IProjectileContactBehavior
             explosionRadius,
             projectile.transform.position,
             projectile.Owner,
-            dealDamageManager);
+            dealDamageManager, projectile.IsWeaponProjectile);
         projectile.ReturnToPool();
     }
 
@@ -1030,7 +1030,7 @@ public sealed class ExplodeAtMaximumRangeBehavior
             explosionRadius,
             projectile.transform.position,
             projectile.Owner,
-            dealDamageManager);
+            dealDamageManager, projectile.IsWeaponProjectile);
         projectile.ReturnToPool();
         return true;
     }
@@ -1046,7 +1046,8 @@ public static class ProjectileExplosionSpawner
         float radius,
         Vector3 position,
         ParentShip owner,
-        DealDamageManager dealDamageManager)
+        DealDamageManager dealDamageManager,
+        bool isWeaponProjectile = false)
     {
         if (explosionPrefab == null)
             return;
@@ -1061,7 +1062,9 @@ public static class ProjectileExplosionSpawner
             bypassesEnemyShield,
             owner,
             dealDamageManager);
+        explosion.MarkProjectileExplosion(isWeaponProjectile);
         explosion.SetRadius(radius);
+        if (owner != null) explosion.transform.localScale *= owner.WeaponRunModifiers.DamageRadius;
     }
 }
 

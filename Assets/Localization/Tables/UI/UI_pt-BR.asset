@@ -16,8 +16,1130 @@ MonoBehaviour:
     m_Code: pt-BR
   m_SharedData: {fileID: 11400000, guid: dde3bb7fde9a7dc418505c5707b936c5, type: 2}
   m_Metadata:
-    m_Items: []
-  m_TableData: []
+    m_Items:
+    - rid: 1970224954485768291
+  m_TableData:
+  - m_Id: 6208370412118016
+    m_Localized: Unfinished run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169920
+    m_Localized: Continue Run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169921
+    m_Localized: Abandon & Claim Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169922
+    m_Localized: Level {0}, Normal. Continue from wave {1}.
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 6208370521169923
+    m_Localized: Level {0}, Hard. Continue from wave {1}.
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 6208370521169924
+    m_Localized: Level {0}, Extreme. Continue from wave {1}.
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 6208370521169925
+    m_Localized: This checkpoint cannot be restored. You can abandon it and retain
+      the normal defeat rewards.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169926
+    m_Localized: Changes are in memory. Saving failed; retry the selected action.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169927
+    m_Localized: The profile is read-only. Rewards and checkpoint removal cannot
+      be confirmed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6208370521169928
+    m_Localized: ' '
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6214586630692864
+    m_Localized: Abandoning retains the resources collected in the run, just like
+      a normal defeat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6214586664247296
+    m_Localized: Continue or abandon the unfinished run first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6226248188321792
+    m_Localized: Back to menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467127963648
+    m_Localized: 'Fragments: {0} / {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 6469467169906688
+    m_Localized: Unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906689
+    m_Localized: "WishList \u2713"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906690
+    m_Localized: WishList +
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906691
+    m_Localized: 'Fragments received:'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906692
+    m_Localized: '{0} ({1}): +{2}'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 6469467169906693
+    m_Localized: 'No eligible wishlist target: random target of the same rarity used.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906694
+    m_Localized: Common
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906695
+    m_Localized: Rare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906696
+    m_Localized: Epic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906697
+    m_Localized: Legendary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906698
+    m_Localized: Invalid fragment reward settings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906699
+    m_Localized: 'No eligible items: this rarity is absent, owned or already has
+      enough fragments.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906700
+    m_Localized: WishList has no eligible item of this rarity; reward skipped.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906701
+    m_Localized: Profile is read-only. Fragments were not granted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6469467169906702
+    m_Localized: Fragment reward service is unavailable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6470809837920256
+    m_Localized: "Not saved yet \u2014 retrying write."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6470809871474688
+    m_Localized: Read-only profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8290523023171584
+    m_Localized: Passive ability
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8290523421630464
+    m_Localized: Active ability
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8290523421630465
+    m_Localized: Level {0} / {1}
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8291839518728192
+    m_Localized: Maximum Health Points
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839543894016
+    m_Localized: Maximum Shield Points
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088320
+    m_Localized: Health Regen Rate Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088321
+    m_Localized: Shield Regen Rate Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088322
+    m_Localized: Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088323
+    m_Localized: Maximum Energy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088324
+    m_Localized: Ability Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088325
+    m_Localized: Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088326
+    m_Localized: Cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088327
+    m_Localized: MaxCharges
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088328
+    m_Localized: ToggleMaximumTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088329
+    m_Localized: ToggleTimeCostPerSecond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088330
+    m_Localized: ToggleRechargeStartTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088331
+    m_Localized: ToggleRechargeDuration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088332
+    m_Localized: Projectile Destruction Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088333
+    m_Localized: Paddle Follow Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088334
+    m_Localized: Paddle Attraction Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088335
+    m_Localized: Paddle Attraction Force
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088336
+    m_Localized: Ball Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088337
+    m_Localized: Paddle Bounce Speed Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088338
+    m_Localized: Paddle Bounce Recovery Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088339
+    m_Localized: Ball Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088340
+    m_Localized: Ball Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088341
+    m_Localized: Stasis Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088342
+    m_Localized: Stasis Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088343
+    m_Localized: Stasis Radius Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088344
+    m_Localized: Stasis Damage Per Second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088345
+    m_Localized: Stasis Tick Interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088346
+    m_Localized: Active Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088347
+    m_Localized: Active Cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088348
+    m_Localized: Front Speed Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088349
+    m_Localized: Rear Speed Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088350
+    m_Localized: Rewrite Attack Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088351
+    m_Localized: Enable Passive Ability
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088352
+    m_Localized: Projectile Destruction Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088353
+    m_Localized: Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088354
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088355
+    m_Localized: Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088356
+    m_Localized: Projectile Slow Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088357
+    m_Localized: Front Full Effect Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088358
+    m_Localized: Front Transition Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088359
+    m_Localized: Back Full Effect Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088360
+    m_Localized: Back Transition Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839548088361
+    m_Localized: Maximum Projectile Speed Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839552282624
+    m_Localized: Distance Falloff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839552282625
+    m_Localized: Minimum Projectile Speed Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671232
+    m_Localized: Projectile Destruction Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671233
+    m_Localized: Recording Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671234
+    m_Localized: Sample Interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671235
+    m_Localized: Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671236
+    m_Localized: Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671237
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671238
+    m_Localized: Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671239
+    m_Localized: Lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671240
+    m_Localized: Passive Speed Divisor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671241
+    m_Localized: Passive Speed Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671242
+    m_Localized: Maximum Reload Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839560671243
+    m_Localized: Minimum Reload Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865536
+    m_Localized: Turret Lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865537
+    m_Localized: Turret Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865538
+    m_Localized: Turret Projectile Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865539
+    m_Localized: Turret Reload Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865540
+    m_Localized: Turret Projectile Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865541
+    m_Localized: Turret Targeting Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865542
+    m_Localized: Kinetic Damage Bonus Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865543
+    m_Localized: Explosion Damage Bonus Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865544
+    m_Localized: Local Position X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865545
+    m_Localized: Local Position Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865546
+    m_Localized: Count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865547
+    m_Localized: Horizontal Spacing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865548
+    m_Localized: Shield Health Multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865549
+    m_Localized: Extra Health Amount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865550
+    m_Localized: Heal From Damage Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865551
+    m_Localized: Heal Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865552
+    m_Localized: Missing Health Fire Rate Bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865553
+    m_Localized: Projectile Destruction Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865554
+    m_Localized: Object Count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865555
+    m_Localized: Object Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865556
+    m_Localized: Maximum Charged Object Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865557
+    m_Localized: Base Orbit Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865558
+    m_Localized: Maximum Orbit Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865559
+    m_Localized: Base Angular Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865560
+    m_Localized: Maximum Angular Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865561
+    m_Localized: Clockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839564865562
+    m_Localized: Charge Up Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059840
+    m_Localized: Collapse Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059841
+    m_Localized: Contact Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059842
+    m_Localized: Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059843
+    m_Localized: Damage Interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059844
+    m_Localized: Cooldown Reduction Per Projectile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059845
+    m_Localized: Maximum Object Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059846
+    m_Localized: Is Object Radius Limited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059847
+    m_Localized: Phase Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059848
+    m_Localized: Purge Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059849
+    m_Localized: Spawn Offset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059850
+    m_Localized: Wave Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059851
+    m_Localized: Wave Thickness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059852
+    m_Localized: Wave Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059853
+    m_Localized: Max Distance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059854
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059855
+    m_Localized: Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059856
+    m_Localized: Destroy Projectiles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059857
+    m_Localized: Projectile Destruction Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059858
+    m_Localized: Plasma Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059859
+    m_Localized: Plasma Damage Bonus Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839569059860
+    m_Localized: Electric Damage Bonus Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031360
+    m_Localized: Reload Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031361
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031362
+    m_Localized: Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031363
+    m_Localized: Projectile Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031364
+    m_Localized: Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031365
+    m_Localized: Initial Direction Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031366
+    m_Localized: Shots Per Second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031367
+    m_Localized: Delivery Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031368
+    m_Localized: Simulation Backend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031369
+    m_Localized: Uses Entities
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031370
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031371
+    m_Localized: Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031372
+    m_Localized: Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031373
+    m_Localized: Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031374
+    m_Localized: Grow During Flight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031375
+    m_Localized: Scale Growth Per Second X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031376
+    m_Localized: Scale Growth Per Second Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031377
+    m_Localized: Contact Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031378
+    m_Localized: Lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839590031379
+    m_Localized: Disable Collider After First Physics Step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225664
+    m_Localized: Fade Before Despawn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225665
+    m_Localized: Fade Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225666
+    m_Localized: Amount Per Hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225667
+    m_Localized: Is Valid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225668
+    m_Localized: Is Enabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225669
+    m_Localized: Cycles Partial Fan Groups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225670
+    m_Localized: Projectile Count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225671
+    m_Localized: Total Spread Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225672
+    m_Localized: Custom Angles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225673
+    m_Localized: Use Partial Fan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225674
+    m_Localized: Projectile Count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225675
+    m_Localized: Angle Offset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225676
+    m_Localized: Damage Per Arc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225677
+    m_Localized: Connection Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225678
+    m_Localized: Pulse Interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225679
+    m_Localized: Maximum Connections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225680
+    m_Localized: Arc Hit Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225681
+    m_Localized: Visual Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225682
+    m_Localized: Visual Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225683
+    m_Localized: Visual Segments
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839594225684
+    m_Localized: Visual Jitter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419968
+    m_Localized: Hits Per Target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419969
+    m_Localized: Damage Per Hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419970
+    m_Localized: Hit Interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419971
+    m_Localized: Maximum Targets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419972
+    m_Localized: Search Cone Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419973
+    m_Localized: Search Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839598419974
+    m_Localized: Random Escape Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614272
+    m_Localized: Damage Shield First
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614273
+    m_Localized: Cooling Delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614274
+    m_Localized: Cooling Percent Per Second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614275
+    m_Localized: Explosion Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614276
+    m_Localized: Explosion Damage Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614277
+    m_Localized: Transferred Heat Percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614278
+    m_Localized: Burning Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614279
+    m_Localized: Burning Damage Per Tick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614280
+    m_Localized: Burning Damage Interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614281
+    m_Localized: ThresholdMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614282
+    m_Localized: ThresholdAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839602614283
+    m_Localized: TriggerOncePerEnemy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839606808576
+    m_Localized: Damage Tick Interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002880
+    m_Localized: Spawn Trigger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002881
+    m_Localized: Travel Distance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002882
+    m_Localized: Ignore Triggering Enemy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002883
+    m_Localized: Explosion Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002884
+    m_Localized: Explode At Maximum Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839611002885
+    m_Localized: Id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197184
+    m_Localized: Trigger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197185
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197186
+    m_Localized: Damage Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197187
+    m_Localized: Bypasses Shield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197188
+    m_Localized: Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197189
+    m_Localized: Damage Tick Interval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197190
+    m_Localized: Volleys Per Activation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197191
+    m_Localized: Projectiles Per Volley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839615197192
+    m_Localized: Delay Between Volleys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391488
+    m_Localized: Maximum Stored Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391489
+    m_Localized: Lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391490
+    m_Localized: Explosion Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391491
+    m_Localized: Wave Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391492
+    m_Localized: Slowdown Start Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391493
+    m_Localized: Detonation Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391494
+    m_Localized: Slowdown Duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391495
+    m_Localized: Full Charge Detonation Delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291839619391496
+    m_Localized: Rotation Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8291856954449920
+    m_Localized: 'Ball damage: {stat1}.'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8291856958644224
+    m_Localized: 'Stasis duration: {stat1} s.'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8291856958644225
+    m_Localized: 'Ball damage: {stat1}. Paddle recovery: {stat2} s.'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8291856958644226
+    m_Localized: Stasis lasts {stat1} s and deals {stat2} damage per second.
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8291857004781568
+    m_Localized: 'Damage: {stat1}. Reload: {stat2} s.'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8291857004781569
+    m_Localized: 'Damage: {stat1}. Reload: {stat2} s. Range: {stat3}.'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8319733104140288
+    m_Localized: HULL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733460656128
+    m_Localized: WEAPON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733460656129
+    m_Localized: '{0}: active system'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8319733519376384
+    m_Localized: '{0}: passive system'
+    m_Metadata:
+      m_Items:
+      - rid: 1970224954485768291
+  - m_Id: 8319733519376385
+    m_Localized: Stasis Field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8319733519376386
+    m_Localized: Ball and Paddle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650751036121088
+    m_Localized: None
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650755989594112
+    m_Localized: Dense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650759869325312
+    m_Localized: Expanding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650763287683072
+    m_Localized: Breakup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650766747983872
+    m_Localized: Vortex
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8650766747983873
+    m_Localized: Trail Color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851136564715520
+    m_Localized: Electric
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851140079542272
+    m_Localized: Crystal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851143137189888
+    m_Localized: Digital
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851146207420416
+    m_Localized: Glitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8851149265068032
+    m_Localized: Ghost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10867119282216960
+    m_Localized: "Infinite \xB7 Level {0}, Wave {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932507936317440
+    m_Localized: Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932514588483584
+    m_Localized: A gentle start with gradual wave progression.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932518954754048
+    m_Localized: Low starting threat. Slow growth.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932523857895424
+    m_Localized: Hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932528228360192
+    m_Localized: A balanced run with a stronger threat curve.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932532485578752
+    m_Localized: Medium starting threat. Medium growth.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932537359360000
+    m_Localized: Nightmare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932542291861504
+    m_Localized: High starting threat and the fastest growth.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932546318393344
+    m_Localized: High starting threat. Fast growth.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932551141842944
+    m_Localized: "Endless run \u2022 4\u20137 waves per level"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932555474558976
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932559769526272
+    m_Localized: DIFFICULTY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932564416815104
+    m_Localized: "Threat budget: {0} \u2022 growth per level: +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932568736948224
+    m_Localized: POSSIBLE LOOT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932572834783232
+    m_Localized: Metal from waves. Amount depends on drops and collection.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932577041670144
+    m_Localized: "Profile multiplier \xD7{0} \u2014 not yet applied to loot."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932581072396288
+    m_Localized: Entry cost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932586462076928
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932590664769536
+    m_Localized: Not enough metal to enter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932595110731776
+    m_Localized: Entry could not be saved. Launch cancelled; metal is returned.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932599141457920
+    m_Localized: Battle could not be loaded. Entry payment is returned.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10932603121852416
+    m_Localized: Launch is already in progress.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 1970224954485768291
+      type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_Entries: 
+        m_SharedEntries:
+        - id: 6208370521169922
+        - id: 6208370521169923
+        - id: 6208370521169924
+        - id: 6469467127963648
+        - id: 6469467169906692
+        - id: 8290523421630465
+        - id: 8291856954449920
+        - id: 8291856958644224
+        - id: 8291856958644225
+        - id: 8291856958644226
+        - id: 8291857004781568
+        - id: 8291857004781569
+        - id: 8319733460656129
+        - id: 8319733519376384

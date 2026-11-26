@@ -83,6 +83,18 @@ public sealed class LevelConfigEditor : Editor
             InvalidateEnemyCompositionCache();
 
         LevelConfig levelConfig = (LevelConfig)target;
+        if (levelConfig.CosmeticRewards != null && levelConfig.CosmeticRewards.Count > 0)
+        {
+            foreach (var reward in levelConfig.CosmeticRewards)
+                if (reward == null || !reward.IsValid)
+                    EditorGUILayout.HelpBox("Invalid Cosmetic Reward: assign a Content ID, or valid type/rarities with positive finite weights; chance 0..1, count 1..100.", MessageType.Error);
+            EditorGUILayout.HelpBox("Cosmetics unlock completely. Owned items and duplicates are skipped. First Clear is level-wide across difficulties; Every Completion uses the persisted run ID. Chance, rarity weight and item choice are separate. An empty pool safely skips the reward.", MessageType.Info);
+        }
+        if (levelConfig.FragmentRewards != null)
+            foreach (var reward in levelConfig.FragmentRewards)
+                if (reward == null || !reward.IsValid)
+                    EditorGUILayout.HelpBox("Invalid fragment reward: amount must be non-negative; mode, rarity and fallback must be known values.", MessageType.Error);
+        EditorGUILayout.HelpBox("Fragment rewards apply only to the first completion of this level on any difficulty. Each fragment rolls independently. Duplicate entries add together. Wishlist falls back only within the configured rarity; empty pools return diagnostics.", MessageType.Info);
         int waveCount = levelConfig.Waves?.Count ?? 0;
         if (waveMetalDrops == null || waveMetalDrops.arraySize != waveCount)
         {

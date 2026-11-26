@@ -103,7 +103,10 @@ public sealed class WaveEditor : Editor
         EditorGUILayout.LabelField("Wave", EditorStyles.boldLabel);
         WaveSceneVisualization.DrawControls((Wave)target);
 
-        using (var schedule = new WaveInspectorSections.Scope(serializedObject, "Schedule", "Conductor Schedule"))
+        var composition = ((Wave)target).GetComponent<WaveComposition>();
+        if (composition != null && composition.enabled)
+            EditorGUILayout.HelpBox("Schedule is supplied by Wave Composition. Configure slots on its Layout asset.", MessageType.Info);
+        else using (var schedule = new WaveInspectorSections.Scope(serializedObject, "Schedule", "Conductor Schedule"))
             if (schedule.IsExpanded) EditorGUILayout.PropertyField(scheduledSubWaves, true);
         DrawScheduleWarnings();
         using (var preview = new WaveInspectorSections.Scope(serializedObject, "Preview", "Preview & Visualization"))
@@ -270,6 +273,7 @@ public sealed class WaveEditor : Editor
             EnsureShootingPreview();
         }
         previewStartTime = EditorApplication.timeSinceStartup;
+        if (UsesComposition) EnsureShootingPreview();
         nextPreviewFrameTime = nextPreviewInspectorTime = previewStartTime;
         previewSampleElapsed = 0f;
         previewSampleVersion++;
@@ -306,6 +310,7 @@ public sealed class WaveEditor : Editor
             return;
         }
         elapsed = Mathf.Min(elapsed, duration);
+        if (UsesComposition) EnsureShootingPreview();
 
         if (now < nextPreviewFrameTime && elapsed - previewSampleElapsed < 2f * WaveShootingPreviewSession.StepInterval)
             return;
@@ -331,7 +336,7 @@ public sealed class WaveEditor : Editor
     private void EnsureShootingPreview()
     {
         if (shootingPreview != null && !shootingPreview.IsConfigurationCurrent) DisposeShootingPreview();
-        if (!showAttackPatterns || shootingPreview != null || !(target is Wave wave)) return;
+        if ((!showAttackPatterns && !UsesComposition) || shootingPreview != null || !(target is Wave wave)) return;
         shootingPreview = new WaveConductorShootingPreview(wave, previewPlayerPosition, previewPlayerSprite);
     }
 
@@ -344,15 +349,18 @@ public sealed class WaveEditor : Editor
     }
 
     private int GetPreviewCueCount()
-        => scheduledSubWaves.arraySize > 0 ? scheduledSubWaves.arraySize : legacySubWaves?.arraySize ?? 0;
+        => UsesComposition ? ((Wave)target).ScheduledSubWaves.Count
+            : scheduledSubWaves.arraySize > 0 ? scheduledSubWaves.arraySize : legacySubWaves?.arraySize ?? 0;
+
+    private bool UsesComposition => target is Wave wave && wave.TryGetComponent(out WaveComposition composition) && composition.enabled;
 
     private GameObject GetPreviewCuePrefab(int index)
-        => scheduledSubWaves.arraySize > 0
+        => UsesComposition ? ((Wave)target).ScheduledSubWaves[index].SubWavePrefab : scheduledSubWaves.arraySize > 0
             ? scheduledSubWaves.GetArrayElementAtIndex(index).FindPropertyRelative("subWavePrefab").objectReferenceValue as GameObject
             : legacySubWaves.GetArrayElementAtIndex(index).objectReferenceValue as GameObject;
 
     private float GetPreviewCueStartDelay(int index)
-        => scheduledSubWaves.arraySize > 0 ? GetCueStartDelay(scheduledSubWaves.GetArrayElementAtIndex(index)) : 0f;
+        => UsesComposition ? ((Wave)target).ScheduledSubWaves[index].StartDelay : scheduledSubWaves.arraySize > 0 ? GetCueStartDelay(scheduledSubWaves.GetArrayElementAtIndex(index)) : 0f;
 
     private void DrawPreviewInScene(SceneView sceneView)
     {
@@ -496,7 +504,7 @@ public sealed class WaveEditor : Editor
             Handles.color = new Color(color.r, color.g, color.b, 0.25f);
             Vector3 spawnPosition = directed.GetSimulationEntranceStartPosition(
                 formationIndex,
-                wave.transform);
+                shootingPreview?.GetPreviewParent(cueIndex) ?? wave.transform);
             Handles.DrawAAPolyLine(2f, spawnPosition, position);
             Handles.color = new Color(color.r, color.g, color.b, 0.9f);
             if (showAttackPatterns) Handles.DrawWireDisc(position, Vector3.forward, radius * 1.5f);
@@ -577,7 +585,8 @@ public sealed class WaveEditor : Editor
             cache.sampleVersion = -1;
         }
 
-        Matrix4x4 parentMatrix = wave.transform.localToWorldMatrix;
+        Transform previewParent = shootingPreview?.GetPreviewParent(cueIndex) ?? wave.transform;
+        Matrix4x4 parentMatrix = previewParent.localToWorldMatrix;
         if (cache.sampleVersion == previewSampleVersion
             && Mathf.Approximately(cache.cueTime, cueTime)
             && cache.parentMatrix.Equals(parentMatrix))
@@ -588,7 +597,7 @@ public sealed class WaveEditor : Editor
         // Shooting samples a bounded number of attackers; formation geometry must include every slot.
         directed.EvaluateSimulationPreviewNonAlloc(
             cueTime,
-            wave.transform,
+            previewParent,
             cache.spawnOrder,
             cache.positions,
             out cache.phaseName);

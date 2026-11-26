@@ -251,11 +251,13 @@ public class AbilityButtonView : MonoBehaviour
     {
         int charges = currentAbility.CurrentCharges;
         int maxCharges = currentAbility.MaxCharges;
-        bool showTimer = charges <= 0 && currentAbility.CooldownRemaining > 0f;
+        float nextUse = currentAbility.NextChargeUseRemaining;
+        bool blockedByEffect = currentAbility.IsOverclocked && currentAbility.ChargeActivationBlockedByEffect;
+        bool showTimer = blockedByEffect || nextUse > 0f;
 
         SetProgress(currentAbility.ChargeRechargeProgress01);
         SetChargeRing(maxCharges, currentAbility.ChargeFill01 * maxCharges, true);
-        SetTimerText(showTimer ? FormatTime(currentAbility.CooldownRemaining) : string.Empty, showTimer);
+        SetTimerText(blockedByEffect ? "—" : showTimer ? FormatTime(nextUse) : string.Empty, showTimer);
         SetChargesText(string.Format(chargesFormat, charges, maxCharges), showChargeNumberText);
     }
 

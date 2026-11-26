@@ -12,7 +12,7 @@ public sealed class RocketLauncherWeapon : Weapon
         if (!IsAbleToShoot || burstRoutine != null)
             return false;
 
-        currentReloadTime -= Time.deltaTime;
+        currentReloadTime -= Time.deltaTime * OverdriveFireRate;
         if (currentReloadTime > 0f)
             return false;
 
@@ -86,7 +86,7 @@ public sealed class RocketLauncherWeapon : Weapon
                     yield break;
                 }
 
-                remainingDelay -= Time.deltaTime;
+                remainingDelay -= Time.deltaTime * OverdriveFireRate;
                 yield return null;
             }
 

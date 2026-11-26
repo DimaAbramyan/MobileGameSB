@@ -85,3 +85,6 @@ MonoBehaviour:
     sfxVolume: 100
     musicMuted: 0
     sfxMuted: 0
+  analyticsConfiguration:
+    releaseEnvironment: 0
+  infiniteModeConfig: {fileID: 11400000, guid: 3b71649f6f848664995b51018caff9b5, type: 2}

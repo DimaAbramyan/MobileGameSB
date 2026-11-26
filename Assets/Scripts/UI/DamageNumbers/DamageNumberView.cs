@@ -22,11 +22,12 @@ public sealed class DamageNumberView : MonoBehaviour
         EnsureText();
     }
 
-    public void Show(Vector3 position, float damage, Color color, float scale)
+    public void Show(Vector3 position, float damage, Color color, float scale, string text = null)
     {
         EnsureText();
         gameObject.SetActive(true);
-        SetAmount(damage);
+        if (string.IsNullOrEmpty(text)) SetAmount(damage);
+        else if (amountText != null) amountText.SetText(text);
         SetPresentation(position, color, scale);
     }
 

@@ -37,7 +37,7 @@ public sealed class ThermalLaserWeapon : ContinuousBeamWeapon
         EnemyDamageResult result = dealDamageManager.DealDamage(
             enemy,
             Owner,
-            CurrentStats.Damage,
+            CurrentStats.Damage * (Owner != null ? Owner.RunWeaponDamageMultiplier : 1f),
             weaponData.DamageType);
         if (result.DidDamageHull
             && !enemy.isDead

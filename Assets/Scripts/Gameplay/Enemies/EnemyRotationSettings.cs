@@ -16,7 +16,24 @@ public partial class EnemyRotationSettings
     private float rotationFromAngle;
     [SerializeField] private bool resetRotationOnEnable = true;
     [SerializeField] private EnemyLayoutRotationOnAttackFinished onAttackFinished;
+    [SerializeField] private bool rotateOnlyDuringAttack;
+    public bool RotateOnlyDuringAttack => rotateOnlyDuringAttack;
     public EnemyLayoutRotationOnAttackFinished OnAttackFinished => onAttackFinished;
+    public static bool HasNonFollowingPattern(EnemyBurstAttackSettings profile)
+    {
+        for (int i = 0; i < profile.PatternCount; i++)
+        {
+            var shooting = profile.GetPattern(i).Shooting;
+            if (shooting.ProjectileType != EnemyProjectileType.Laser || !shooting.Laser.FollowLayoutRotation) return true;
+        }
+        return false;
+    }
+    public static bool OnlyDuringAttack(EnemyBurstAttackSettings profile)
+    {
+        for (int i = 0; i < profile.PatternCount; i++)
+            if (profile.GetPattern(i).Shooting.Rotation.RotateOnlyDuringAttack) return true;
+        return false;
+    }
     public static EnemyLayoutRotationOnAttackFinished AttackFinishedMode(EnemyBurstAttackSettings profile)
     {
         var mode = EnemyLayoutRotationOnAttackFinished.ContinueRotation;
@@ -33,6 +50,13 @@ public partial class EnemyRotationSettings
     public bool ResetRotationOnEnable => resetRotationOnEnable;
     public void ScaleAttackTiming(float multiplier)
     { multiplier = Mathf.Max(.01f, multiplier); rotationSpeedDegreesPerSecond *= multiplier; rotationSpeedDegreesPerSecondRandom?.Scale(multiplier); }
+    public bool TryGetFiniteDuration(out float duration)
+    {
+        duration = Duration;
+        return rotationMode == FourWayEnemyRotationMode.ByAngle && float.IsFinite(rotationAngle)
+            && !Mathf.Approximately(rotationAngle, 0f) && float.IsFinite(rotationSpeedDegreesPerSecond)
+            && rotationSpeedDegreesPerSecond > 0f && float.IsFinite(duration) && duration > 0f;
+    }
     public float Duration => Mathf.Abs(rotationAngle) / RotationSpeedDegreesPerSecond;
     public bool HasMotion => rotationMode switch
     {
@@ -107,6 +131,7 @@ public partial class EnemyRotationSettings
         source.Validate();
         CopyNumericFrom(source);
         onAttackFinished = source.onAttackFinished;
+        rotateOnlyDuringAttack = source.rotateOnlyDuringAttack;
         Configure(source.direction, source.rotationMode, source.rotationSpeedDegreesPerSecond,
             source.CreateRotationProgressCurve(), source.rotationAngle, source.rotationFromAngle, source.resetRotationOnEnable);
     }

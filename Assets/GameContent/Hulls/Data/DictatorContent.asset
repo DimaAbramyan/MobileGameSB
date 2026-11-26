@@ -20,6 +20,7 @@ MonoBehaviour:
   icon: {fileID: -9095717837082945937, guid: 207ee8102dd4143d288186ef0be518ee, type: 3}
   prefab: {fileID: 3387013190401639, guid: 45fae16e34911224396e07cc66bacd0a, type: 3}
   rarity: 0
+  fragmentUnlockCost: 20
   purchasePrice: 0
   purchaseCoresPrice: 0
   unlockRequirement:
@@ -30,7 +31,11 @@ MonoBehaviour:
   isStarterUnlocked: 1
   maxUpgradeLevel: 0
   upgradePrices: []
+  trailCatalog: {fileID: 11400000, guid: 105e6f78a87b3634397a890fbd56f14c, type: 2}
+  surfaceCatalog: {fileID: 11400000, guid: 00ceca1e6987e464c9e4e5fd4c732313, type: 2}
+  patternCatalog: {fileID: 11400000, guid: c9b844c66d71e20409e7489387266533, type: 2}
   data: {fileID: 11400000, guid: e544c27b313870044ac94c0bf983cdfa, type: 2}
+  isAvailableForCrafting: 1
   defaultColorPalette:
     primary: {r: 1, g: 1, b: 1, a: 1}
     secondary: {r: 0.35, g: 0.35, b: 0.35, a: 1}

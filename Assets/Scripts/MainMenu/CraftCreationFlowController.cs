@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
 
-public sealed class CraftCreationFlowController : MonoBehaviour
+public sealed partial class CraftCreationFlowController : MonoBehaviour
 {
     [SerializeField] private GameObject selectBody;
     [SerializeField] private GameObject selectWeapon;
@@ -80,6 +80,13 @@ public sealed class CraftCreationFlowController : MonoBehaviour
 
     public void BeginNewCraft()
     {
+        SelectedHull = null;
+        trailDrafts.Clear();
+        surfaceDrafts.Clear();
+        patternDrafts.Clear();
+        SetTrailSettings(null);
+        SetSurfaceSettings(null);
+        SetPatternSettings(null);
         IsCreatingNewCraft = true;
         editingCraftName = null;
         OpenCraftMenu();
@@ -120,6 +127,9 @@ public sealed class CraftCreationFlowController : MonoBehaviour
         }
 
         IsCreatingNewCraft = true;
+        trailDrafts.Clear();
+        surfaceDrafts.Clear();
+        patternDrafts.Clear();
         editingCraftName = ship.shipName;
         OpenCraftMenu();
 
@@ -127,6 +137,9 @@ public sealed class CraftCreationFlowController : MonoBehaviour
             ? ship.colors.Clone()
             : hull.DefaultColorPalette;
         ApplyHullSelection(hull, palette);
+        RestoreShipTrail(hull,ship);
+        SetSurfaceSettings(ship.surface);
+        SetPatternSettings(ship.pattern);
 
         if (!TryRestoreSavedWeapons(ship, out string error))
         {
@@ -183,6 +196,9 @@ public sealed class CraftCreationFlowController : MonoBehaviour
                 : new ShipColorPalette();
         hullPreview?.Show(hull, selectedColorPalette, this);
         colorPicker?.SetPalette(selectedColorPalette);
+        SelectHullTrail();
+        SelectHullSurface();
+        SelectHullPattern();
         HullSelectionChanged?.Invoke(SelectedHull);
     }
 
@@ -658,6 +674,8 @@ public sealed class CraftCreationFlowController : MonoBehaviour
         return true;
     }
 
+    [Zenject.InjectOptional] private CosmeticService cosmetics;
+
     public bool TryValidateCurrentCraft(out string error)
     {
         if (SelectedHull == null || SelectedHull.Data == null)
@@ -665,6 +683,8 @@ public sealed class CraftCreationFlowController : MonoBehaviour
             error = "Сначала выберите корпус корабля.";
             return false;
         }
+
+        if (cosmetics != null && !cosmetics.ValidateLoadout(SelectedTrail, SelectedSurface, SelectedPattern, out error)) return false;
 
         if (!TryCreateWeaponSaveData(out WeaponDataSer[] weapons, out error))
             return false;
