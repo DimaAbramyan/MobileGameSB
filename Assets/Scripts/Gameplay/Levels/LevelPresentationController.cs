@@ -125,20 +125,16 @@ public sealed class LevelPresentationController : MonoBehaviour
             return Vector2.zero;
 
         Vector3 layerPosition = layerTransform.position;
-        float cameraDistance = Mathf.Abs(
-            layerPosition.z - gameplayCamera.transform.position.z);
-        Vector3 bottomLeft = gameplayCamera.ViewportToWorldPoint(
-            new Vector3(0f, 0f, cameraDistance));
-        Vector3 topRight = gameplayCamera.ViewportToWorldPoint(
-            new Vector3(1f, 1f, cameraDistance));
+        if (!EnemyEmissionOriginSettings.TryGetGameplayBounds(gameplayCamera, layerPosition.z, out Rect bounds))
+            return Vector2.zero;
 
         return new Vector2(
             2f * Mathf.Max(
-                Mathf.Abs(layerPosition.x - bottomLeft.x),
-                Mathf.Abs(topRight.x - layerPosition.x)),
+                Mathf.Abs(layerPosition.x - bounds.xMin),
+                Mathf.Abs(bounds.xMax - layerPosition.x)),
             2f * Mathf.Max(
-                Mathf.Abs(layerPosition.y - bottomLeft.y),
-                Mathf.Abs(topRight.y - layerPosition.y)));
+                Mathf.Abs(layerPosition.y - bounds.yMin),
+                Mathf.Abs(bounds.yMax - layerPosition.y)));
     }
 
     private static float GetUniformViewportScale(

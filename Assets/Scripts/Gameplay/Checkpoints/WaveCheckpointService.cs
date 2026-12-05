@@ -3,7 +3,7 @@ using System;
 using UnityEngine;
 
 // Project-lifetime coordinator over SaveManager's existing runState, not a second save store.
-public sealed class WaveCheckpointService : IDisposable
+public sealed partial class WaveCheckpointService : IDisposable
 {
     [Zenject.InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
     [Zenject.InjectOptional] private InfiniteRunService infinite;
@@ -48,6 +48,23 @@ public sealed class WaveCheckpointService : IDisposable
                     if (double.IsNaN(value) || double.IsInfinity(value) || System.Math.Abs(value) > float.MaxValue) return null;
                 }
             var checkpoint = JsonUtility.FromJson<WaveCheckpointData>(run.payloadJson);
+            if (checkpoint?.player != null && document["player"] is JObject player
+                && player["grazingCount"] == null && player["grazingRemaining"] is JArray legacyTimers)
+            {
+                // Old checkpoints start fading at the next time a point would have expired.
+                float firstExpiry = float.MaxValue;
+                foreach (var timer in legacyTimers)
+                {
+                    if (timer.Type != JTokenType.Float && timer.Type != JTokenType.Integer) return null;
+                    float remaining = timer.Value<float>();
+                    if (!Finite(remaining) || remaining < 0f) return null;
+                    if (remaining == 0f) continue;
+                    checkpoint.player.grazingCount++;
+                    firstExpiry = Mathf.Min(firstExpiry, remaining);
+                }
+                if (checkpoint.player.grazingCount > 0)
+                    checkpoint.player.grazingDecayRemaining = firstExpiry;
+            }
             return IsValid(checkpoint) && ValidateEquipment(checkpoint) ? checkpoint : null;
         }
         catch (ArgumentException) { return null; }
@@ -65,14 +82,12 @@ public sealed class WaveCheckpointService : IDisposable
             || c.player.teamLevel < ParentShip.MinWeaponLevel || c.player.teamLevel > ParentShip.MaxWeaponLevel
             || c.loot == null || c.player.effects == null || c.player.effects.Count > 128
             || c.loot.metal < 0 || c.loot.gold < 0 || c.loot.cores < 0) return false;
+        if (!Finite(c.player.barrierHealth) || c.player.barrierHealth < 0f
+            || !Finite(c.player.barrierMaximum) || c.player.barrierMaximum < 0f) return false;
         if (!Finite(c.player.grazingCooldownFactor) || c.player.grazingCooldownFactor < 0f
-            || c.player.grazingCooldownFactor > 1f) return false;
-        if (c.player.grazingRemaining != null)
-        {
-            if (c.player.grazingRemaining.Length > 512) return false;
-            foreach (float remaining in c.player.grazingRemaining)
-                if (!Finite(remaining) || remaining < 0f) return false;
-        }
+            || c.player.grazingCooldownFactor > 1f || c.player.grazingCount < 0
+            || !Finite(c.player.grazingDecayRemaining) || c.player.grazingDecayRemaining < 0f
+            || (c.player.grazingCount == 0 && c.player.grazingDecayRemaining != 0f)) return false;
         bool hasAnomalies = c.anomalies != null && (c.anomalies.version != 0 || c.anomalies.plan?.HasAnomalies == true);
         if (hasAnomalies && !c.anomalies.IsValid()) return false;
         if (c.mode == BattleMode.Infinite)
@@ -88,17 +103,22 @@ public sealed class WaveCheckpointService : IDisposable
             foreach (var progress in c.infinite.runBuffs.buffs)
                 if (infinite.Configuration.runBuffCatalog.TryGet(progress.id, out var definition))
                     definition.Accumulate(progress, ref modifiers);
-        bool hasSelfAssembly = c.mode == BattleMode.Infinite && c.infinite.phase != InfiniteRunPhase.BetweenLevels
-            && c.infinite.runBuffs?.GetLevel(SelfAssemblyRunBuff.Key) > 0;
+        bool hasSelfAssembly = c.mode == BattleMode.Infinite && c.infinite.runBuffs?.GetLevel(SelfAssemblyRunBuff.Key) > 0;
         for (int i = 0; i < c.player.ships.Length; i++)
         {
             var ship = c.player.ships[i];
             if (ship == null || ship.slot != i || c.loadouts[i] == null || c.loadouts[i].WeaponData == null
                 || !Finite(ship.health) || !Finite(ship.shield) || !Finite(ship.maxHealth) || !Finite(ship.maxShield)
                 || ship.health < 0 || ship.shield < 0 || ship.maxHealth <= 0 || ship.maxShield < 0
+                || !Finite(ship.temporaryBarrier) || ship.temporaryBarrier < 0f
+                || !Finite(ship.permanentBarrier) || ship.permanentBarrier < 0f
+                || !Finite(ship.extraHealth) || ship.extraHealth < 0f
+                || (double)ship.temporaryBarrier + ship.extraHealth
+                    + (i == c.player.activeSlot ? c.player.barrierHealth : 0f) > float.MaxValue
                 || !Finite(ship.pickupInvulnerability) || ship.pickupInvulnerability < 0f
                 || ship.selfAssemblyMetal < 0 || !Finite(ship.selfAssemblyHullBonus) || ship.selfAssemblyHullBonus < 0f
                 || !hasSelfAssembly && (ship.selfAssemblyMetal != 0 || ship.selfAssemblyHullBonus != 0f)
+                || ship.selfAssemblyHullBonus != 0f && c.infinite?.phase == InfiniteRunPhase.BetweenLevels
                   || !Finite(ship.runBuffShieldBonus) || ship.runBuffShieldBonus < 0 || ship.runBuffShieldBonus > ship.maxShield
                   || !Finite(ship.runBuffHullBonus) || ship.runBuffHullBonus < 0 || ship.runBuffHullBonus >= ship.maxHealth
                 || ship.passives == null || ship.weapons == null
@@ -166,7 +186,33 @@ public sealed class WaveCheckpointService : IDisposable
         {
             reward = previous.infinite.levelReward;
             if (reward.HasEvolutionReward) settledBuffs = previous.infinite.runBuffs;
-            return saves.Flush();
+            // Between-battle rewards update barriers and the route without settling victory again.
+            if (checkpoint.player.ships.Length != previous.player.ships.Length) return false;
+            var sector = checkpoint.infinite.sector;
+            bool changed = sector != null && JsonUtility.ToJson(sector) != JsonUtility.ToJson(previous.infinite.sector);
+            if (sector != null) previous.infinite.sector = sector;
+            var modifiers = checkpoint.infinite.pendingSectorModifiers;
+            var previousModifiers = previous.infinite.pendingSectorModifiers;
+            bool sameModifiers = (modifiers?.Count ?? 0) == (previousModifiers?.Count ?? 0);
+            if (sameModifiers && modifiers != null)
+                for (int i = 0; i < modifiers.Count && sameModifiers; i++) sameModifiers = modifiers[i].Equals(previousModifiers[i]);
+            changed |= !sameModifiers;
+            previous.infinite.pendingSectorModifiers = modifiers;
+            if (previous.infinite.eventUsageVersion != checkpoint.infinite.eventUsageVersion)
+            {
+                changed = true;
+                previous.infinite.eventUsageVersion = checkpoint.infinite.eventUsageVersion;
+                previous.infinite.eventUsage = checkpoint.infinite.eventUsage;
+            }
+            if (JsonUtility.ToJson(previous.infinite.activeEvent) != JsonUtility.ToJson(checkpoint.infinite.activeEvent))
+                return false; // Open/advance events via the profile transaction with their effects.
+            changed |= CopyBarrierState(checkpoint.player, previous.player);
+            if (!changed) return saves.Flush();
+
+            string payload = JsonUtility.ToJson(previous);
+            bool updated = saves.UpdateProfile(data => data.runState.payloadJson = payload);
+            Changed?.Invoke();
+            return updated;
         }
         // Detach all caller-owned data; subsequent combat must never mutate the saved boundary.
         checkpoint = JsonUtility.FromJson<WaveCheckpointData>(JsonUtility.ToJson(checkpoint));
@@ -208,6 +254,116 @@ public sealed class WaveCheckpointService : IDisposable
         return saved;
     }
 
+    internal bool TryCommitMerchant(string runId, InfiniteRunState live, int nodeId, bool complete, out string reason)
+    {
+        return TryCommitRoute(runId, live, graph =>
+        {
+            if ((uint)nodeId >= (uint)graph.nodes.Length || (uint)nodeId >= (uint)live.sector.nodes.Length) return false;
+            var node = graph.nodes[nodeId];
+            var expected = complete ? InfiniteMapNodeState.Current : InfiniteMapNodeState.Available;
+            if (node.type != InfiniteMapNodeType.Merchant || node.state != expected
+                || live.sector.nodes[nodeId].type != node.type || live.sector.nodes[nodeId].state != expected) return false;
+            if (complete) graph.CompleteVisit();
+            else graph.BeginVisit(node);
+            return true;
+        }, out _, out reason);
+    }
+
+    internal enum PortalCommand { Enter, Activate, Select, Cancel, Skip, Confirm, Transit }
+
+    internal bool TryCommitPortal(string runId, InfiniteRunState live, PortalCommand command, int target,
+        out InfiniteMapGraph committed, out string reason)
+    {
+        return TryCommitRoute(runId, live, graph =>
+        {
+            if (command == PortalCommand.Transit) return graph.TryTransit(target);
+            if (command == PortalCommand.Enter)
+            {
+                if (!graph.TryGetAvailable(target, out var node) || node.type != InfiniteMapNodeType.Portal) return false;
+                graph.BeginVisit(node);
+                return true;
+            }
+            if (graph.CurrentPortal == null) return false;
+            switch (command)
+            {
+                case PortalCommand.Activate:
+                    if (graph.portalSelecting || !Array.Exists(graph.nodes, node => graph.CanTeleportTo(node.id))) return false;
+                    graph.portalSelecting = true;
+                    return true;
+                case PortalCommand.Select:
+                    if (!graph.portalSelecting || !graph.CanTeleportTo(target)) return false;
+                    graph.portalTarget = target + 1;
+                    return true;
+                case PortalCommand.Cancel:
+                    if (!graph.portalSelecting) return false;
+                    graph.portalSelecting = false;
+                    graph.portalTarget = 0;
+                    return true;
+                case PortalCommand.Skip:
+                    if (graph.portalSelecting) return false;
+                    graph.CompleteVisit();
+                    return true;
+                case PortalCommand.Confirm:
+                    return graph.portalSelecting && graph.portalTarget == target + 1 && graph.TryTeleport(target);
+                default: return false;
+            }
+        }, out committed, out reason);
+    }
+
+    private bool TryCommitRoute(string runId, InfiniteRunState live, Func<InfiniteMapGraph, bool> change,
+        out InfiniteMapGraph committed, out string reason)
+    {
+        committed = null;
+        reason = "The route checkpoint is unavailable.";
+        if (live?.sector == null || live.phase != InfiniteRunPhase.BetweenLevels || live.activeEvent != null
+            || PersistenceStatus != SavePersistenceStatus.Saved) return false;
+        var stored = saves.ReadRunState().payloadJson;
+        var checkpoint = Read();
+        var run = checkpoint?.infinite;
+        var graph = run?.sector;
+        if (checkpoint?.mode != BattleMode.Infinite || checkpoint.runId != runId || run?.HasLevelReward != true
+            || graph == null || run.currentLevelIndex != live.currentLevelIndex || graph.sectorIndex != live.sector.sectorIndex
+            || graph.routePosition != live.sector.routePosition || graph.pendingArrival != live.sector.pendingArrival
+            || graph.portalSelecting != live.sector.portalSelecting || graph.portalTarget != live.sector.portalTarget
+            || !change(graph)) return false;
+        if (live.pendingSectorModifiers != null)
+            run.pendingSectorModifiers = new System.Collections.Generic.List<InfiniteSectorModifier>(live.pendingSectorModifiers);
+        if (!IsValid(checkpoint)) return false;
+
+        string payload = JsonUtility.ToJson(checkpoint);
+        bool accepted = false;
+        bool saved = saves.UpdateProfile(profile =>
+        {
+            if (!profile.runState.hasActiveRun || profile.runState.modeId != Mode || profile.runState.payloadJson != stored) return;
+            profile.runState.payloadJson = payload;
+            accepted = true;
+        });
+        if (!accepted || !saved && PersistenceStatus != SavePersistenceStatus.PendingRetry) return false;
+        committed = graph;
+        reason = null;
+        Changed?.Invoke();
+        return true;
+    }
+
+    private static bool CopyBarrierState(PlayerRunState source, PlayerRunState destination)
+    {
+        bool changed = destination.barrierHealth != source.barrierHealth
+            || destination.barrierMaximum != source.barrierMaximum;
+        destination.barrierHealth = source.barrierHealth;
+        destination.barrierMaximum = source.barrierMaximum;
+        for (int i = 0; i < source.ships.Length; i++)
+        {
+            var from = source.ships[i];
+            var to = destination.ships[i];
+            changed |= from.temporaryBarrier != to.temporaryBarrier || from.permanentBarrier != to.permanentBarrier
+                || from.extraHealth != to.extraHealth;
+            to.temporaryBarrier = from.temporaryBarrier;
+            to.permanentBarrier = from.permanentBarrier;
+            to.extraHealth = from.extraHealth;
+        }
+        return changed;
+    }
+
     public bool TryPrepareContinue()
     {
         if (abandoning || PersistenceStatus == SavePersistenceStatus.ReadOnly) return false;
@@ -234,6 +390,13 @@ public sealed class WaveCheckpointService : IDisposable
             checkpoint.player.ScaleAbilityRecovery(catalog.AbilityCooldownFactor(checkpoint.infinite.runBuffs, legacy: true),
                 catalog.AbilityCooldownFactor(checkpoint.infinite.runBuffs));
             checkpoint.infinite.runBuffs.version = 2;
+        }
+        if (checkpoint.mode == BattleMode.Infinite && checkpoint.infinite.phase == InfiniteRunPhase.BetweenLevels)
+        {
+            // Old versions kept temporary pools for the completed battle in this boundary.
+            checkpoint.player.barrierHealth = 0f;
+            checkpoint.player.barrierMaximum = 0f;
+            foreach (var ship in checkpoint.player.ships) ship.extraHealth = 0f;
         }
         PendingResume = checkpoint;
         team.AllSavesThatLoaded = checkpoint.loadouts;

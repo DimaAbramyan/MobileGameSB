@@ -20,7 +20,7 @@ public sealed class LaserWeapon : ContinuousBeamWeapon
         return transform;
     }
 
-    protected override bool ApplyBeamEffect(Enemy enemy)
+    protected override bool ApplyBeamEffect(Enemy enemy, float damageMultiplier)
     {
         if (enemy == null || enemy.isDead || dealDamageManager == null)
             return false;
@@ -28,7 +28,7 @@ public sealed class LaserWeapon : ContinuousBeamWeapon
         dealDamageManager.DealDamage(
             enemy,
             Owner,
-            Damage * (Owner != null ? Owner.RunWeaponDamageMultiplier : 1f),
+            Damage * damageMultiplier * (Owner != null ? Owner.RunWeaponDamageMultiplier : 1f),
             weaponData.DamageType);
         return true;
     }

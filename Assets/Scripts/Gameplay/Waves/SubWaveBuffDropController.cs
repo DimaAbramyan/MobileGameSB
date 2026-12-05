@@ -13,6 +13,7 @@ public sealed class SubWaveBuffDropController : MonoBehaviour
     private int remainingEligibleEnemyDeaths;
     private int issuedBuffCount;
     private int reservedBuffCount;
+    private int waveBuffCapacity;
 
     public int MaxBuffs => Mathf.Max(0, maxBuffs);
 
@@ -42,12 +43,14 @@ public sealed class SubWaveBuffDropController : MonoBehaviour
 
     internal void PrepareForWave(
         int plannedEnemyCount,
-        WaveBuffDropController controller)
+        WaveBuffDropController controller,
+        int capacity)
     {
         waveDropController = controller;
         remainingEligibleEnemyDeaths = Mathf.Max(0, plannedEnemyCount);
         issuedBuffCount = 0;
         reservedBuffCount = 0;
+        waveBuffCapacity = capacity;
     }
 
     internal bool TrySelectReward(out Buff rewardPrefab)
@@ -73,7 +76,7 @@ public sealed class SubWaveBuffDropController : MonoBehaviour
 
     internal bool ReserveDropSlot()
     {
-        if (issuedBuffCount + reservedBuffCount >= MaxBuffs)
+        if (issuedBuffCount + reservedBuffCount >= waveBuffCapacity)
             return false;
 
         reservedBuffCount++;

@@ -9,11 +9,11 @@ public sealed class InfiniteLevelRewardReceipt
     public int evolutionBuffLevel;
     public bool HasAdventurerReward => adventurerMetal > 0 || adventurerGold > 0;
     public bool HasEvolutionReward => !string.IsNullOrEmpty(evolutionBuffId);
-    internal bool IsValid(RunBuffCatalog catalog, RunBuffState state)
+    internal bool IsValid(RunBuffCatalog catalog)
         => baseGold >= 0 && adventurerMetal >= 0 && adventurerGold >= 0
             && (!HasEvolutionReward ? evolutionBuffLevel == 0
                 : evolutionBuffLevel > 0 && catalog.TryGet(evolutionBuffId, out var definition)
-                    && definition.Rarity == ContentRarity.Common && state?.GetLevel(evolutionBuffId) >= evolutionBuffLevel);
+                    && definition.Rarity == ContentRarity.Common && evolutionBuffLevel <= definition.HardLevelLimit);
 
     internal static InfiniteLevelRewardReceipt Grant(InfiniteRunState run, RunBuffCatalog catalog, ResourceSaveData resources,
         Func<RunBuffDefinition, bool> hasMatchingAbility)

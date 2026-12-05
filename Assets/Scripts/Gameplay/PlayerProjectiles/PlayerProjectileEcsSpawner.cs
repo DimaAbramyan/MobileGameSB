@@ -488,6 +488,36 @@ public sealed class PlayerProjectileEcsSpawner : IDisposable
           return true;
     }
 
+    internal void SpawnReversal(ProjectileData projectile, List<Vector3> positions, ParentShip owner,
+        float damage, float speed, float range, float turnDegreesPerSecond)
+    {
+        if (disposed || positions.Count == 0 || !TryGetConfiguration(projectile, out var config)
+            || !config.IsHoming || !EnsureEntityManager() || !TryGetVisual(projectile, out var visual)
+            || !TryGetOrCreateProjectilePrefab(projectile, config, visual, out var prefab))
+            return;
+
+        int ownerId = collisionRegistry != null ? collisionRegistry.GetOrRegisterOwnerId(owner) : 0;
+        using var batch = new Unity.Collections.NativeArray<Entity>(positions.Count, Unity.Collections.Allocator.Temp);
+        entityManager.Instantiate(prefab, batch);
+        var direction = new float2(0f, 1f);
+        var rotation = GetRotation(direction);
+        for (int i = 0; i < batch.Length; i++)
+        {
+            Entity entity = batch[i];
+            Vector3 position = positions[i];
+            entityManager.SetComponentData(entity, LocalTransform.FromPositionRotationScale(position, rotation, 1f));
+            entityManager.SetComponentData(entity, new PlayerProjectilePreviousPosition { Value = new float2(position.x, position.y) });
+            entityManager.SetComponentData(entity, new PlayerProjectileVelocity { Value = direction * speed });
+            entityManager.SetComponentData(entity, new PlayerProjectileRemainingRange { Value = range });
+            entityManager.SetComponentData(entity, new PlayerProjectileDamage { Value = damage });
+            entityManager.SetComponentData(entity, new PlayerProjectileOwner { Id = ownerId });
+            entityManager.SetComponentData(entity, new PlayerProjectileHoming { RotationSpeedDegrees = turnDegreesPerSecond });
+            var data = entityManager.GetComponentData<PlayerProjectileStaticData>(entity);
+            data.IsReversal = 1;
+            entityManager.SetComponentData(entity, data);
+        }
+    }
+
     private bool disposed;
     public void ClearForLevelTransition()
     {

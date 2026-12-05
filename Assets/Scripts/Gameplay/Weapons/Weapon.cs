@@ -49,7 +49,7 @@ public partial class Weapon : MonoBehaviour
     public ProjectileParams RuntimeProjectileParameters => CreateProjectileParams();
     public float RuntimeReloadTime => reloadTime;
     public float GetRuntimeReloadMultiplier(WeaponController controller = null)
-        => controller != null ? controller.GetEffectiveReloadMultiplier(this) : burstReloadMultiplier / OverdriveFireRate;
+        => controller != null ? controller.GetEffectiveReloadMultiplier(this) : burstReloadMultiplier / DynamicFireRate;
     public float GetRuntimeShotsPerSecond(WeaponController controller = null)
         => WeaponMetaConfig.CalculateDpsInfo(currentStats,
             fanFireContract != null ? fanFireContract.GetAverageProjectileCount() : 1f,
@@ -95,7 +95,7 @@ public partial class Weapon : MonoBehaviour
     }
     public Enemy Target => target;
     protected ParentShip Owner => owner;
-    protected float OverdriveFireRate => owner != null ? owner.RunOverdriveMultiplier : 1f;
+    protected float DynamicFireRate => owner != null ? owner.RunDynamicFireRateMultiplier : 1f;
     protected RunBuffModifiers WeaponRunModifiers => owner != null ? owner.WeaponRunModifiers : RunBuffModifiers.Identity;
     protected WeaponRuntimeStats CurrentStats => currentStats;
     protected float Damage => currentStats.Damage * identicalWeaponDamageMultiplier;
@@ -165,7 +165,7 @@ public partial class Weapon : MonoBehaviour
 
           if (remainingBurstVolleys > 0)
           {
-              burstDelayRemaining -= Time.deltaTime * OverdriveFireRate;
+              burstDelayRemaining -= Time.deltaTime * DynamicFireRate;
               if (burstDelayRemaining > 0f)
                   return false;
 
@@ -183,8 +183,8 @@ public partial class Weapon : MonoBehaviour
               return false;
           }
 
-          // The timer stores unboosted seconds so Overdrive can start or stop mid-reload.
-          currentReloadTime -= Time.deltaTime * OverdriveFireRate;
+          // Keep remaining reload time independent of bonuses that can change between shots.
+          currentReloadTime -= Time.deltaTime * DynamicFireRate;
           if (currentReloadTime <= 0f)
           {
               bool shotFired = BeginFireSequence();

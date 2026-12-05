@@ -61,6 +61,8 @@ public sealed class NewMainMenuTabsController : MonoBehaviour
     public bool IsMapOpen => activeTabIndex == mapTabIndex && !isCraftMenuOpen && activeAdditionalWindow == null;
 
     public int ActiveTabIndex => activeTabIndex;
+    internal GameObject GetTabWindow(int tabIndex) =>
+        (uint)tabIndex < (uint)tabs.Length ? tabs[tabIndex]?.Window : null;
     public bool CanGoToPreviousWindow => windowHistory.Count > 0;
 
     private void Start()
@@ -141,6 +143,9 @@ public sealed class NewMainMenuTabsController : MonoBehaviour
     {
         OpenAdditionalWindow(window, true, activeTabIndex);
     }
+
+    internal void OpenAdditionalWindowOnTab(GameObject window, int tabIndex)
+        => OpenAdditionalWindow(window, true, tabIndex);
 
     private void OpenAdditionalWindow(
         GameObject window,

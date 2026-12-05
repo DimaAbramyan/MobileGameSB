@@ -216,6 +216,8 @@ public sealed class EnemyLaserRuntime : IDisposable
         boundsCache.Clear();
         boundsTime = time;
         Entity registry = registries.IsEmptyIgnoreFilter ? Entity.Null : registries.GetSingletonEntity();
+        bool upgrade = registry != Entity.Null
+            && manager.GetComponentData<EnemyProjectileCollisionRegistryTag>(registry).UpgradeAbilityDestruction != 0;
         for (int i = beams.Count - 1; i >= 0; i--)
         {
             var beam = beams[i];
@@ -250,7 +252,7 @@ public sealed class EnemyLaserRuntime : IDisposable
             UpdatePrediction(beam, time, bounds);
             if (beam.CompleteRotation ? !float.IsNaN(beam.EndedAt) : time >= beam.Birth + beam.ActiveStart + beam.ActiveDuration)
             { beam.LayoutCompletion?.EndChild(); beam.LayoutCompletion = null; }
-            if (registry != Entity.Null) Collide(beam, registry, time);
+            if (registry != Entity.Null) Collide(beam, registry, time, upgrade);
             if (manager.GetComponentData<EnemyProjectileResolution>(beam.Entity).Kind != EnemyProjectileResolutionKind.None)
             { RemoveBeam(i); continue; }
             float remaining = beam.CompleteRotation
@@ -500,19 +502,18 @@ public sealed class EnemyLaserRuntime : IDisposable
     }
     private static float Fade(float elapsed, float duration) => duration <= 0f ? elapsed >= 0f ? 1f : 0f : Mathf.Clamp01(elapsed / duration);
 
-    private void Collide(Beam beam, Entity registry, float time)
+    private void Collide(Beam beam, Entity registry, float time, bool upgrade)
     {
         bool collisionDisabled = manager.GetComponentData<EnemyProjectileCollisionState>(beam.Entity).Disabled != 0;
         var state = manager.GetComponentData<EnemyLaserState>(beam.Entity);
         if (state.Active == 0) { beam.Contacts.Clear(); return; }
         var targets = manager.GetBuffer<EnemyProjectileCollisionTarget>(registry, true);
         var projectile = manager.GetComponentData<EnemyProjectileStaticData>(beam.Entity);
-        var characteristic = projectile.DestructionCharacteristic;
         for (int i = 0; i < targets.Length; i++)
         {
             var target = targets[i];
             if (collisionDisabled || target.Kind != EnemyProjectileCollisionTargetKind.Interceptor
-                || !EnemyProjectileCharacteristics.CanBeDestroyed(characteristic, target.DestroysNormal != 0)
+                || !projectile.CanBeDestroyedByAbility(target.DestructionPolicy, upgrade)
                 || !EnemyLaserGeometryUtility.Hits(beam.Segments, target)) continue;
             manager.SetComponentData(beam.Entity, new EnemyProjectileResolution
                 { Kind = EnemyProjectileResolutionKind.Intercepted, TargetId = target.TargetId });
@@ -524,12 +525,15 @@ public sealed class EnemyLaserRuntime : IDisposable
             for (int i = 0; i < fields.Length; i++)
             {
                 var field = fields[i];
-                if (field.Radius <= 0f || field.SystemCleanup == 0 && !EnemyProjectileCharacteristics.CanBeDestroyed(characteristic,
-                    field.DestructionPolicy == EnemyProjectileDestructionPolicy.NormalAndFragile)) continue;
+                if (field.Radius <= 0f || field.SystemCleanup == 0 && !projectile.CanBeDestroyedByAbility(field.DestructionPolicy, upgrade)) continue;
                 var target = new EnemyProjectileCollisionTarget { IsCircle = 1, Center = field.Center,
                     PreviousCenter = field.Center, Radius = field.Radius };
                 if (!EnemyLaserGeometryUtility.Hits(beam.Segments, target)) continue;
-                manager.SetComponentData(beam.Entity, new EnemyProjectileResolution { Kind = EnemyProjectileResolutionKind.Expired });
+                manager.SetComponentData(beam.Entity, new EnemyProjectileResolution
+                {
+                    Kind = EnemyProjectileResolutionKind.Expired,
+                    DestroyedByPlayer = field.SystemCleanup == 0 ? (byte)1 : (byte)0
+                });
                 return;
             }
         }

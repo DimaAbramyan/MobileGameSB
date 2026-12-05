@@ -16,10 +16,20 @@ public sealed class WaveComposition : MonoBehaviour
     public int Seed => seed;
     public void Configure(WaveCompositionLayout value, int formationSeed)
     { ReleaseOwnedLayout(); layout = value; seed = formationSeed; cachedRevision = -1; }
-    public void Configure(WaveBlueprintPlan plan)
+    public void Configure(WaveBlueprintPlan plan) => ConfigureOwned(plan.CreateLayout(), plan.seed);
+    internal void ConfigureSaved(IReadOnlyList<WaveCompositionSlot> slots, int formationSeed)
     {
-        var value = plan.CreateLayout();
-        Configure(value, plan.seed); ownedLayout = value;
+        var value = ScriptableObject.CreateInstance<WaveCompositionLayout>();
+        value.hideFlags = HideFlags.DontSave;
+        value.Configure(slots);
+        ConfigureOwned(value, formationSeed);
+    }
+#if UNITY_EDITOR
+    public void ConfigurePreview(WaveBlueprintPlan plan) => ConfigureOwned(plan.CreatePreviewLayout(), plan.seed);
+#endif
+    private void ConfigureOwned(WaveCompositionLayout value, int formationSeed)
+    {
+        Configure(value, formationSeed); ownedLayout = value;
     }
     private void ReleaseOwnedLayout()
     {
@@ -59,6 +69,11 @@ public sealed class WaveComposition : MonoBehaviour
                 Vector3 center = Vector3.zero; int total = directed.GetSimulationEnemyCount();
                 for (int enemy = 0; enemy < total; enemy++) center += directed.GetSimulationFormationPosition(enemy, parent);
                 if (total > 0) center /= total;
+                if (slot.HasOrientation)
+                {
+                    if (parent == null) center = slot.MapOffset(center);
+                    else center = parent.TransformPoint(slot.MapOffset(parent.InverseTransformPoint(center)));
+                }
                 translations[i] = slot.WorldAnchor - center;
                 continue;
             }
@@ -80,7 +95,7 @@ public sealed class WaveComposition : MonoBehaviour
         {
             uint value = (uint)seed ^ 2166136261u;
             var slot = layout.Slots[index];
-            foreach (char c in slot.Id) value = (value ^ c) * 16777619u;
+            foreach (char c in slot.SeedKey) value = (value ^ c) * 16777619u;
             return (int)((value ^ (uint)slot.SourceVersion) * 16777619u);
         }
     }

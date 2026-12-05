@@ -32,20 +32,16 @@ public sealed class MetalPickupController : IInitializable, ITickable, IDisposab
             return;
 
         for (int i = 0; i < amount; i++)
-        {
-            MetalPickup pickup = container.InstantiatePrefabForComponent<MetalPickup>(
-                pickupPrefab,
-                position,
-                Quaternion.identity,
-                null);
-            if (pickup == null)
-                continue;
+            SpawnStack(pickupPrefab, position, 1);
+    }
 
-            pickup.Configure(1);
-            activePickups.Add(new TrackedPickup(
-                pickup,
-                GetLaunchVelocity()));
-        }
+    internal void SpawnStack(MetalPickup pickupPrefab, Vector3 position, int amount)
+    {
+        if (pickupPrefab == null || amount <= 0) return;
+        var pickup = container.InstantiatePrefabForComponent<MetalPickup>(pickupPrefab, position, Quaternion.identity, null);
+        if (pickup == null) return;
+        pickup.Configure(amount);
+        activePickups.Add(new TrackedPickup(pickup, GetLaunchVelocity()));
     }
 
     public void Tick()
@@ -59,6 +55,8 @@ public sealed class MetalPickupController : IInitializable, ITickable, IDisposab
                 activePickups.RemoveAt(i);
                 continue;
             }
+
+            if (!trackedPickup.Pickup.isActiveAndEnabled) continue;
 
             if (!trackedPickup.Pickup.IsMagneticallyAttracted)
             {
@@ -110,9 +108,8 @@ public sealed class MetalPickupController : IInitializable, ITickable, IDisposab
         if (gameplayCamera == null || !gameplayCamera.orthographic)
             return false;
 
-        float lowestVisibleY = gameplayCamera.transform.position.y
-            - gameplayCamera.orthographicSize;
-        return position.y < lowestVisibleY - DespawnBelowCameraDistance;
+        return EnemyEmissionOriginSettings.TryGetGameplayBounds(gameplayCamera, position.z, out Rect bounds)
+            && position.y < bounds.yMin - DespawnBelowCameraDistance;
     }
 
     private struct TrackedPickup

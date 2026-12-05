@@ -1,3 +1,4 @@
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -8,6 +9,7 @@ public sealed class InfinitePreparationPanel : MonoBehaviour
 {
     [SerializeField] private Button backButton, startButton;
     [SerializeField] private Button[] difficultyButtons;
+    [SerializeField] private TMP_InputField seedInput;
     [SerializeField] private TMP_Text[] difficultyLabels;
     [SerializeField] private TMP_Text title, subtitle, backLabel, difficultyHeading, profileTitle, description,
         growth, rewardHeading, rewardText, multiplier, entryCaption, cost, startLabel, status;
@@ -29,16 +31,23 @@ public sealed class InfinitePreparationPanel : MonoBehaviour
     }
     private void Awake()
     {
+        if (seedInput == null) seedInput = FindSeedInput();
+        if (seedInput != null) seedInput.onValueChanged.AddListener(OnSeedChanged);
         backButton.onClick.AddListener(Close);
         startButton.onClick.AddListener(StartSelected);
         handlers = new UnityEngine.Events.UnityAction[difficultyButtons.Length];
         for (int i = 0; i < handlers.Length; i++)
         { int index = i; handlers[i] = () => SelectDifficulty(index); difficultyButtons[i].onClick.AddListener(handlers[i]); }
     }
-    private void OnEnable() { LocalizationSettings.SelectedLocaleChanged += LocaleChanged; }
+    private void OnEnable()
+    {
+        LocalizationSettings.SelectedLocaleChanged += LocaleChanged;
+        Refresh();
+    }
     private void OnDisable() { LocalizationSettings.SelectedLocaleChanged -= LocaleChanged; }
     private void OnDestroy()
     {
+        if (seedInput != null) seedInput.onValueChanged.RemoveListener(OnSeedChanged);
         backButton.onClick.RemoveListener(Close); startButton.onClick.RemoveListener(StartSelected);
         if (handlers != null) for (int i = 0; i < handlers.Length; i++) difficultyButtons[i].onClick.RemoveListener(handlers[i]);
     }
@@ -56,9 +65,77 @@ public sealed class InfinitePreparationPanel : MonoBehaviour
     public void StartSelected()
     {
         if (launcher == null || launcher.IsLoading || selected == null) return;
+        if (!TryParseSeed(seedInput != null ? seedInput.text : null, out var seed))
+        {
+            error = "infinite.error.seed";
+            Refresh();
+            return;
+        }
         startButton.interactable = false;
-        if (!launcher.StartPrepared(selected, out error)) Refresh();
+        if (!launcher.StartPrepared(selected, out error, seed)) Refresh();
     }
+    internal static bool TryParseSeed(string text, out int? seed)
+    {
+        seed = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)) return false;
+        seed = value;
+        return true;
+    }
+
+    private void OnSeedChanged(string value)
+    {
+        if (error != "infinite.error.seed") return;
+        error = null;
+        Refresh();
+    }
+
+    private TMP_InputField FindSeedInput()
+    {
+        foreach (var field in GetComponentsInChildren<TMP_InputField>(true))
+            if (field.name == "Input Seed") return field;
+
+        foreach (var placeholder in GetComponentsInChildren<TextMeshProUGUI>(true))
+        {
+            if (placeholder.name != "Input Seed") continue;
+            var host = placeholder.rectTransform;
+            var viewport = new GameObject("Seed viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D))
+                .GetComponent<Image>();
+            Stretch(viewport.rectTransform, host);
+            viewport.gameObject.layer = host.gameObject.layer;
+            viewport.color = Color.clear;
+
+            var inputText = Instantiate(placeholder, viewport.rectTransform, false);
+            inputText.name = "Seed value";
+            Stretch(inputText.rectTransform, viewport.rectTransform);
+            inputText.text = string.Empty;
+            inputText.richText = false;
+            inputText.raycastTarget = placeholder.raycastTarget = false;
+
+            bool active = host.gameObject.activeSelf;
+            host.gameObject.SetActive(false);
+            var field = host.gameObject.AddComponent<TMP_InputField>();
+            field.targetGraphic = viewport;
+            field.textViewport = viewport.rectTransform;
+            field.textComponent = inputText;
+            field.placeholder = placeholder;
+            field.lineType = TMP_InputField.LineType.SingleLine;
+            field.keyboardType = TouchScreenKeyboardType.NumbersAndPunctuation;
+            host.gameObject.SetActive(active);
+            return field;
+        }
+        return null;
+    }
+
+    private static void Stretch(RectTransform rect, RectTransform parent)
+    {
+        rect.SetParent(parent, false);
+        rect.localScale = Vector3.one;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
     private void Refresh()
     {
         if (launcher == null || selected == null) return;

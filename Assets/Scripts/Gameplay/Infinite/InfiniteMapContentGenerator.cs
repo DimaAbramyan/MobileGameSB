@@ -19,15 +19,17 @@ internal static class InfiniteMapContentGenerator
     }
 
     internal static void Populate(InfiniteMapGraph graph, InfiniteMapConfig config, ActiveAbility first, ActiveAbility second,
-        RunBuffState runBuffs)
+        RunBuffState runBuffs, bool hasLaserWeapon)
     {
-        var tiers = BuildRewardTiers(config, first, second, runBuffs);
+        if (!Array.Exists(graph.nodes, node => node.layer > 0 && node.layer < graph.layerCount - 1
+            && node.type == InfiniteMapNodeType.Battle)) return;
+        var tiers = BuildRewardTiers(config, first, second, runBuffs, hasLaserWeapon);
         double runBuffWeight = tiers.Exists(tier => tier.Weight(InfiniteMapRewardType.RunBuff) > 0d) ? config.runBuffWeight : 0d;
         if (config.resourceWeight + runBuffWeight + config.blueprintWeight == 0d)
             throw new ArgumentException("No reward type has eligible rewards for the selected team.");
         ulong seed = unchecked((uint)graph.seed);
         var difficulty = new InfiniteRandomStream(seed ^ 0x4D41504449464649UL);
-        var anomalies = new InfiniteRandomStream(seed ^ 0x4D4150414E4F4D41UL);
+        PopulateAnomalies(graph, config);
         var rewards = new InfiniteRandomStream(seed ^ 0x4D41505245574152UL);
 
         foreach (var node in graph.nodes)
@@ -35,33 +37,47 @@ internal static class InfiniteMapContentGenerator
             if (node.layer == 0 || node.layer == graph.layerCount - 1) continue;
             float progress = (node.layer - 1f) / Mathf.Max(1, graph.layerCount - 3);
             float deviation = Mathf.Lerp(config.budgetDeviation.x, config.budgetDeviation.y, (float)difficulty.Unit());
-            node.battleBudget = config.battleBudget.Evaluate(progress) * (1f + deviation);
-            if (!float.IsFinite(node.battleBudget) || node.battleBudget <= 0f)
-                throw new ArgumentException($"Battle budget must be finite and positive at layer {node.layer + 1}.");
-            node.difficulty = config.infiniteMode != null ? config.infiniteMode.difficulty : null;
-
-            // Each node owns its reward and anomaly draws, including those consumed by optional branches.
-            var nodeAnomalies = new InfiniteRandomStream(anomalies.Next());
+            // Reserve the same substreams even when an interior slot becomes an Event.
             var nodeReward = new InfiniteRandomStream(rewards.Next());
-            node.anomalyPlan = SelectAnomalies(config, progress, ref nodeAnomalies);
-            node.reward = SelectReward(config, tiers, runBuffWeight, ref nodeReward);
+            if (node.battle == null) continue;
+            node.battle.budget = config.battleBudget.Evaluate(progress) * (1f + deviation);
+            if (!float.IsFinite(node.battle.budget) || node.battle.budget <= 0f)
+                throw new ArgumentException($"Battle budget must be finite and positive at layer {node.layer + 1}.");
+            node.battle.difficulty = config.infiniteMode != null ? config.infiniteMode.difficulty : null;
+            node.battle.reward = SelectReward(config, tiers, runBuffWeight, ref nodeReward);
         }
     }
 
-    private static BattleAnomalyPlan SelectAnomalies(InfiniteMapConfig config, float progress, ref InfiniteRandomStream random)
+    internal static void PopulateAnomalies(InfiniteMapGraph graph, InfiniteMapConfig config)
     {
-        float probability = Mathf.Lerp(config.firstAnomalyChance, config.lastAnomalyChance, progress);
-        if (random.Unit() >= probability) return null;
+        if (config.anomalyCatalog == null) return;
+        var random = new InfiniteRandomStream(unchecked((uint)graph.seed) ^ 0x4D4150414E4F4D41UL);
+        foreach (var node in graph.nodes)
+        {
+            if (node.layer == 0 || node.layer == graph.layerCount - 1) continue;
+            var nodeRandom = new InfiniteRandomStream(random.Next());
+            if (node.battle == null) continue;
+            float progress = (node.layer - 1f) / Mathf.Max(1, graph.layerCount - 3);
+            node.battle.anomalyPlan = SelectAnomalies(config, progress, ref nodeRandom, graph.generationParameters, node.portalAnomalyRoll);
+        }
+    }
+
+    private static BattleAnomalyPlan SelectAnomalies(InfiniteMapConfig config, float progress, ref InfiniteRandomStream random,
+        InfiniteSectorGenerationParameters parameters, int portalRoll)
+    {
+        double probability = Mathf.Lerp(config.firstAnomalyChance, config.lastAnomalyChance, progress);
+        double roll = random.Unit();
+        if (portalRoll == 1 || portalRoll == 0 && roll >= probability) return null;
         int min = Mathf.RoundToInt(Mathf.Lerp(config.firstAnomalyCount.x, config.lastAnomalyCount.x, progress));
         int max = Mathf.RoundToInt(Mathf.Lerp(config.firstAnomalyCount.y, config.lastAnomalyCount.y, progress));
         int count = PickAmount(new Vector2Int(min, max), ref random);
         if (count == 0) return null;
-        var plan = config.anomalyCatalog.Generate(unchecked((int)random.Next()), count);
+        var plan = config.anomalyCatalog.Generate(unchecked((int)random.Next()), count, parameters);
         return plan.HasAnomalies ? plan : null;
     }
 
     private static List<RewardTier> BuildRewardTiers(InfiniteMapConfig config, ActiveAbility first, ActiveAbility second,
-        RunBuffState runBuffs)
+        RunBuffState runBuffs, bool hasLaserWeapon)
     {
         if (config.rewardTiers == null || config.rewardTiers.Length == 0)
             throw new ArgumentException("Configure at least one reward rarity.");
@@ -95,6 +111,7 @@ internal static class InfiniteMapContentGenerator
                         throw new ArgumentException($"Invalid or repeated run buff ID '{id}' in {settings.rarity} rewards.");
                     int level = runBuffs?.buffs?.Find(progress => progress.id == id)?.level ?? 0;
                     if (level < definition.MaximumLevel && definition.SupportsMode(BattleMode.Infinite)
+                        && (!definition.RequiresLaserWeapon || hasLaserWeapon)
                         && (definition.CanOffer(first, runBuffs) || definition.CanOffer(second, runBuffs)))
                         eligible.Add(id);
                 }

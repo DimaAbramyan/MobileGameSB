@@ -12,6 +12,7 @@ public class SaveData
     public int shipId;
     public string hullContentId;
     public string shipName;
+    public string runShipId;
     public WeaponDataSer[] WeaponData;
 
     public SaveShip ConvertToSaveShip ()

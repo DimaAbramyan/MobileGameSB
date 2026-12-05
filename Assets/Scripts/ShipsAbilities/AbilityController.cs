@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class AbilityController : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+public class AbilityController : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, ISubmitHandler
 {
     [SerializeField] private PlayerController playerController;
 
@@ -34,6 +34,12 @@ public class AbilityController : MonoBehaviour, IPointerDownHandler, IPointerUpH
 
     public void OnPointerUp(PointerEventData eventData)
     {
+        ReleaseCurrentAbility();
+    }
+
+    public void OnSubmit(BaseEventData eventData)
+    {
+        ActivateCurrentAbility();
         ReleaseCurrentAbility();
     }
 }

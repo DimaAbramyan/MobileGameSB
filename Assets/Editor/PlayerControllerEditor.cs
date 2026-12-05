@@ -50,6 +50,20 @@ public sealed class PlayerControllerEditor : Editor
         }
         Draw("effectController");
         Draw("teamBarrierController");
+        Draw("grazingMaxPoints");
+        Draw(nameof(PlayerController.GrazingRadius));
+        Draw("grazingDecayInterval");
+        Draw("grazingPointsPerDecay");
+        Draw("grazingDamageLossFraction");
+        Draw("grazingWeaponFireRatePerPoint");
+        Draw("grazingAbilityRecoveryPerPoint");
+        Draw("grazingShieldRecoveryPerPoint");
+        Draw("grazingHullRecoveryPerPoint");
+        Draw("showGrazingOutline");
+        Draw("grazingOutlineColor");
+        Draw("grazingOutlineWidth");
+        Draw("grazingOutlineMaterial");
+        Draw("grazingCountText");
         serializedObject.ApplyModifiedProperties();
     }
 

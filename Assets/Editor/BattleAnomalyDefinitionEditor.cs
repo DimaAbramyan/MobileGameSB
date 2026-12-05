@@ -28,6 +28,7 @@ public sealed class BattleAnomalyDefinitionEditor : Editor
             BattleAnomalyKind.SpatialPortals => "portals",
             BattleAnomalyKind.LightAbsorption => "lightAbsorption",
             BattleAnomalyKind.IndestructibleProjectiles => "playerProjectileDamageMultiplier",
+            BattleAnomalyKind.EnergyOversaturation => "energyOversaturation",
             _ => null
         };
         if (property != null)

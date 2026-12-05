@@ -46,7 +46,7 @@ MonoBehaviour:
   initialThreatBudget: 6
   threatGrowthPerLevel: 0.5
   enemyStatScaling: 1
-  allowedMechanics: 15
+  allowedMechanics: -1
   encounterComplexity: 1
   maxConcurrentThreats: 96
   references:

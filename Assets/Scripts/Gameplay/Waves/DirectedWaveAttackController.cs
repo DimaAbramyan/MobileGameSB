@@ -1040,24 +1040,18 @@ internal sealed partial class DirectedWaveAttackController
         float worldZ)
     {
         Camera gameplayCamera = Camera.main;
-        if (gameplayCamera == null)
+        if (!EnemyEmissionOriginSettings.TryGetGameplayBounds(gameplayCamera, worldZ, out Rect bounds))
         {
             return playerSnapshot + direction * Mathf.Max(
                 settings.FlyThroughExitPadding,
                 settings.GetRandomDiveDepth());
         }
 
-        float cameraDistance = Mathf.Abs(
-            worldZ - gameplayCamera.transform.position.z);
-        Vector3 bottomLeft = gameplayCamera.ViewportToWorldPoint(
-            new Vector3(0f, 0f, cameraDistance));
-        Vector3 topRight = gameplayCamera.ViewportToWorldPoint(
-            new Vector3(1f, 1f, cameraDistance));
         float edgeDistance = GetRayExitDistance(
             playerSnapshot,
             direction,
-            bottomLeft,
-            topRight);
+            bounds.min,
+            bounds.max);
         if (float.IsPositiveInfinity(edgeDistance))
             edgeDistance = settings.GetRandomDiveDepth();
 
@@ -1177,7 +1171,7 @@ internal sealed partial class DirectedWaveAttackController
         nextAttackTime = Mathf.Max(
             pendingWorldTime,
             Time.time + settings.SampleDelayAfterAttack(schedulingNumeric)
-                / GetFireRateMultiplier(enemy));
+                / (GetFireRateMultiplier(enemy) * enemy.AnomalyFireRateMultiplier));
     }
 
     private void StopFormationBurst(Enemy enemy)

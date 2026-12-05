@@ -90,4 +90,11 @@ internal static class RunBuffLocale
     internal static bool IsRussian =>
         LocalizationSettings.SelectedLocale?.Identifier.Code.StartsWith("ru", StringComparison.OrdinalIgnoreCase) == true;
     internal static bool ValidMultiplier(float value) => float.IsFinite(value) && value >= 1f;
+
+    internal static string Translate(string en, string ru, string de, string es, string fr, string ja, string pt, string zh)
+        => LocalizationSettings.SelectedLocale?.Identifier.Code switch
+        {
+            "ru" => ru, "de" => de, "es" => es, "fr" => fr,
+            "ja" => ja, "pt-BR" => pt, "zh-Hans" => zh, _ => en
+        };
 }

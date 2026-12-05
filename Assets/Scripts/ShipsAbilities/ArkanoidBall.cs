@@ -222,11 +222,11 @@ public sealed partial class ArkanoidBall : EnemyProjectileInterceptor
     {
         if (mainCamera == null)
             mainCamera = Camera.main;
-        if (mainCamera == null)
+        if (!EnemyEmissionOriginSettings.TryGetGameplayBounds(mainCamera, transform.position.z, out Rect bounds))
             return;
 
-        Vector3 min = mainCamera.ViewportToWorldPoint(Vector3.zero);
-        Vector3 max = mainCamera.ViewportToWorldPoint(Vector3.one);
+        Vector2 min = bounds.min;
+        Vector2 max = bounds.max;
         Vector3 position = transform.position;
         float radius = GetWorldRadius();
         bool bounced = false;

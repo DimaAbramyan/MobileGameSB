@@ -26,7 +26,8 @@ public enum PlayerEffectType
     HuskarVampirism,
     ControlLoss,
     EvasiveReflex,
-    SelfAssembly
+    SelfAssembly,
+    Retaliation
 }
 
 [Flags]

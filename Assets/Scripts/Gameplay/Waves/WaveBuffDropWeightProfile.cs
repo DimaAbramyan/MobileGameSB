@@ -233,12 +233,14 @@ public sealed class WaveBuffDropWeightProfile : ScriptableObject
 
     public WaveBuffDropRuntimeWeights CreateRuntimeWeights(
         ParentShip player,
-        float teamAbilityRecoveryNeed)
+        float teamAbilityRecoveryNeed,
+        bool suppressWeaponLevelDrops = false)
     {
         return new WaveBuffDropRuntimeWeights(
             weights,
             player,
-            teamAbilityRecoveryNeed);
+            teamAbilityRecoveryNeed,
+            suppressWeaponLevelDrops);
     }
 
     private void OnValidate()
@@ -270,7 +272,8 @@ public sealed class WaveBuffDropRuntimeWeights
     public WaveBuffDropRuntimeWeights(
         IReadOnlyList<WaveBuffDropWeight> sourceWeights,
         ParentShip player,
-        float teamAbilityRecoveryNeed)
+        float teamAbilityRecoveryNeed,
+        bool suppressWeaponLevelDrops = false)
     {
         int sourceCount = sourceWeights != null ? sourceWeights.Count : 0;
         rewardPrefabs = new Buff[sourceCount];
@@ -284,6 +287,7 @@ public sealed class WaveBuffDropRuntimeWeights
             WaveBuffDropWeight sourceWeight = sourceWeights[i];
             if (sourceWeight == null
                 || sourceWeight.RewardPrefab == null
+                || suppressWeaponLevelDrops && sourceWeight.RewardPrefab is BuffLevel
                 || !sourceWeight.RewardPrefab.CanBeSelectedForDrop(player))
             continue;
 

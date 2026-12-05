@@ -329,7 +329,7 @@ public sealed class MaterializedBladeTrail : EnemyProjectileInterceptor
             {
                 TargetId = targetId,
                 Kind = EnemyProjectileCollisionTargetKind.Interceptor,
-                DestroysNormal = DestroysNormalProjectiles ? (byte)1 : (byte)0,
+                DestructionPolicy = ProjectileDestructionPolicy,
                 IsSegment = 1,
                 SegmentStart = new float2(a.x, a.y),
                 SegmentEnd = new float2(b.x, b.y),
@@ -446,7 +446,7 @@ public sealed class MaterializedBladeTrail : EnemyProjectileInterceptor
         if (damageManager != null) damageManager.DealDamage(enemy, owner, amount, damageType);
         else
         {
-            var result = enemy.TakeDamageWithType(amount, damageType);
+            var result = enemy.TakeDamageWithType(amount * (owner?.RunBarrierDamageMultiplier ?? 1f), damageType);
             if (result.DidDamageHull) owner?.NotifyDamageDealt(result.HullDamage);
         }
       }

@@ -8,7 +8,8 @@ public static partial class InfiniteModeRegression
 {
     public static IEnumerator PlayTwoLevelsAndDefeat() => ExerciseLiveManager(false);
     public static IEnumerator PlayAbandonAndRestart() => ExerciseLiveManager(true);
-    static IEnumerator ExerciseLiveManager(bool abandon)
+    public static IEnumerator PlayMixedSectorRoute() => ExerciseLiveManager(false, withRoute: true);
+    static IEnumerator ExerciseLiveManager(bool abandon, bool withRoute = false)
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Mode required");
         var random = UnityEngine.Random.state;
@@ -25,6 +26,15 @@ public static partial class InfiniteModeRegression
                 var source = f.Go("Isolated runtime encounter " + template.id);
                 source.AddComponent<InfiniteRegressionEncounter>(); source.SetActive(true); template.prefab = source;
             }
+            if (withRoute)
+            {
+                var sector = f.Asset<InfiniteMapConfig>();
+                sector.routeCount = 1;
+                sector.combatLayerCount = 1;
+                sector.nodeTypes = new[] { new InfiniteMapNodeRule { type = InfiniteMapNodeType.Event } };
+                f.config.sectorConfigurations = new[] { sector };
+                f.config.eventCatalog = EventCatalogFor(f, "abandoned-freighter");
+            }
             f.Start();
             var playerHost = f.Go("Infinite regression player"); playerHost.AddComponent<Rigidbody2D>().gravityScale = 0;
             var selection = playerHost.AddComponent<ShipSelect>(); var player = playerHost.AddComponent<PlayerController>();
@@ -39,7 +49,19 @@ public static partial class InfiniteModeRegression
             }
             playerHost.SetActive(true); player.enabled = false;
             typeof(ShipSelect).GetMethod("InitializeShips", Fields).Invoke(selection, null);
+            foreach (var ship in ships)
+                Near(ship.CurrentHealthPoints, ship.MaximumHealthPoints, "New run did not start with full HP");
             ships[0].SetHealthPoints(6); ships[0].SetShieldPoints(2);
+            ships[1].SetHealthPoints(4); ships[1].SetShieldPoints(3);
+            for (int i = 0; i < ships.Length; i++)
+            {
+                ships[i].AddBarrier(ShipBarrierType.Temporary, 2f + i);
+                ships[i].AddBarrier(ShipBarrierType.Permanent, 5f + i);
+            }
+            selection.SwitchShip();
+            Check(player.CurrentShip == ships[1] && ships[0].CurrentHealthPoints == 6
+                && ships[1].CurrentHealthPoints == 4, "Switching restored hull HP");
+            selection.SwitchShip();
             var loadout = f.Snapshot().loadouts[0]; f.team.AllSavesThatLoaded = new[] { loadout, loadout };
             var registry = f.Go("Infinite regression collision registry").AddComponent<EnemyProjectileCollisionRegistry>();
             registry.BindPerformanceWorld(world, player);
@@ -69,7 +91,7 @@ public static partial class InfiniteModeRegression
             host.SetActive(true);
             f.checkpoint.BeginBattle();
             typeof(WaveManager).GetMethod("Activate", Fields).Invoke(manager, null);
-            int boundaries = 0; bool clean = true, healthKept = true;
+            int boundaries = 0; bool clean = true, healthKept = true, barriersKept = true;
             f.run.BetweenLevelsEntered += () =>
             {
                 boundaries++;
@@ -78,9 +100,14 @@ public static partial class InfiniteModeRegression
                 using var explosions = world.EntityManager.CreateEntityQuery(typeof(PlayerProjectileExplosionData));
                 clean &= enemies.CalculateEntityCount() == 0 && projectiles.CalculateEntityCount() == 0 && explosions.CalculateEntityCount() == 0;
                 clean &= world.EntityManager.Exists(playerTemplate);
-                healthKept &= ships[0].CurrentHealthPoints == 6 && ships[0].CurrentShieldPoints == 2;
+                healthKept &= ships[0].CurrentHealthPoints == 6 && ships[0].CurrentShieldPoints == 2
+                    && ships[1].CurrentHealthPoints == 4 && ships[1].CurrentShieldPoints == 3;
+                for (int i = 0; i < ships.Length; i++)
+                    barriersKept &= ships[i].GetBarrier(ShipBarrierType.Temporary) == 0f
+                        && ships[i].GetBarrier(ShipBarrierType.Permanent) == 5f + i;
             };
             string classic = JsonUtility.ToJson(f.saves.ReadSnapshot().progression);
+            bool visitedEvent = false, previewedBattle = false;
             for (int level = 1; level <= 2; level++)
             {
                 int waves = f.run.Current.level.waves.Count;
@@ -89,6 +116,9 @@ public static partial class InfiniteModeRegression
                     for (int frame = 0; frame < 120 && !Field<bool>(manager, "infiniteWaveActive"); frame++) yield return null;
                     Check(Field<bool>(manager, "infiniteWaveActive"), "Infinite wave failed to activate: " + InfiniteDiagnostic(manager));
                     Check(f.run.Current.currentLevelIndex == level && f.run.Current.currentWaveIndex == wave, "Wave cursor is incorrect");
+                    for (int i = 0; i < ships.Length; i++)
+                        Near(ships[i].GetBarrier(ShipBarrierType.Temporary), level == 1 ? 2f + i : 0f,
+                            "Temporary barrier was lost within a battle or leaked into the next battle");
                     if (wave == waves - 1)
                     {
                         Check(spawner.TrySpawn(bullet, Vector3.zero, Vector3.up, 1), "Reusable ECS spawner failed");
@@ -98,13 +128,94 @@ public static partial class InfiniteModeRegression
                     manager.CompleteCurrentWave(); manager.CompleteCurrentWave();
                     yield return null;
                 }
-                for (int frame = 0; frame < 120 && f.run.Current.currentLevelIndex == level; frame++) yield return null;
+                for (int frame = 0; frame < 120 && f.run.Current.currentLevelIndex == level; frame++)
+                {
+                    var route = withRoute ? manager.transform.Find("Infinite sector route") : null;
+                    if (route != null && route.gameObject.activeSelf)
+                    {
+                        var buttons = route.GetComponentsInChildren<UnityEngine.UI.Button>();
+                        Check(Array.Exists(buttons, item => item.name == "Event")
+                            && Array.Exists(buttons, item => item.name == "Battle"), "Route view did not distinguish the node types");
+                        Check(route.GetComponentInChildren<UnityEngine.UI.ScrollRect>() != null, "Route has no responsive scroll viewport");
+                        if (!previewedBattle && level == 1)
+                        {
+                            Check(buttons.Length == f.run.Current.sector.nodes.Length && buttons[^1].interactable,
+                                "The off-route battle button is inaccessible");
+                            string savedRoute = f.saves.ReadRunState().payloadJson;
+                            var originalRoute = f.run.Current;
+                            buttons[^1].onClick.Invoke();
+                            for (int wait = 0; wait < 120 && !Field<bool>(manager, "infiniteWaveActive"); wait++)
+                                yield return null;
+                            Check(Field<bool>(manager, "infiniteWaveActive") && !ReferenceEquals(f.run.Current, originalRoute),
+                                "The off-route button did not start a preview battle");
+                            ships[0].SetHealthPoints(1f);
+                            manager.MainHeroIsDead();
+                            for (int wait = 0; wait < 120 && !ReferenceEquals(f.run.Current, originalRoute); wait++)
+                                yield return null;
+                            Check(ReferenceEquals(f.run.Current, originalRoute) && !manager.IsBattleFinished
+                                && f.saves.ReadRunState().payloadJson == savedRoute && ships[0].CurrentHealthPoints == 6f,
+                                "Preview battle changed the saved route or ship state");
+                            previewedBattle = true;
+                            yield return null;
+                            continue;
+                        }
+                        int next = Array.FindIndex(f.run.Current.sector.nodes, node => node.state == InfiniteMapNodeState.Available);
+                        var choice = (uint)next < (uint)buttons.Length ? buttons[next] : null;
+                        if (choice != null && choice.name == "Event")
+                        {
+                            Check(buttons[0].targetGraphic.color != choice.targetGraphic.color,
+                                "Event and Battle share the same color");
+                            choice.onClick.Invoke();
+                            InfiniteEventView view = null;
+                            for (int wait = 0; wait < 60 && view == null; wait++)
+                            {
+                                yield return null;
+                                view = route.GetComponentInChildren<InfiniteEventView>();
+                            }
+                            Check(view != null && f.run.Current.activeEvent?.stageId == "signal",
+                                "Selecting Event did not open the existing prefab on its initial stage");
+                            Check(f.run.Current.currentLevelIndex == level && f.run.Current.phase == InfiniteRunPhase.BetweenLevels
+                                && !Field<bool>(manager, "infiniteWaveActive"), "Clicking Event started a battle");
+                            var image = Field<UnityEngine.UI.Image>(view, "illustration");
+                            var before = image.sprite;
+                            var firstButtons = view.GetComponentsInChildren<UnityEngine.UI.Button>();
+                            Check(firstButtons.Length == 3, "The initial stage has the wrong number of choices");
+                            firstButtons[1].onClick.Invoke();
+                            firstButtons[0].onClick.Invoke();
+                            for (int wait = 0; wait < 60 && image.sprite == before; wait++) yield return null;
+                            Check(view != null && image.sprite != before && f.run.Current.activeEvent?.stageId == "hold",
+                                "The selected stage did not update the existing window");
+                            var nextButtons = view.GetComponentsInChildren<UnityEngine.UI.Button>();
+                            Check(nextButtons.Length == 3 && f.wallet.Metal == 0, "Choices were not rebuilt or a double click granted metal");
+                            nextButtons[2].onClick.Invoke();
+                            for (int wait = 0; wait < 60 && f.run.Current.activeEvent != null; wait++) yield return null;
+                            Check(f.checkpoint.Read()?.infinite.sector.nodes[1].state == InfiniteMapNodeState.Completed,
+                                "The Event visit was not checkpointed");
+                            visitedEvent = true;
+                        }
+                        else if (choice != null) choice.onClick.Invoke();
+                    }
+                    yield return null;
+                }
                 Check(f.run.Current.currentLevelIndex == level + 1, "Completed level did not advance exactly once");
             }
+            if (withRoute) Check(previewedBattle && visitedEvent && f.run.Current.sector.sectorIndex == 2,
+                "Route did not visit Event and roll over to the next sector");
             Check(boundaries == 2 && clean && healthKept, "Level cleanup, template retention or HP/Shield preservation failed");
+            Check(barriersKept, "Battle boundary did not clear only temporary barriers");
             Check(!victory.activeSelf && manager.CompletionResult == null, "Infinite triggered Classic victory");
             Check(JsonUtility.ToJson(f.saves.ReadSnapshot().progression) == classic, "Infinite granted campaign rewards/progress");
-            Check(f.checkpoint.Read()?.infinite.currentLevelIndex == 3, "Next level was not checkpointed");
+            var saved = f.checkpoint.Read();
+            Check(saved?.infinite.currentLevelIndex == 3, "Next level was not checkpointed");
+            Near(saved.player.ships[0].health, 6f, "Next level saved incorrect lead hull HP");
+            Near(saved.player.ships[1].health, 4f, "Next level saved incorrect reserve hull HP");
+            ships[0].SetHealthPoints(1f);
+            ships[1].SetHealthPoints(9f);
+            Check(f.checkpoint.TryPrepareContinue() && player.RestoreRunState(f.checkpoint.PendingResume.player),
+                "Next-level Wave Checkpoint did not restore");
+            Near(ships[0].CurrentHealthPoints, 6f, "Checkpoint did not restore lead hull HP");
+            Near(ships[1].CurrentHealthPoints, 4f, "Checkpoint did not restore reserve hull HP");
+            f.checkpoint.BeginBattle();
             if (abandon)
             {
                 Check(manager.AbandonInfiniteBattle(), "Voluntary exit failed");
@@ -114,9 +225,15 @@ public static partial class InfiniteModeRegression
             }
             else
             {
+                ships[1].Dying();
+                for (int frame = 0; frame < 120 && !Field<bool>(manager, "infiniteWaveActive"); frame++) yield return null;
+                manager.CompleteCurrentWave();
+                Check(ships[1].IsDestroyed && ships[1].CurrentHealthPoints == 0f, "Wave clear revived the reserve ship");
                 manager.MainHeroIsDead();
                 Check(f.run.Current.phase == InfiniteRunPhase.RunDefeated && defeat.activeSelf && !f.checkpoint.HasUnfinishedRun, "Existing GameOver did not end Infinite");
             }
+            foreach (var ship in ships)
+                Near(ship.GetBarrier(ShipBarrierType.Permanent), 0f, "Permanent barrier leaked out of the run");
         }
         finally
         {

@@ -524,7 +524,7 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
     {
         if (owner == null) return resolution.Damage;
         float anomaly = resolution.IsContactAttack == 0 ? owner.AnomalyProjectileDamageMultiplier : 1f;
-        return resolution.Damage * anomaly * owner.RunWeaponDamageMultiplier;
+        return resolution.Damage * anomaly * (resolution.IsReversal == 0 ? owner.RunWeaponDamageMultiplier : 1f);
     }
 
     private void ResolveDamageReceiverEvent(
@@ -542,13 +542,11 @@ public sealed class PlayerProjectileCollisionRegistry : MonoBehaviour
             return;
         }
 
-        float damage = target.Receiver is ResonanceSphereProjectile ? resolutionEvent.Damage
-            : GetProjectileDamage(resolutionEvent, owner);
-        target.Receiver.ReceiveEntityProjectileDamage(
-            owner,
-            resolutionEvent.DamageType,
-            dealDamageManager != null ? dealDamageManager.ModifyOutgoingDamage(owner,
-                resolutionEvent.DamageType, damage) : damage);
+        bool storesEnergy = target.Receiver is ResonanceSphereProjectile;
+        float damage = storesEnergy ? resolutionEvent.Damage : GetProjectileDamage(resolutionEvent, owner);
+        if (dealDamageManager != null) damage = dealDamageManager.ModifyOutgoingDamage(owner, resolutionEvent.DamageType, damage);
+        if (!storesEnergy && owner != null) damage *= owner.RunBarrierDamageMultiplier;
+        target.Receiver.ReceiveEntityProjectileDamage(owner, resolutionEvent.DamageType, damage);
     }
 
     private void UpdateTargetSnapshot()

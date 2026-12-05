@@ -9,8 +9,22 @@ public sealed class RunBuffTests
         try { Type.GetType("InfiniteModeRegression, Assembly-CSharp-Editor", true).GetMethod(method).Invoke(null, null); }
         catch (TargetInvocationException error) { throw error.InnerException; }
     }
+    [Test] public void CombatConversionReversalBatch() => Run("CombatConversionReversalBatch");
+    [Test] public void CombatConversionReversalPurge() => Run("CombatConversionReversalPurge");
+    [Test] public void TransmutationUsesOnlyPlayerDestructionEvents() => Run("TransmutationDestructionEvents");
+    [Test] public void TransmutationUsesOrdinaryMetalPickups() => Run("TransmutationUsesOrdinaryMetalPickups");
+    [Test] public void BarrierBuffsCombatAndCheckpoint() => Run("BarrierBuffsCombatAndCheckpoint");
+    [Test] public void BarrierBuffsSingleShipMutation() => Run("BarrierBuffsSingleShipMutation");
+    [Test] public void AnnihilationEcsPolicyAndConversions() => Run("AnnihilationEcsPolicyAndConversions");
+    [Test] public void RareDefensesForTwoShips() => Run("RareDefensesForTwoShips");
+    [Test] public void RareDefensesForOneMutationShip() => Run("RareDefensesForOneMutationShip");
+    [Test] public void CombatConversionLensSelectionAndGeometry() => Run("CombatConversionLensSelectionAndGeometry");
+    [Test] public void ShipBarriersAbsorbDamageInOrderAndShieldGrantsTemporaryBarrier() => Run("ShipBarrierDamageAndAbility");
+    [Test] public void ShipBarriersSurviveCheckpointAndMigrateLegacyData() => Run("ShipBarrierCheckpoint");
     [Test] public void ContractAndReflexSmoke() => Run("ContractAndReflexSmoke");
-    [Test] public void GrazingIndependentLifetimes() => Run("GrazingIndependentLifetimes");
+    [Test] public void GrazingBuffsStackAndRestore() => Run("GrazingBuffsStackAndRestore");
+    [Test] public void GrazingBuffsDecayAndDensity() => Run("GrazingBuffsDecayAndDensity");
+    [Test] public void GrazingSharedDecay() => Run("GrazingSharedDecay");
     [Test] public void GrazingShipBonusesHudAndCheckpoint() => Run("GrazingShipBonusesHudAndCheckpoint");
     [Test] public void GrazingGameObjectSweep() => Run("GrazingGameObjectSweep");
     [Test] public void GrazingEcsSweepAndDensity() => Run("GrazingEcsSweepAndDensity");

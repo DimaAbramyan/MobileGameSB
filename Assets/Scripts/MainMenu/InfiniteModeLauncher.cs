@@ -15,6 +15,9 @@ public sealed class InfiniteModeLauncher : MonoBehaviour
     [SerializeField] private InfinitePreparationPanel preparation;
     [InjectOptional] private InfiniteEntryService entry;
     private bool loading;
+    private InfiniteMapRouteView openingMap;
+    private InfiniteRunState openingRoute;
+    private InfiniteDifficultyProfile openingProfile;
     public InfiniteModeConfig Configuration { get { ResolveProjectDependencies(); return infinite?.Configuration; } }
     public bool IsLoading => loading;
 
@@ -23,11 +26,18 @@ public sealed class InfiniteModeLauncher : MonoBehaviour
         if (button != null) button.onClick.AddListener(StartInfinite);
         else Debug.LogError("Assign the existing Infinite Button to InfiniteModeLauncher.", this);
     }
-    private void OnDestroy() { if (button != null) button.onClick.RemoveListener(StartInfinite); }
+    private void OnDestroy()
+    {
+        if (button != null) button.onClick.RemoveListener(StartInfinite);
+        openingMap?.Dispose();
+    }
 
     public bool TryPrepareRun(int seed, out string reason)
         => TryPrepareRun(seed, Configuration?.difficulty, out reason);
     public bool TryPrepareRun(int seed, InfiniteDifficultyProfile profile, out string reason)
+        => TryPrepareTeam(out reason) && infinite.TryStartNew(seed, profile, out reason);
+
+    private bool TryPrepareTeam(out string reason)
     {
         ResolveProjectDependencies();
         if (infinite == null)
@@ -40,7 +50,7 @@ public sealed class InfiniteModeLauncher : MonoBehaviour
             { tabsController?.NavigateToTab(recoveryMapTabIndex); checkpoints.RequestRecovery(); }
             return false;
         }
-        return infinite.TryStartNew(seed, profile, out reason);
+        return true;
     }
 
     private void ResolveProjectDependencies()
@@ -65,6 +75,11 @@ public sealed class InfiniteModeLauncher : MonoBehaviour
     public void StartInfinite()
     {
         if (loading) return;
+        if (openingMap != null)
+        {
+            tabsController.OpenAdditionalWindowOnTab(openingMap.Window.transform.parent.gameObject, recoveryMapTabIndex);
+            return;
+        }
         ResolveProjectDependencies();
         if (checkpoints != null && (checkpoints.HasUnfinishedRun || checkpoints.IsAbandonPending || checkpoints.IsResumePending))
         { tabsController?.NavigateToTab(recoveryMapTabIndex); checkpoints.RequestRecovery(); return; }
@@ -74,25 +89,72 @@ public sealed class InfiniteModeLauncher : MonoBehaviour
         preparation.Open(this, tabsController);
     }
 
-    public bool StartPrepared(InfiniteDifficultyProfile profile, out string reason)
+    public bool StartPrepared(InfiniteDifficultyProfile profile, out string reason, int? requestedSeed = null)
     {
         reason = "infinite.error.busy";
-        if (loading) return false;
-        loading = true;
+        if (loading || openingMap != null) return false;
         if (!Application.CanStreamedLevelBeLoaded(LevelLoader.FightingSceneName))
-        { loading = false; reason = "infinite.error.scene"; return false; }
-        if (!TryPrepareRun(BitConverter.ToInt32(Guid.NewGuid().ToByteArray(), 0), profile, out reason))
-        { loading = false; return false; }
+        { reason = "infinite.error.scene"; return false; }
+        if (!TryPrepareTeam(out reason)) return false;
         if (entry == null && ProjectContext.HasInstance && ProjectContext.Instance.Container.HasBinding<InfiniteEntryService>())
             entry = ProjectContext.Instance.Container.Resolve<InfiniteEntryService>();
-        if (entry == null || !entry.TryReserve(infinite.Current, profile, out reason))
-        { loading = false; reason ??= "infinite.error.save"; return false; }
-        Time.timeScale = 1;
-        try { SceneManager.LoadScene(LevelLoader.FightingSceneName); reason = null; return true; }
-        catch (Exception error) when (error is UnityException || error is ArgumentException)
+        if (entry == null || tabsController == null)
+        { reason = "infinite.error.save"; return false; }
+        if (!entry.CanReserve(profile, out reason)) return false;
+
+        int seed = requestedSeed ?? BitConverter.ToInt32(Guid.NewGuid().ToByteArray(), 0);
+        if (!infinite.TryPrepareOpeningRoute(seed, profile, out var route, out reason)) return false;
+        if (route.sector == null)
+        { reason = "Infinite has no sector configuration."; return false; }
+
+        var mapTab = tabsController.GetTabWindow(recoveryMapTabIndex);
+        var infinitePanel = mapTab != null ? mapTab.transform.Find("Infinite") as RectTransform : null;
+        if (infinitePanel == null)
+        { reason = "Assign the Infinite panel under the Maps tab."; return false; }
+
+        openingRoute = route;
+        openingProfile = profile;
+        tabsController.OpenAdditionalWindowOnTab(infinitePanel.gameObject, recoveryMapTabIndex);
+        openingMap = new InfiniteMapRouteView(infinitePanel, route.sector,
+            infinite.Configuration.routeStyle, previewOffRoute: false, embedded: true);
+        openingMap.SetOpeningActions(StartFromRouteNode, CloseOpeningMap);
+        return true;
+    }
+
+    private void StartFromRouteNode(int nodeId)
+    {
+        if (loading || openingMap == null) return;
+        loading = true;
+        openingMap.Refresh(null, false);
+        if (TryPrepareTeam(out string reason)
+            && infinite.TryPlanOpeningBattle(openingRoute, nodeId, out var run, out reason)
+            && entry.TryReserve(run, openingProfile, out reason))
         {
-            entry.RefundPending(); loading = false; reason = "infinite.error.scene";
-            Debug.LogWarning("Cannot load Infinite battle: " + error.Message, this); return false;
+            infinite.ActivateOpeningBattle(run);
+            Time.timeScale = 1f;
+            try { SceneManager.LoadScene(LevelLoader.FightingSceneName); return; }
+            catch (Exception error) when (error is UnityException || error is ArgumentException)
+            {
+                entry.RefundPending();
+                infinite.Finish(true);
+                reason = "infinite.error.scene";
+                Debug.LogWarning("Cannot load Infinite battle: " + error.Message, this);
+            }
         }
+
+        loading = false;
+        openingMap.Refresh(reason?.StartsWith("infinite.", StringComparison.Ordinal) == true
+            || reason?.StartsWith("runRecovery.", StringComparison.Ordinal) == true
+            ? InfinitePreparationPanel.Text(reason) : reason, true);
+    }
+
+    private void CloseOpeningMap()
+    {
+        if (loading || openingMap == null) return;
+        tabsController.GoToPreviousWindow();
+        openingMap.Dispose();
+        openingMap = null;
+        openingRoute = null;
+        openingProfile = null;
     }
 }

@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a14d5bac87b9c74993f3d3cb452f44a, type: 3}
+  m_Name: EventAbandonedFreighter
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteEventDefinition
+  id: abandoned-freighter
+  initialStageId: signal
+  stages:
+  - id: signal
+    image: {fileID: 21300000, guid: 7bea115f0c8d9a14a87a14fe5fc730ca, type: 3}
+    description:
+      m_TableReference:
+        m_TableCollectionName: UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: infinite.event.signal.signal
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    choices:
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.signal.metal
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: 
+      consequences:
+      - rid: 1970225470195105907
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.signal.inspect
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: hold
+      consequences: []
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.signal.leave
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: 
+      consequences: []
+  - id: hold
+    image: {fileID: 21300000, guid: fdf3b559d9c9fc2428bd8185bb33e968, type: 3}
+    description:
+      m_TableReference:
+        m_TableCollectionName: UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: infinite.event.signal.hold
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    choices:
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.signal.supplies
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: 
+      consequences:
+      - rid: 1970225470195105908
+      - rid: 1970225470195105909
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.signal.back
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: signal
+      consequences: []
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.signal.leave
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: 
+      consequences: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 1970225470195105907
+      type: {class: InfiniteEventResources, ns: , asm: Assembly-CSharp}
+      data:
+        metal: 30
+        gold: 0
+        chips: 0
+    - rid: 1970225470195105908
+      type: {class: InfiniteEventResources, ns: , asm: Assembly-CSharp}
+      data:
+        metal: 50
+        gold: 0
+        chips: 0
+    - rid: 1970225470195105909
+      type: {class: InfiniteEventResources, ns: , asm: Assembly-CSharp}
+      data:
+        metal: 0
+        gold: 5
+        chips: 0

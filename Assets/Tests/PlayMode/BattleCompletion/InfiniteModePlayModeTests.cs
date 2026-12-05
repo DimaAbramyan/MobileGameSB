@@ -16,6 +16,8 @@ public sealed class InfiniteModePlayModeTests
         => (IEnumerator)Run("PlayTwoLevelsAndDefeat");
     [UnityTest] public IEnumerator VoluntaryExitAndNewRunKeepTheSelectedTeam()
         => (IEnumerator)Run("PlayAbandonAndRestart");
+    [UnityTest] public IEnumerator MixedSectorRouteDisplaysEventsAndStartsOnlyBattleNodes()
+        => (IEnumerator)Run("PlayMixedSectorRoute");
     [Test] public void ExistingLauncherUsesSelectedShipsWeaponsAndAppearance()
         => Run("LaunchUsesSelectedLoadouts");
     [UnityTest] public IEnumerator ConfiguredButtonStartsActualSceneAndTwoLevelsWithoutUserSaveChanges()

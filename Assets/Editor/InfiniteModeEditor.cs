@@ -5,11 +5,22 @@ using UnityEngine;
 [CustomEditor(typeof(InfiniteModeConfig))]
 public sealed class InfiniteModeConfigEditor : Editor
 {
+    private long sectorNumber = 1;
+    private float sectorProgress;
+
     public override void OnInspectorGUI()
     {
         DrawDefaultInspector();
-        if (!((InfiniteModeConfig)target).Validate(out string reason)) EditorGUILayout.HelpBox(reason, MessageType.Warning);
-        if (GUILayout.Button("Preview generated level")) InfinitePlanPreview.Open((InfiniteModeConfig)target);
+        var config = (InfiniteModeConfig)target;
+        if (!config.Validate(out string reason)) EditorGUILayout.HelpBox(reason, MessageType.Warning);
+        if (GUILayout.Button("Preview legacy level")) InfinitePlanPreview.Open(config);
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Wave Count Preview", EditorStyles.boldLabel);
+        sectorNumber = Math.Max(1L, EditorGUILayout.LongField("Sector Number", sectorNumber));
+        sectorProgress = EditorGUILayout.Slider("Sector Progress", sectorProgress, 0f, 1f);
+        if (config.waveCountSettings != null)
+            EditorGUILayout.LabelField("Wave Count", config.waveCountSettings.Calculate(sectorNumber, sectorProgress).ToString());
     }
 }
 
@@ -57,6 +68,8 @@ public sealed class InfinitePlanPreview : EditorWindow
                 if (config == null || !config.Validate(out message)) throw new InvalidOperationException(message ?? "Assign configuration.");
                 var generator = new TemplateInfiniteLevelGenerator();
                 plan = generator.Generate(seed, level, config.difficulty.Snapshot(), config.catalog);
+                if (!new TemplateInfiniteWaveSource(config).TryResolve(plan, out _, out message))
+                    throw new InvalidOperationException(message);
                 var again = generator.Generate(seed, level, config.difficulty.Snapshot(), config.catalog);
                 message = JsonUtility.ToJson(plan) == JsonUtility.ToJson(again) ? "Identical plan reproduced." : "ERROR: plans differ.";
             }
@@ -69,11 +82,12 @@ public sealed class InfinitePlanPreview : EditorWindow
         for (int i = 0; i < plan.waves.Count; i++)
         {
             var wave = plan.waves[i]; var template = config.catalog.Find(wave.templateId);
-            string name = template != null && template.prefab != null ? template.prefab.name : "Unavailable";
+            UnityEngine.Object source = template?.blueprint != null ? template.blueprint : template?.prefab;
+            string name = source != null ? source.name : "Unavailable";
             EditorGUILayout.LabelField($"Wave {i + 1}: {name}", $"seed {wave.seed}");
             EditorGUILayout.SelectableLabel(wave.templateId, GUILayout.Height(18));
-            if (GUILayout.Button("Select source in existing Wave tools") && template?.prefab != null)
-            { Selection.activeObject = template.prefab; EditorGUIUtility.PingObject(template.prefab); }
+            if (GUILayout.Button("Select source in existing Wave tools") && source != null)
+            { Selection.activeObject = source; EditorGUIUtility.PingObject(source); }
         }
         EditorGUILayout.EndScrollView();
     }

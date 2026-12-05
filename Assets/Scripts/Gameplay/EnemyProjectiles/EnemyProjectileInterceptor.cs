@@ -3,7 +3,8 @@ using UnityEngine;
 public enum EnemyProjectileDestructionPolicy : byte
 {
     FragileOnly = 0,
-    NormalAndFragile = 1
+    NormalAndFragile = 1,
+    All = 2
 }
 
 /// <summary>Declares which enemy projectiles an ability can destroy.</summary>
@@ -15,9 +16,9 @@ public interface IEnemyProjectileDestructionAbility
 public static class EnemyProjectileDestructionAbilityExtensions
 {
     public static bool CanDestroyProjectile(this IEnemyProjectileDestructionAbility ability,
-        EnemyProjectileCharacteristic characteristic)
-        => ability != null && EnemyProjectileCharacteristics.CanBeDestroyed(characteristic,
-            ability.ProjectileDestructionPolicy == EnemyProjectileDestructionPolicy.NormalAndFragile);
+        EnemyProjectileCharacteristic characteristic, bool upgrade = false)
+        => ability != null && EnemyProjectileCharacteristics.CanBeDestroyedByAbility(characteristic,
+            ability.ProjectileDestructionPolicy, upgrade);
 }
 
 /// <summary>Registered physical interceptor shared by legacy and ECS projectiles.</summary>

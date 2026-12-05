@@ -11,7 +11,7 @@ public static partial class WaveBlueprintGenerator
         public int[] cells;
     }
 
-    static void GenerateCatalog(WaveCompositionBlueprint blueprint, WaveBlueprintPlan plan)
+    static void GenerateCatalog(WaveCompositionBlueprint blueprint, WaveBlueprintPlan plan, WaveContentRepetition repetition)
     {
         var definitions = new List<SubwaveDefinition>();
         var sorted = new List<SubwaveDefinition>(blueprint.Catalog.Entries);
@@ -20,42 +20,48 @@ public static partial class WaveBlueprintGenerator
         {
             if (!d.Enabled) continue;
             var issues = d.Validate();
-            if (issues.Count == 0 && !CatalogBoundsFit(d, blueprint.Field)) issues.Add("Footprint exceeds this field or static formation/sprite bounds leave the manually authored footprint. Edit the mask/Anchor; no automatic repair is performed.");
+            if (plan.budgetEnabled && (d.BudgetCost <= 0 || !float.IsFinite(d.SelectionWeight) || d.SelectionWeight < 0f))
+                issues.Add("Budget Cost must be positive and Selection Weight must be finite and nonnegative.");
+            if (issues.Count == 0 && !WaveBlueprintBinding.HasFormationEnemies(d.SourcePrefab))
+                issues.Add("Formation has no enemies or an enemy prefab is missing.");
+            if (d.MaskBounds.width > blueprint.Field.Columns || d.MaskBounds.height > blueprint.Field.Rows)
+                issues.Add("Authored footprint exceeds the field.");
             if (issues.Count > 0) { plan.warnings.Add(d.DisplayName + " [" + d.ContentId + "]: excluded: " + string.Join("; ", issues)); continue; }
             definitions.Add(d);
         }
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var ordered = new List<WaveBlueprintGroup>(blueprint.Groups);
+        ordered.RemoveAll(group => group.copy);
         var candidatesByGroup = new Dictionary<string, List<CatalogCandidate>>(StringComparer.Ordinal);
         foreach (var g in ordered)
-            candidatesByGroup[g.id] = CatalogCandidates(definitions, blueprint.GroupCells(g.id), g.settings, blueprint.Field);
+            candidatesByGroup[g.id] = CatalogCandidates(definitions, blueprint.GroupCells(g.id), g.settings, blueprint.Field, useBudget: plan.budgetEnabled);
         ordered.Sort((a, b) => {
             int manual = (a.mode == WaveBlueprintPartitionMode.ManualPartition ? 0 : 1).CompareTo(b.mode == WaveBlueprintPartitionMode.ManualPartition ? 0 : 1);
             if (manual != 0) return manual;
             int constrained = candidatesByGroup[a.id].Count.CompareTo(candidatesByGroup[b.id].Count);
             return constrained != 0 ? constrained : string.CompareOrdinal(a.id, b.id);
         });
+        if (plan.budgetEnabled)
+        {
+            new BudgetCatalogFill(blueprint, plan, repetition).Generate(definitions, ordered, candidatesByGroup);
+            return;
+        }
         foreach (var g in ordered)
         {
             plan.processingOrder.Add(g.id);
             if (g.mode == WaveBlueprintPartitionMode.AutoPartition)
             { FillCatalog(plan, blueprint.Field, g.id, blueprint.GroupCells(g.id), g.settings, candidatesByGroup[g.id], counts); continue; }
-            var subs = new List<WaveBlueprintSubgroup>(g.subgroups);
-            subs.Sort((a, b) => {
-                int fixedFirst = b.selectionMode.CompareTo(a.selectionMode);
-                return fixedFirst != 0 ? fixedFirst : string.CompareOrdinal(a.id, b.id);
-            });
             int before = plan.placements.Count;
-            foreach (var sub in subs)
+            foreach (var sub in OrderedSubgroups(g))
             {
                 var candidates = CatalogCandidates(definitions, sub.cells, g.settings, blueprint.Field, sub.allowedSizes,
-                    sub.selectionMode == SubwaveSelectionMode.FixedSource ? sub.fixedSource : null);
+                    sub.selectionMode == SubwaveSelectionMode.FixedSource ? sub.fixedSource : null, sub.allowedRoles);
                 new Stream(plan.seed, g.id + "/" + sub.id).Shuffle(candidates);
                 CatalogCandidate chosen = null;
                 foreach (var c in candidates) if (UnderCap(c.definition, counts)) { chosen = c; break; }
                 if (chosen == null)
                 {
-                    string message = g.displayName + "/" + sub.id + ": no enabled, compatible subwave footprint fits available cells, size/ID filters and composition instance limits."
+                    string message = g.displayName + "/" + sub.id + ": no enabled, compatible subwave footprint fits available cells, size/ID/role filters and composition instance limits."
                         + (sub.selectionMode == SubwaveSelectionMode.FixedSource ? " Fixed Source is never substituted: " + sub.fixedSource.DisplayName : "");
                     if (sub.selectionMode == SubwaveSelectionMode.FixedSource) plan.errors.Add(message); else Issue(plan, g.settings, message);
                     continue;
@@ -74,8 +80,7 @@ public static partial class WaveBlueprintGenerator
         int freeCount = 0;
         foreach (var region in blueprint.FreeRegions())
         {
-            string id = WaveBlueprintGeometry.RegionId(region); var settings = blueprint.FreeSettings;
-            foreach (var item in blueprint.FreeOverrides) if (item.regionId == id) settings = item.settings;
+            string id = WaveBlueprintGeometry.RegionId(region); var settings = FreeFillSettings(blueprint, id);
             plan.processingOrder.Add(id);
             int remaining = blueprint.FreeSettings.maxSubwaves > 0 ? Mathf.Max(0, blueprint.FreeSettings.maxSubwaves - freeCount) : int.MaxValue;
             int before = plan.placements.Count;
@@ -84,6 +89,23 @@ public static partial class WaveBlueprintGenerator
             else if (settings.minSubwaves > 0 || !settings.leaveUnused) Issue(plan, settings, id + ": global Free count limit reached.");
             freeCount += plan.placements.Count - before;
         }
+    }
+
+    private static List<WaveBlueprintSubgroup> OrderedSubgroups(WaveBlueprintGroup group)
+    {
+        var subgroups = new List<WaveBlueprintSubgroup>(group.subgroups);
+        subgroups.Sort((a, b) => {
+            int fixedFirst = b.selectionMode.CompareTo(a.selectionMode);
+            return fixedFirst != 0 ? fixedFirst : string.CompareOrdinal(a.id, b.id);
+        });
+        return subgroups;
+    }
+
+    private static WaveBlueprintFillSettings FreeFillSettings(WaveCompositionBlueprint blueprint, string id)
+    {
+        foreach (var item in blueprint.FreeOverrides)
+            if (item.regionId == id) return item.settings;
+        return blueprint.FreeSettings;
     }
 
     // Translation-invariant safety check. This verifies an authored mask; it never creates one.
@@ -98,19 +120,22 @@ public static partial class WaveBlueprintGenerator
         Vector2 anchor = definition.Anchor - (Vector2)bounds.min;
         plan.placements.Add(new WaveBlueprintPlacement { groupId = "footprint", subgroupId = "validation", cells = cells.ToArray(),
             anchor = anchor, worldPosition = field.GridToWorld(anchor), source = definition.SourcePrefab });
-        return WaveBlueprintBinding.Validate(plan, false).Count == 0;
+        var warnings = new List<string>();
+        return WaveBlueprintBinding.Validate(plan, false, warnings).Count == 0 && warnings.Count == 0;
     }
 
     static List<CatalogCandidate> CatalogCandidates(List<SubwaveDefinition> definitions, List<int> area,
         WaveBlueprintFillSettings settings, WaveCompositionField field, SubwaveSizeCategories localSizes = SubwaveSizeCategories.All,
-        SubwaveDefinition fixedSource = null)
+        SubwaveDefinition fixedSource = null, SubwaveRole localRoles = SubwaveRole.None, bool useBudget = false)
     {
         var result = new List<CatalogCandidate>(); var allowed = new HashSet<int>(area);
         var origins = new List<int>(area); origins.Sort();
         var eligible = new List<SubwaveDefinition>();
         foreach (var d in definitions)
-            if ((fixedSource == null || d == fixedSource) && ((int)(settings.allowedSizes & localSizes) & (1 << (int)d.SizeCategory)) != 0
-                && (settings.allowedContentIds.Count == 0 || settings.allowedContentIds.Contains(d.ContentId))) eligible.Add(d);
+            if ((fixedSource != null ? d == fixedSource : !useBudget || d.SelectionWeight > 0f)
+                && ((int)(settings.allowedSizes & localSizes) & (1 << (int)d.SizeCategory)) != 0
+                && (settings.allowedContentIds.Count == 0 || settings.allowedContentIds.Contains(d.ContentId))
+                && d.MatchesRoles(settings.allowedRoles) && d.MatchesRoles(localRoles)) eligible.Add(d);
         int attempts = 0;
         // Round-robin sources at every possible occupied-cell origin: small alternatives are not starved by a large source.
         foreach (int cell in origins)
@@ -186,6 +211,7 @@ public static partial class WaveBlueprintGenerator
         Add(plan, field, groupId, subgroupId, d.ContentId, c.cells, c.origin + d.Anchor, interval,
             d.SourcePrefab, d.ContentId, d.ContentVersion, manual);
         var p = plan.placements[plan.placements.Count - 1];
+        if (plan.budgetEnabled) p.budgetCost = d.BudgetCost;
         p.sourceDisplayName = d.DisplayName; p.localAnchor = d.Anchor; p.footprintOrigin = c.origin;
         p.localFootprint = new Vector2Int[d.FootprintMask.Count];
         for (int i = 0; i < p.localFootprint.Length; i++) p.localFootprint[i] = d.FootprintMask[i];

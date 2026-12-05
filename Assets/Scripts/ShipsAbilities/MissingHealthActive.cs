@@ -73,7 +73,7 @@ public partial class MissingHealthActive : ActiveAbility
     private void HealFromDamage(ParentShip owner, float damage)
     {
         float heal = damage * healPercent;
-        owner.HealHealth(heal);
+        owner.RestoreHullAutomatically(heal);
     }
 
     protected override void OnDisable()

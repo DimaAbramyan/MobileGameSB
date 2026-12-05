@@ -28,8 +28,17 @@ public class CreatePlayerShips : MonoBehaviour
         }
 
         SaveData[] saveData = teamSave.AllSavesThatLoaded;
+        var shipIds = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < saveData.Length; i++)
+        {
+            if (saveData[i] != null && (string.IsNullOrEmpty(saveData[i].runShipId) || !shipIds.Add(saveData[i].runShipId)))
+            {
+                saveData[i] = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(saveData[i]));
+                saveData[i].runShipId = Guid.NewGuid().ToString("N");
+                shipIds.Add(saveData[i].runShipId);
+            }
             BuildShip(saveData[i], i);
+        }
 
         ShipSelect shipSelect = player.GetComponent<ShipSelect>();
         if (shipSelect == null)
@@ -54,6 +63,7 @@ public class CreatePlayerShips : MonoBehaviour
             player.transform);
 
         shipInstance.RunSlot = slot;
+        shipInstance.RunShipId = shipData.runShipId;
         if(contentCatalog.TryGetHull(shipData.hullContentId,shipData.shipId,out var trailHull)
             && shipInstance.TryGetComponent<ShipPixelTrailController>(out var trailController))
             trailController.ApplyTrail(trailHull.trailCatalog, shipData.trail);

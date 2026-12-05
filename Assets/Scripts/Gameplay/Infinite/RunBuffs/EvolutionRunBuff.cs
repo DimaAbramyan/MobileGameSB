@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 [Serializable]
 public sealed class EvolutionRunBuff : RunBuffDefinition
@@ -36,19 +35,11 @@ public sealed class EvolutionRunBuff : RunBuffDefinition
         if (evolution == null || level < evolution.evolutionFromLevel)
             return null;
 
-        var eligible = new List<RunBuffDefinition>();
-        foreach (var definition in catalog.Definitions)
-        {
-            if (definition.Rarity != ContentRarity.Common || !definition.SupportsMode(mode)
-                || state.GetLevel(definition.Id) >= definition.MaximumLevel
-                || !definition.CanOffer(null) && hasMatchingAbility?.Invoke(definition) != true)
-                continue;
-            eligible.Add(definition);
-        }
-        if (eligible.Count == 0) return null;
-        eligible.Sort((left, right) => StringComparer.Ordinal.Compare(left.Id, right.Id));
+        var eligible = catalog.BuildSelectionPool(ContentRarity.Common, definition => definition.SupportsMode(mode)
+            && state.GetLevel(definition.Id) < definition.MaximumLevel
+            && (definition.CanOffer(null) || hasMatchingAbility?.Invoke(definition) == true));
         var random = new InfiniteRandomStream(unchecked((ulong)(uint)seed ^ 0x45564F4C5554494FUL
             ^ (ulong)level * 0xD6E8FEB86659FD93UL));
-        return eligible[(int)(random.Next() % (uint)eligible.Count)];
+        return RunBuffCatalog.DrawUniform(eligible, ref random);
     }
 }

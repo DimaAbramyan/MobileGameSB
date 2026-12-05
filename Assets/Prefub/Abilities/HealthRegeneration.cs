@@ -15,6 +15,7 @@ public partial class HealthRegeneration : MonoBehaviour
 
     private float ElapsedTime => (isPaused ? pauseStartedAt : Time.time) - lastDamageTime;
     private bool CanRegenerate => ElapsedTime >= RecoveryInterval;
+    internal bool ShowsRecoveryProgress => regenerationEnabled && isActiveAndEnabled && !isPaused;
 
     private void Awake()
     {
@@ -49,6 +50,7 @@ public partial class HealthRegeneration : MonoBehaviour
 
     public void SetPaused(bool paused)
     {
+        paused |= parentShip != null && !parentShip.AllowsAutomaticHullRecovery;
         if (isPaused == paused)
             return;
         if (paused)
@@ -89,7 +91,7 @@ public partial class HealthRegeneration : MonoBehaviour
             return;
 
         parentShip.NotifyHealthRegenerationStarted();
-        parentShip.HealHealth(1f);
+        parentShip.RestoreHullAutomatically(Mathf.Min(1f, parentShip.MaximumHealthPoints - parentShip.CurrentHealthPoints));
         RestartCooldown();
         recoveryInProgress = parentShip.CurrentHealthPoints < parentShip.MaximumHealthPoints;
 

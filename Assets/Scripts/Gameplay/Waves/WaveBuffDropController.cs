@@ -7,6 +7,7 @@ using Zenject;
 public sealed class WaveBuffDropController : MonoBehaviour
 {
     [InjectOptional] private PlayerController playerController;
+    [InjectOptional] private EnemyManager enemyManager;
 
     [Header("Buff Count")]
     [SerializeField, Min(0)] private int minBuffs;
@@ -24,6 +25,8 @@ public sealed class WaveBuffDropController : MonoBehaviour
         if (subWaves == null || subWaves.Count == 0)
             return;
 
+        int multiplier = enemyManager?.BuffDropCountMultiplier ?? 1;
+        int baseCapacity = 0;
         for (int i = 0; i < subWaves.Count; i++)
         {
             InfoAboutSubWave subWave = subWaves[i];
@@ -35,13 +38,12 @@ public sealed class WaveBuffDropController : MonoBehaviour
             if (subWaveController == null)
                 continue;
 
-            int enemyCount = Mathf.Max(
-                0,
-                subWave.GetRewardEligibleEnemyCount());
-            subWaveController.PrepareForWave(enemyCount, this);
-            int capacity = Mathf.Min(
-                enemyCount,
-                subWaveController.MaxBuffs);
+            int enemyCount = multiplier == 1
+                ? Mathf.Max(0, subWave.GetRewardEligibleEnemyCount())
+                : CountBuffCarriers(subWave);
+            baseCapacity += Mathf.Min(enemyCount, subWaveController.MaxBuffs);
+            int capacity = ScaleCount(subWaveController.MaxBuffs, multiplier, enemyCount);
+            subWaveController.PrepareForWave(enemyCount, this, capacity);
             for (int slot = 0; slot < capacity; slot++)
                 availableSlots.Add(subWaveController);
         }
@@ -62,20 +64,20 @@ public sealed class WaveBuffDropController : MonoBehaviour
             return;
         }
 
-        int requestedMin = Mathf.Min(minBuffs, availableSlots.Count);
+        int requestedMin = Mathf.Min(minBuffs, baseCapacity);
         int requestedMax = Mathf.Min(
             Mathf.Max(minBuffs, maxBuffs),
-            availableSlots.Count);
-        if (minBuffs > availableSlots.Count)
+            baseCapacity);
+        if (minBuffs > baseCapacity)
         {
             Debug.LogWarning(
                 $"{nameof(WaveBuffDropController)} on {name} requested "
                 + $"at least {minBuffs} buffs, but subwaves can carry only "
-                + $"{availableSlots.Count}.",
+                + $"{baseCapacity} before scaling.",
                 this);
         }
 
-        int buffCount = Random.Range(requestedMin, requestedMax + 1);
+        int buffCount = ScaleCount(Random.Range(requestedMin, requestedMax + 1), multiplier, availableSlots.Count);
         for (int i = 0; i < buffCount; i++)
         {
             int slotIndex = Random.Range(0, availableSlots.Count);
@@ -85,6 +87,22 @@ public sealed class WaveBuffDropController : MonoBehaviour
             availableSlots.RemoveAt(availableSlots.Count - 1);
             targetSubWave.ReserveDropSlot();
         }
+    }
+
+    private static int ScaleCount(int count, int multiplier, int capacity) =>
+        (int)System.Math.Min((long)count * multiplier, capacity);
+
+    private static int CountBuffCarriers(InfoAboutSubWave subWave)
+    {
+        int count = Mathf.Max(0, subWave.GetRewardEligibleEnemyCount());
+        if (subWave is TrajectoryEnemySubWave trajectory)
+            return trajectory.GetConfiguredEnemyPrefab()?.CanContainBuff() == true ? count : 0;
+        if (subWave is not DirectedEnemySubWave directed) return count;
+
+        int eligible = 0;
+        for (int i = 0; i < count; i++)
+            if (directed.GetConfiguredEnemyPrefabForSlot(i)?.CanContainBuff() == true) eligible++;
+        return eligible;
     }
 
     internal bool TrySelectReward(out Buff rewardPrefab)
@@ -101,7 +119,8 @@ public sealed class WaveBuffDropController : MonoBehaviour
                 player,
                 playerController != null
                     ? playerController.GetTeamAbilityRecoveryNeed()
-                    : 0f);
+                    : 0f,
+                enemyManager?.SuppressWeaponLevelDrops == true);
         if (!runtimeWeights.TryPick(out rewardPrefab))
             return false;
 

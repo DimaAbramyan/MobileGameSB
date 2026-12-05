@@ -13,6 +13,11 @@ public sealed class SafeArea : MonoBehaviour
     [SerializeField] private bool respectBottomInset;
 
     public Rect ScreenSafeArea => Screen.safeArea;
+    internal void IncludeBottomInset()
+    {
+        respectBottomInset = true;
+        Apply();
+    }
     public event Action<Rect> OnScreenSafeAreaChanged;
 
     private void Awake()

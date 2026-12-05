@@ -10,6 +10,31 @@ public class EnemyManager
     public event Action<Enemy> OnEnemyAdded;
     public event Action<Enemy> OnEnemyDestroyed;
     public List<Enemy> enemyList { get; private set; }
+    private readonly HashSet<Enemy> anomalyHullEnemies = new();
+    private EnergyOversaturationSettings oversaturation;
+    internal bool SuppressWeaponLevelDrops { get; private set; }
+    internal int BuffDropCountMultiplier => oversaturation?.enemyBuffDropCountMultiplier ?? 1;
+    internal float AnomalyFireRateMultiplier => oversaturation?.enemyFireRateMultiplier ?? 1f;
+
+    internal void ConfigureBattleAnomalies(BattleAnomalyPlan plan)
+    {
+        if (anomalyHullEnemies.Count > 0)
+        {
+            float restore = 1f / oversaturation.enemyHullHealthMultiplier;
+            foreach (var enemy in anomalyHullEnemies)
+                if (enemy != null && !enemy.isDead) enemy.MultiplyHealth(restore);
+            anomalyHullEnemies.Clear();
+        }
+        oversaturation = plan?.Find(BattleAnomalyKind.EnergyOversaturation)?.energyOversaturation;
+        SuppressWeaponLevelDrops = plan?.Find(BattleAnomalyKind.EnergyDepletion) != null;
+    }
+
+    internal void ApplyAnomalyHull(Enemy enemy)
+    {
+        float multiplier = oversaturation?.enemyHullHealthMultiplier ?? 1f;
+        if (multiplier != 1f && anomalyHullEnemies.Add(enemy)) enemy.MultiplyHealth(multiplier);
+    }
+
     public void AddEnemy(Enemy enemy)
     {
         if (enemyList == null)
@@ -135,6 +160,7 @@ public class EnemyManager
             EnemyKillCount++;
         }
         enemyList?.Remove(enemy);
+        anomalyHullEnemies.Remove(enemy);
         OnEnemyDestroyed?.Invoke(enemy);
     }
 }

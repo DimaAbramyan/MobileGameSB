@@ -27,9 +27,10 @@ public class DealDamageManager
                 return EnemyDamageResult.None;
 
             // Resonance stores incoming energy. The actual shockwave is scaled when it hits.
-            float damage = receiver is ResonanceSphereProjectile ? projectile.GetDamage()
-                : projectile.ScaleImpactDamage(projectile.GetDamage());
+            bool storesEnergy = receiver is ResonanceSphereProjectile;
+            float damage = storesEnergy ? projectile.GetDamage() : projectile.ScaleImpactDamage(projectile.GetDamage());
             damage = ModifyOutgoingDamage(projectile.Owner, projectile.DamageType, damage);
+            if (!storesEnergy && projectile.Owner != null) damage *= projectile.Owner.RunBarrierDamageMultiplier;
 
             receiver.ReceiveProjectileDamage(projectile, damage);
             return EnemyDamageResult.None;
@@ -154,6 +155,7 @@ public class DealDamageManager
 
         float damageBeforeModifier = damage;
         damage = ModifyOutgoingDamage(owner, damageType, damage);
+        if (owner != null) damage *= owner.RunBarrierDamageMultiplier;
 
         if (damage <= 0f)
             return EnemyDamageResult.None;

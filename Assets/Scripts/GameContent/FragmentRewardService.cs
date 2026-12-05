@@ -62,13 +62,7 @@ public sealed class FragmentRewardService
                 else result.usedFallback = true;
             }
             var chosen = pool[next(pool.Count)];
-            var balance = FindBalance(data.progression.content, chosen.Id, chosen.Rarity);
-            if (balance == null)
-            {
-                balance = new ContentFragmentBalance { contentId = chosen.Id, rarity = chosen.Rarity };
-                data.progression.content.fragments.Add(balance);
-            }
-            balance.amount++;
+            GetOrCreateBalance(data.progression.content, chosen).amount++;
             var award = receipt.awards.Find(x => x.contentId == chosen.Id && x.rarity == chosen.Rarity);
             if (award == null)
             { award = new ContentFragmentBalance { contentId = chosen.Id, rarity = chosen.Rarity }; receipt.awards.Add(award); }
@@ -92,6 +86,25 @@ public sealed class FragmentRewardService
         foreach (var item in catalog.Weapons) Add(item);
         return list;
     }
+    internal static bool TryGrantBlueprint(ContentProgressSaveData data, CraftContentDefinition item)
+    {
+        if (item == null || item.IsStarterUnlocked || item.FragmentUnlockCost <= 0
+            || data.entries.Exists(entry => entry.contentId == item.Id && entry.isOwned)) return false;
+        var balance = GetOrCreateBalance(data, item);
+        if (balance.amount >= item.FragmentUnlockCost) return false;
+        balance.amount = item.FragmentUnlockCost;
+        return true;
+    }
+
+    private static ContentFragmentBalance GetOrCreateBalance(ContentProgressSaveData data, CraftContentDefinition item)
+    {
+        var balance = FindBalance(data, item.Id, item.Rarity);
+        if (balance != null) return balance;
+        balance = new ContentFragmentBalance { contentId = item.Id, rarity = item.Rarity };
+        data.fragments.Add(balance);
+        return balance;
+    }
+
     public static ContentFragmentBalance FindBalance(ContentProgressSaveData data, string id, ContentRarity rarity)
         => data.fragments.Find(x => x.contentId == id && x.rarity == rarity);
     public static FragmentRewardReceipt Failure(string id, FragmentRewardIssue issue)

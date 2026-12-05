@@ -28,6 +28,7 @@ public class UIController : MonoBehaviour
 
         private ParentShip boundShip;
         private ExtraHealthPassive boundExtraHealth;
+        private SegmentedShipVitals segmentedVitals;
         private int displayedAbilityCharges = -1;
         private bool abilityChargesCountVisible;
 
@@ -35,6 +36,9 @@ public class UIController : MonoBehaviour
         {
             Unbind();
 
+            segmentedVitals = hudRoot != null ? hudRoot.GetComponent<SegmentedShipVitals>() : null;
+            if (segmentedVitals != null)
+                hudRoot.gameObject.SetActive(ship != null);
             boundShip = ship;
             if (boundShip == null)
                 return;
@@ -45,7 +49,11 @@ public class UIController : MonoBehaviour
                 shipPreviewFill.enabled = shipIcon != null;
             }
 
-            if (healthBar == null || shieldBar == null)
+            if (segmentedVitals != null)
+            {
+                segmentedVitals.Bind(boundShip);
+            }
+            else if (!BindLegacyVitals())
             {
                 Debug.LogError(
                     "Both health and shield bars must be configured for a ship status row.");
@@ -53,6 +61,24 @@ public class UIController : MonoBehaviour
                 return;
             }
 
+            SetCooldownSliderValue(
+                healthRegenerationCooldownSlider,
+                boundShip.HealthRegenerationCooldownProgress);
+            SetCooldownSliderValue(
+                shieldRegenerationCooldownSlider,
+                boundShip.ShieldRegenerationCooldownProgress);
+            boundShip.OnHealthRegenerationCooldownProgressChanged +=
+                UpdateHealthRegenerationCooldown;
+            boundShip.OnShieldRegenerationCooldownProgressChanged +=
+                UpdateShieldRegenerationCooldown;
+            if (segmentedVitals == null)
+                boundShip.OnDied += Clear;
+            RefreshAbilityState();
+        }
+
+        private bool BindLegacyVitals()
+        {
+            if (healthBar == null || shieldBar == null) return false;
             healthBar.Setup(
                 boundShip,
                 () => boundShip.MaximumHealthPoints,
@@ -79,13 +105,13 @@ public class UIController : MonoBehaviour
             if (boundExtraHealth != null && extraHealthBar != null)
             {
                 extraHealthBar.Setup(boundShip,
-                    () => boundExtraHealth.MaximumExtraHealth,
-                    boundExtraHealth.SubscribeExtraHealth,
-                    boundExtraHealth.UnsubscribeExtraHealth,
-                    () => boundExtraHealth.ExtraHealth);
+                    () => boundExtraHealth.BarrierDisplayMaximum,
+                    boundExtraHealth.SubscribeBarrierHealth,
+                    boundExtraHealth.UnsubscribeBarrierHealth,
+                    () => boundExtraHealth.BarrierHealth);
                 boundExtraHealth.OnMaximumExtraHealthChanged += extraHealthBar.UpdateMax;
-                boundExtraHealth.SubscribeExtraHealth(UpdateExtraHealthValueText);
-                UpdateExtraHealthValueText(boundExtraHealth.ExtraHealth);
+                boundExtraHealth.SubscribeBarrierHealth(UpdateExtraHealthValueText);
+                UpdateExtraHealthValueText(boundExtraHealth.BarrierHealth);
             }
             else
             {
@@ -95,28 +121,20 @@ public class UIController : MonoBehaviour
 
             UpdateHealthValueText(boundShip.CurrentHealthPoints);
             UpdateShieldValueText(boundShip.CurrentShieldPoints);
-
-            SetCooldownSliderValue(
-                healthRegenerationCooldownSlider,
-                boundShip.HealthRegenerationCooldownProgress);
-            SetCooldownSliderValue(
-                shieldRegenerationCooldownSlider,
-                boundShip.ShieldRegenerationCooldownProgress);
-            boundShip.OnHealthRegenerationCooldownProgressChanged +=
-                UpdateHealthRegenerationCooldown;
-            boundShip.OnShieldRegenerationCooldownProgressChanged +=
-                UpdateShieldRegenerationCooldown;
-            boundShip.OnDied += Clear;
-            RefreshAbilityState();
+            return true;
         }
 
         public void Unbind()
         {
+            if (segmentedVitals != null)
+            {
+                segmentedVitals.Unbind();
+            }
             if (boundExtraHealth != null)
             {
                 if (extraHealthBar != null)
                     boundExtraHealth.OnMaximumExtraHealthChanged -= extraHealthBar.UpdateMax;
-                boundExtraHealth.UnsubscribeExtraHealth(UpdateExtraHealthValueText);
+                boundExtraHealth.UnsubscribeBarrierHealth(UpdateExtraHealthValueText);
             }
             boundExtraHealth = null;
             if (boundShip != null)
@@ -136,9 +154,15 @@ public class UIController : MonoBehaviour
                 boundShip.OnDied -= Clear;
             }
 
-            healthBar?.Clear();
-            shieldBar?.Clear();
-            extraHealthBar?.Clear();
+            if (segmentedVitals == null)
+            {
+                healthBar?.Clear();
+                shieldBar?.Clear();
+                extraHealthBar?.Clear();
+                SetValueText(healthValueText, 0f, 0f);
+                SetValueText(shieldValueText, 0f, 0f);
+                SetValueText(extraHealthValueText, 0f, 0f);
+            }
             if (shipPreviewFill != null)
             {
                 shipPreviewFill.sprite = null;
@@ -146,9 +170,6 @@ public class UIController : MonoBehaviour
             }
             SetCooldownSliderValue(ultimateAbilityCooldownSlider, 0f);
             SetAbilityChargesCount(0, false);
-            SetValueText(healthValueText, 0f, 0f);
-            SetValueText(shieldValueText, 0f, 0f);
-            SetValueText(extraHealthValueText, 0f, 0f);
             boundShip = null;
         }
 
@@ -177,7 +198,7 @@ public class UIController : MonoBehaviour
         private void UpdateExtraHealthValueText(float value)
         {
             SetValueText(extraHealthValueText, value,
-                boundExtraHealth != null ? boundExtraHealth.MaximumExtraHealth : 0f);
+                boundExtraHealth != null ? boundExtraHealth.BarrierDisplayMaximum : 0f);
         }
 
         private void UpdateHealthRegenerationCooldown(float progress)
@@ -289,6 +310,7 @@ public class UIController : MonoBehaviour
     [SerializeField] private HullCatalog hullCatalog;
     private ParentShip boundShip;
     private ExtraHealthPassive boundExtraHealth;
+    private bool started;
 
     private bool HasExplicitTeamStatusBars => playerShip1Hud != null
         || playerShip2Hud != null;
@@ -302,7 +324,12 @@ public class UIController : MonoBehaviour
             return;
 
         playerController.OnTeamShipsRevived += HandleTeamShipsRevived;
-        if (!HasTeamStatusBars)
+        if (HasTeamStatusBars)
+        {
+            playerController.OnCurrentShipChanged += HandleTeamShipChanged;
+            if (started) BindTeamStatusBars();
+        }
+        else
         {
             playerController.OnCurrentShipChanged += BindUI;
             BindCurrentShip();
@@ -311,6 +338,7 @@ public class UIController : MonoBehaviour
 
     private void Start()
     {
+        started = true;
         if (HasTeamStatusBars)
             BindTeamStatusBars();
         else
@@ -337,8 +365,11 @@ public class UIController : MonoBehaviour
     {
         if (playerController != null)
             playerController.OnTeamShipsRevived -= HandleTeamShipsRevived;
-        if (playerController != null && !HasTeamStatusBars)
+        if (playerController != null)
+        {
             playerController.OnCurrentShipChanged -= BindUI;
+            playerController.OnCurrentShipChanged -= HandleTeamShipChanged;
+        }
 
         UnbindMaxValueEvents();
 
@@ -359,6 +390,8 @@ public class UIController : MonoBehaviour
         if (HasTeamStatusBars)
             BindTeamStatusBars();
     }
+
+    private void HandleTeamShipChanged(ParentShip _) => BindTeamStatusBars();
 
     private void BindTeamStatusBars()
     {
@@ -452,10 +485,10 @@ public class UIController : MonoBehaviour
         {
             extraHealthBar.Setup(
                 ship,
-                () => extraHealth.MaximumExtraHealth,
-                extraHealth.SubscribeExtraHealth,
-                extraHealth.UnsubscribeExtraHealth,
-                () => extraHealth.ExtraHealth);
+                () => extraHealth.BarrierDisplayMaximum,
+                extraHealth.SubscribeBarrierHealth,
+                extraHealth.UnsubscribeBarrierHealth,
+                () => extraHealth.BarrierHealth);
             extraHealth.OnMaximumExtraHealthChanged += extraHealthBar.UpdateMax;
         }
         else

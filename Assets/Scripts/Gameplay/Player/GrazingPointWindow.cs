@@ -1,41 +1,62 @@
-using System.Collections.Generic;
+using System;
 
 internal sealed class GrazingPointWindow
 {
-    private readonly List<double> expirations = new(20);
-    public int Count => expirations.Count;
+    private double nextDecay;
+    public int Count { get; private set; }
 
-    public void Tick(double now, int capacity)
+    public bool Tick(double now, float interval, int pointsPerStep)
     {
-        for (int i = expirations.Count - 1; i >= 0; i--)
-            if (expirations[i] <= now) expirations.RemoveAt(i);
-        if (expirations.Count > capacity)
-            expirations.RemoveRange(0, expirations.Count - capacity);
+        if (Count == 0 || now < nextDecay) return false;
+
+        double steps = Math.Floor((now - nextDecay) / interval) + 1d;
+        double lost = steps * pointsPerStep;
+        if (lost >= Count) Clear();
+        else
+        {
+            Count -= (int)lost;
+            nextDecay += steps * interval;
+        }
+        return true;
     }
 
-    public void Add(double now, float duration, int capacity)
+    public bool Add(double now, float interval, int pointsPerStep, int capacity)
     {
-        Tick(now, capacity);
-        if (expirations.Count == capacity) expirations.RemoveAt(0);
-        expirations.Add(now + duration);
+        Tick(now, interval, pointsPerStep);
+        bool received = Count < capacity;
+        if (received) Count++;
+        nextDecay = now + interval;
+        return received;
     }
 
-    public void Clear() => expirations.Clear();
-
-    public float[] Capture(double now)
+    public void ChangeInterval(double difference)
     {
-        var remaining = new List<float>(expirations.Count);
-        foreach (double expiry in expirations)
-            if (expiry > now) remaining.Add((float)(expiry - now));
-        return remaining.ToArray();
+        if (Count > 0) nextDecay += difference;
     }
 
-    public void Restore(float[] remaining, double now, int capacity)
+    public void Limit(int capacity)
     {
-        Clear();
-        if (remaining == null) return;
-        for (int i = 0; i < remaining.Length; i++)
-            if (remaining[i] > 0f) expirations.Add(now + remaining[i]);
-        Tick(now, capacity);
+        Count = Math.Min(Count, capacity);
+        if (Count == 0) Clear();
+    }
+
+    public void LoseFraction(float fraction)
+    {
+        Count = (int)Math.Floor(Count * (1m - (decimal)fraction));
+        if (Count == 0) Clear();
+    }
+
+    public void Clear()
+    {
+        Count = 0;
+        nextDecay = 0d;
+    }
+
+    public float Remaining(double now) => Count > 0 ? (float)Math.Max(0d, nextDecay - now) : 0f;
+
+    public void Restore(int count, float remaining, double now, int capacity)
+    {
+        Count = Math.Max(0, Math.Min(count, capacity));
+        nextDecay = Count > 0 ? now + remaining : 0d;
     }
 }

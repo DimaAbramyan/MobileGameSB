@@ -23,7 +23,7 @@ public class MotherShip : Enemy
     }
     protected void Shoot()
     {
-        Timer -= Time.deltaTime * FireRateMultiplier / Timer;
+        Timer -= Time.deltaTime * FireRateMultiplier * AnomalyFireRateMultiplier / Timer;
         if (Timer <= 0)
         {
             handler.LaunchShips();

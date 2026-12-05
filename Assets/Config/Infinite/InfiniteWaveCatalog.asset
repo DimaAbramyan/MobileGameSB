@@ -15,45 +15,18 @@ MonoBehaviour:
   id: 626262feb5ccc5f43abd98cc64c40a39
   version: 1
   templates:
-  - id: 65d1267d3e45d834c8c58e6518880de8
+  - id: first-gridf
     version: 1
     enabled: 1
-    prefab: {fileID: 5142897750625784009, guid: 65d1267d3e45d834c8c58e6518880de8, type: 3}
+    prefab: {fileID: 5708986172255436071, guid: 2c74c53c5f7a2dd4785d2dd104424319, type: 3}
+    blueprint: {fileID: 11400000, guid: 601bc35716f5a9044bbf76804706fd13, type: 2}
     weight: 1
     minimumThreat: 0
-    mechanics: 1
+    mechanics: 0
     complexity: 0
     concurrentThreats: 0
     metalDrops:
-      minMetal: 35
-      maxMetal: 45
-      carrierChance: 0.5
-    metalPickupPrefab: {fileID: 3886868107388774, guid: 5fa59a7895d3c6f4abe58c09fb53f0ce, type: 3}
-  - id: 0b7195310b606044cb1672ffca526e2e
-    version: 1
-    enabled: 1
-    prefab: {fileID: 5142897750625784009, guid: 0b7195310b606044cb1672ffca526e2e, type: 3}
-    weight: 1
-    minimumThreat: 0
-    mechanics: 1
-    complexity: 0
-    concurrentThreats: 0
-    metalDrops:
-      minMetal: 35
-      maxMetal: 45
-      carrierChance: 0.5
-    metalPickupPrefab: {fileID: 3886868107388774, guid: 5fa59a7895d3c6f4abe58c09fb53f0ce, type: 3}
-  - id: 84b0caf349b208647bbe3dbbcfef5f96
-    version: 1
-    enabled: 1
-    prefab: {fileID: 5142897750625784009, guid: 84b0caf349b208647bbe3dbbcfef5f96, type: 3}
-    weight: 1
-    minimumThreat: 0
-    mechanics: 1
-    complexity: 0
-    concurrentThreats: 0
-    metalDrops:
-      minMetal: 40
-      maxMetal: 50
-      carrierChance: 0.5
-    metalPickupPrefab: {fileID: 3886868107388774, guid: 5fa59a7895d3c6f4abe58c09fb53f0ce, type: 3}
+      minMetal: 0
+      maxMetal: 0
+      carrierChance: 0
+    metalPickupPrefab: {fileID: 0}

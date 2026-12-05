@@ -24,7 +24,7 @@ public sealed class QBeamWeapon : ContinuousBeamWeapon
         return transform;
     }
 
-    protected override bool ApplyBeamEffect(Enemy enemy)
+    protected override bool ApplyBeamEffect(Enemy enemy, float damageMultiplier)
     {
         QBeamData data = weaponData as QBeamData;
         if (data == null
@@ -36,7 +36,7 @@ public sealed class QBeamWeapon : ContinuousBeamWeapon
         enemyDebuffController.Apply(
             enemy,
             data.DisintegrationDebuffConfig,
-            data.GetChargePerHit(Level) * enemy.QBeamChargeMultiplier,
+            data.GetChargePerHit(Level) * enemy.QBeamChargeMultiplier * damageMultiplier,
             Owner);
         return true;
     }

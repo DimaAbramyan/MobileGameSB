@@ -11,6 +11,8 @@ public partial class ParentShip : MonoBehaviour, iDamagable
     public const int MaxWeaponLevel = 10;
     public const float EnemyHitDamage = 1f;
     private const float HitInvulnerabilityDuration = 0.5f;
+    private const float InfiniteHullHitInvulnerabilityDuration = 5f;
+    private const float InfiniteHullHitClearRadiusMultiplier = 1.5f;
 
     [Inject] SoundManager soundManager;
     [Inject] AudioDatabase audioDatabase;
@@ -34,11 +36,18 @@ public partial class ParentShip : MonoBehaviour, iDamagable
     [Header("Health Damage")]
     [SerializeField, Min(0f), Tooltip("Clears all enemy projectile types in this radius after health damage. 0 disables the clear.")]
     private float healthDamageProjectileClearRadius = 1.75f;
-    public float HealthDamageProjectileClearRadius => Mathf.Max(0f, healthDamageProjectileClearRadius)
+    private bool IsInfiniteBattle => LevelLoader.SelectedMode == BattleMode.Infinite;
+    internal bool AllowsAutomaticHullRecovery => !IsInfiniteBattle && (waveManager == null || waveManager.IsBattleFinished);
+    private float BaseDamageProjectileClearRadius => Mathf.Max(0f, healthDamageProjectileClearRadius)
         * WeaponRunModifiers.HitProjectileClearRadius;
+    public float HealthDamageProjectileClearRadius => BaseDamageProjectileClearRadius
+        * (IsInfiniteBattle ? InfiniteHullHitClearRadiusMultiplier : 1f);
     internal float AnomalyProjectileDamageMultiplier { get; set; } = 1f;
     [HideInInspector] public bool IsVisible;
     public bool IsDestroyed { get; private set; }
+    private ExtraHealthPassive barriers;
+    private bool applyingIncomingDamage;
+    private EnemyDamageProfile incomingDamageProfile;
     private HealthRegeneration healthRegeneration;
     private ShieldRegeneration shieldRegeneration;
 
@@ -60,7 +69,7 @@ public partial class ParentShip : MonoBehaviour, iDamagable
     public float MaximumHealthPoints
     {
         get => (ShieldsSuppressed ? SuppressedHull(baseBattleHull * runBuffHullMultiplier, anomalyHullMultiplier)
-            : baseBattleHull * runBuffHullMultiplier) + selfAssemblyHullBonus;
+            : baseBattleHull * runBuffHullMultiplier);
         private set => baseBattleHull = value;
     }
     public float MaximumShieldPoints
@@ -77,7 +86,9 @@ public partial class ParentShip : MonoBehaviour, iDamagable
         ShieldsSuppressed = suppress;
         anomalyHullMultiplier = suppress ? multiplier : 1f;
         CurrentShieldPoints = 0f;
-        CurrentHealthPoints = fraction * MaximumHealthPoints;
+        CurrentHealthPoints = IsInfiniteBattle
+            ? Mathf.Min(CurrentHealthPoints, MaximumHealthPoints)
+            : fraction * MaximumHealthPoints;
         OnMaxHealthChanged?.Invoke(MaximumHealthPoints);
         OnMaxShieldChanged?.Invoke(MaximumShieldPoints);
         shieldRegeneration?.RestartCooldown();
@@ -95,6 +106,10 @@ public partial class ParentShip : MonoBehaviour, iDamagable
         healthRegenerationCooldownProgress;
     public float ShieldRegenerationCooldownProgress =>
         shieldRegenerationCooldownProgress;
+    internal float HullRecoveryDisplayProgress => !IsDestroyed && AllowsAutomaticHullRecovery && !IsVisible
+        && healthRegeneration != null && healthRegeneration.ShowsRecoveryProgress ? HealthRegenerationCooldownProgress : 0f;
+    internal float ShieldRecoveryDisplayProgress => !IsDestroyed && !ShieldsSuppressed
+        && shieldRegeneration != null && shieldRegeneration.ShowsRecoveryProgress ? ShieldRegenerationCooldownProgress : 0f;
     public Collider2D DamageHitboxCollider
     {
         get
@@ -165,10 +180,10 @@ public partial class ParentShip : MonoBehaviour, iDamagable
     #region Initialization
     public virtual void Awake()
     {
-        ExtraHealthPassive extraHealth = GetComponent<ExtraHealthPassive>();
-        if (extraHealth == null)
-            extraHealth = gameObject.AddComponent<ExtraHealthPassive>();
-        extraHealth.Init(this);
+        barriers = GetComponent<ExtraHealthPassive>();
+        if (barriers == null)
+            barriers = gameObject.AddComponent<ExtraHealthPassive>();
+        barriers.Init(this);
         healthRegeneration = GetComponent<HealthRegeneration>();
         shieldRegeneration = GetComponent<ShieldRegeneration>();
         CacheDamageHitboxCollider();
@@ -249,6 +264,12 @@ public partial class ParentShip : MonoBehaviour, iDamagable
         }
     }
 
+    internal void RestoreHullAutomatically(float amount)
+    {
+        if (AllowsAutomaticHullRecovery && !IsDestroyed && amount > 0f)
+            HealHealth(amount);
+    }
+
     public virtual void HealShield(float heal)
     {
         CurrentShieldPoints += heal;
@@ -308,9 +329,12 @@ public partial class ParentShip : MonoBehaviour, iDamagable
     public void AddMaxHealthPoints(float addedHealth)
     {
         baseBattleHull += addedHealth;
-        if (ShieldsSuppressed) CurrentHealthPoints = Mathf.Min(CurrentHealthPoints, MaximumHealthPoints);
+        bool restoreHull = AllowsAutomaticHullRecovery;
+        if (ShieldsSuppressed || !restoreHull)
+            CurrentHealthPoints = Mathf.Min(CurrentHealthPoints, MaximumHealthPoints);
         OnMaxHealthChanged?.Invoke(MaximumHealthPoints);
-        HealHealth(addedHealth * runBuffHullMultiplier);
+        if (restoreHull)
+            HealHealth(addedHealth * runBuffHullMultiplier);
     }
 
     public void AddMaxShieldPoints(float addedShield)
@@ -320,6 +344,10 @@ public partial class ParentShip : MonoBehaviour, iDamagable
         HealShield(addedShield * runBuffShieldMultiplier);
     }
     #endregion
+
+    public float GetBarrier(ShipBarrierType type) => barriers?.GetBarrier(type) ?? 0f;
+    public float AddBarrier(ShipBarrierType type, float amount) => barriers?.AddBarrier(type, amount) ?? 0f;
+    public float RemoveBarrier(ShipBarrierType type, float amount) => barriers?.RemoveBarrier(type, amount) ?? 0f;
 
     #region Damage
     public virtual void TakeDamage(float damage)
@@ -347,11 +375,19 @@ public partial class ParentShip : MonoBehaviour, iDamagable
     private bool ApplyIncomingDamage(float damage, bool useConfiguredDamage, EnemyDamageType type = EnemyDamageType.Default,
         bool periodic = false)
     {
-        if (IsDestroyed || damage <= 0f)
-            return false;
-        if (IsIntangible || IsDamageInvulnerable)
-            return false;
+        if (applyingIncomingDamage || IsDestroyed || !float.IsFinite(damage) || damage <= 0f
+            || IsIntangible || IsDamageInvulnerable) return false;
+        applyingIncomingDamage = true;
+        try
+        {
+            incomingDamageProfile = EnemyDamageProfiles.Get(type);
+            return ResolveIncomingDamage(damage, useConfiguredDamage, type, periodic);
+        }
+        finally { applyingIncomingDamage = false; }
+    }
 
+    private bool ResolveIncomingDamage(float damage, bool useConfiguredDamage, EnemyDamageType type, bool periodic)
+    {
         if (playerController == null)
             playerController = GetComponentInParent<PlayerController>();
 
@@ -373,48 +409,71 @@ public partial class ParentShip : MonoBehaviour, iDamagable
                 damage = handler.Invoke(damage);
         }
 
-        if (damage <= 0f)
+        if (!float.IsFinite(damage) || damage <= 0f || IsDestroyed || IsDamageInvulnerable)
             return false;
 
-        var profile = EnemyDamageProfiles.Get(type);
-        if (CurrentShieldPoints > 0 && profile.ShieldBypassFraction <= 0f)
-        {
-            damage *= profile.ShieldMultiplier;
-            float shieldBeforeDamage = CurrentShieldPoints;
-            CurrentShieldPoints -= damage;
-            float shieldDamage = shieldBeforeDamage - CurrentShieldPoints;
-            analytics?.Damage(shieldDamage, 0f, type);
-            if (shieldDamage > 0f && WeaponRunModifiers.ClearProjectilesOnShieldDamage)
-                ClearNearbyEnemyProjectiles();
-            GrantDamageInvulnerability(HitInvulnerabilityDuration);
-            OnDamageTaken?.Invoke(damage);
-            return true;
-        }
+        float shieldBefore = CurrentShieldPoints;
+        float shieldDamage = Mathf.Min(shieldBefore, damage * incomingDamageProfile.ShieldMultiplier);
+        float remaining = AfterShield(damage, shieldBefore, incomingDamageProfile.ShieldMultiplier);
+        CurrentShieldPoints -= shieldDamage;
+        shieldDamage = shieldBefore - CurrentShieldPoints;
+        bool shieldBroken = shieldDamage > 0f && CurrentShieldPoints <= 0f;
 
-        damage *= profile.HullMultiplier;
-        float healthBeforeDamage = CurrentHealthPoints;
-        CurrentHealthPoints -= damage;
-        analytics?.Damage(0f, healthBeforeDamage - CurrentHealthPoints, type);
-        if (CurrentHealthPoints < healthBeforeDamage)
+        float temporaryBefore = GetBarrier(ShipBarrierType.Temporary);
+        float temporaryDamage = RemoveBarrier(ShipBarrierType.Temporary, remaining);
+        remaining -= temporaryDamage;
+        float permanentBefore = GetBarrier(ShipBarrierType.Permanent);
+        float permanentDamage = RemoveBarrier(ShipBarrierType.Permanent, remaining);
+        remaining -= permanentDamage;
+
+        float hullAttempt = remaining * incomingDamageProfile.HullMultiplier;
+        float healthBefore = CurrentHealthPoints;
+        float healthAfter = Mathf.Max(0f, healthBefore - hullAttempt);
+        float hullDamage = Mathf.Approximately(healthBefore, healthAfter) ? 0f : healthBefore - healthAfter;
+        if (hullDamage > 0f || !IsInfiniteBattle)
+            GrantDamageInvulnerability(IsInfiniteBattle ? InfiniteHullHitInvulnerabilityDuration : HitInvulnerabilityDuration);
+        CurrentHealthPoints = healthAfter;
+
+        bool barrierUnitLost = BarrierUnitLost(temporaryBefore, temporaryDamage)
+            || BarrierUnitLost(permanentBefore, permanentDamage);
+        if (shieldBroken || barrierUnitLost)
+            runBuffs?.RecordDefenseLoss(this, shieldBroken, barrierUnitLost);
+
+        analytics?.Damage(shieldDamage, hullDamage, type);
+        if (shieldDamage > 0f || hullDamage > 0f)
+            playerController?.ApplyGrazingDamageLoss();
+        if (hullDamage > 0f)
         {
             runBuffs?.RecordHullDamage(RunSlot);
-            OnHealthDamageTaken?.Invoke(healthBeforeDamage - CurrentHealthPoints);
-            ClearNearbyEnemyProjectiles();
+            OnHealthDamageTaken?.Invoke(hullDamage);
+            ClearNearbyEnemyProjectiles(HealthDamageProjectileClearRadius, BaseDamageProjectileClearRadius);
         }
-        GrantDamageInvulnerability(HitInvulnerabilityDuration);
-        OnDamageTaken?.Invoke(damage);
+        else if (shieldDamage > 0f && WeaponRunModifiers.ClearProjectilesOnShieldDamage)
+            ClearNearbyEnemyProjectiles(BaseDamageProjectileClearRadius);
 
-        OnDamageDealt?.Invoke(damage);
-
-        if (CurrentHealthPoints <= 0)
-            Dying();
-
+        OnDamageTaken?.Invoke(shieldDamage + temporaryDamage + permanentDamage + hullDamage);
+        if (hullAttempt > 0f) OnDamageDealt?.Invoke(hullAttempt);
+        if (CurrentHealthPoints <= 0f) Dying();
         return true;
     }
 
-    private void ClearNearbyEnemyProjectiles()
+    private static bool BarrierUnitLost(float before, float damage)
+        => damage > 0f && Mathf.Ceil(before - damage) < Mathf.Ceil(before);
+
+    internal bool IsIncomingDamageLethal(float damage)
     {
-        float radius = HealthDamageProjectileClearRadius;
+        var profile = applyingIncomingDamage ? incomingDamageProfile : EnemyDamageProfiles.Get(EnemyDamageType.Default);
+        double remaining = AfterShield(damage, CurrentShieldPoints, profile.ShieldMultiplier)
+            - (double)GetBarrier(ShipBarrierType.Temporary) - GetBarrier(ShipBarrierType.Permanent);
+        return remaining > 0d && remaining * profile.HullMultiplier >= CurrentHealthPoints;
+    }
+
+    // Shield and hull multipliers apply to their own layers. Barriers spend unscaled damage.
+    private static float AfterShield(float damage, float shield, float shieldMultiplier)
+        => damage * shieldMultiplier <= shield ? 0f : Mathf.Max(0f, damage - shield / shieldMultiplier);
+
+    private void ClearNearbyEnemyProjectiles(float radius, float? laserRadius = null)
+    {
         if (radius <= 0f || enemyProjectileCollisionRegistry?.AnomalyProtectsProjectiles == true) return;
         Vector2 center = transform.position;
         if (WeaponRunModifiers.ClearProjectilesOnShieldDamage && Application.isPlaying)
@@ -428,9 +487,9 @@ public partial class ParentShip : MonoBehaviour, iDamagable
             EnemyProjectile projectile = hits[i].GetComponentInParent<EnemyProjectile>();
             if (projectile != null
                 && ((Vector2)projectile.transform.position - center).sqrMagnitude <= radiusSquared)
-                projectile.TryDestroyByAbility(true);
+                projectile.TryDestroyByPlayer(destroysNormal: true);
         }
-        enemyProjectileCollisionRegistry?.ClearEnemyProjectiles(center, radius);
+        enemyProjectileCollisionRegistry?.ClearEnemyProjectiles(center, radius, laserRadius: laserRadius);
     }
 
     private void GrantDamageInvulnerability(float duration)
@@ -645,6 +704,7 @@ public partial class ParentShip : MonoBehaviour, iDamagable
         if (IsDestroyed)
             return;
         IsDestroyed = true;
+        RemoveBarrier(ShipBarrierType.Temporary, float.MaxValue);
         CurrentHealthPoints = 0f;
         CurrentShieldPoints = 0f;
         OnDied?.Invoke();

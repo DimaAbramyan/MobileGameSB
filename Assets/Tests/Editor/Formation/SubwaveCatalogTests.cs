@@ -5,6 +5,7 @@ public sealed class SubwaveCatalogTests
 {
     static void Run(string name) { try { Type.GetType("SubwaveCatalogRegression, Assembly-CSharp-Editor",true).GetMethod(name).Invoke(null,null); } catch(TargetInvocationException e) { throw e.InnerException; } }
     [Test] public void Identity() => Run("Identity");
+    [Test] public void ContentRepetition() => Run("ContentRepetition");
     [Test] public void MaskValidation() => Run("MaskValidation");
     [Test] public void ConnectedShapes() => Run("ConnectedShapes");
     [Test] public void Compatibility() => Run("Compatibility");
@@ -13,6 +14,14 @@ public sealed class SubwaveCatalogTests
     [Test] public void FixedSource() => Run("FixedSource");
     [Test] public void DisabledAndFilters() => Run("DisabledAndFilters");
     [Test] public void LocalSizeFilter() => Run("LocalSizeFilter");
+    [Test] public void BudgetReservesRequiredGroupsAndCopies() => Run("BudgetReservesRequiredGroupsAndCopies");
+    [Test] public void BudgetWeightsAndManualSlots() => Run("BudgetWeightsAndManualSlots");
+    [Test] public void BudgetCountsRotatedFreeCopies() => Run("BudgetCountsRotatedFreeCopies");
+    [Test] public void BudgetUtilizationRetriesAndKeepsBestPreview() => Run("BudgetUtilizationRetriesAndKeepsBestPreview");
+    [Test] public void BlueprintCatalogWeightsAndFallback() => Run("BlueprintCatalogWeightsAndFallback");
+    [Test] public void DifficultyCurveBudgets() => Run("DifficultyCurveBudgets");
+    [Test] public void RolesFilterAutomaticAndFree() => Run("RolesFilterAutomaticAndFree");
+    [Test] public void RolesFilterManualAndFixedSource() => Run("RolesFilterManualAndFixedSource");
     [Test] public void AutomaticRealPacking() => Run("AutomaticRealPacking");
     [Test] public void AlternativeSearch() => Run("AlternativeSearch");
     [Test] public void LimitsAndAttempts() => Run("LimitsAndAttempts");
@@ -23,6 +32,7 @@ public sealed class SubwaveCatalogTests
     [Test] public void PlanMetadata() => Run("PlanMetadata");
     [Test] public void AnchorCoordinates() => Run("AnchorCoordinates");
     [Test] public void TimeInheritance() => Run("TimeInheritance");
+    [Test] public void CopiedCatalogPlacementMatchesPreviewAndRuntime() => Run("CopiedCatalogPlacementMatchesPreviewAndRuntime");
     [Test] public void PersistenceAndUndo() => Run("PersistenceAndUndo");
     [Test] public void Preview() => Run("Preview");
 }

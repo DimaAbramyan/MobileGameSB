@@ -83,6 +83,23 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
     { compositionSpawners.Remove(id); compositionBurstRequests.Remove(id); }
 
     [Inject] private PlayerController playerController;
+    [InjectOptional] private RunBuffManager runBuffs;
+    [InjectOptional] private MetalPickupController metalPickups;
+    private MetalPickup projectileMetalPrefab;
+
+    internal void ConfigureProjectileMetal(MetalPickup prefab) => projectileMetalPrefab = prefab;
+
+    internal bool AnnihilationActive => !battleStopped && runBuffs?.AnnihilationActive == true;
+
+    internal bool ProjectileMetalActive => !battleStopped && projectileMetalPrefab != null && metalPickups != null
+        && runBuffs?.ProjectileMetalPerDestruction > 0;
+
+    internal void DropProjectileMetal(Vector3 position)
+    {
+        if (!battleStopped && projectileMetalPrefab != null && metalPickups != null
+            && runBuffs?.ProjectileMetalPerDestruction is int amount && amount > 0)
+            metalPickups.SpawnStack(projectileMetalPrefab, position, amount);
+    }
 
 #if UNITY_EDITOR || ANDROID_PERFORMANCE_SUITE
     private World performanceWorld;
@@ -194,9 +211,33 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
         return configId;
     }
 
+    [InjectOptional] private PlayerProjectileEcsSpawner reversalSpawner;
+    private readonly List<Vector3> reversalPositions = new();
+    internal bool ReversalActive => !battleStopped && !AnomalyProtectsProjectiles && reversalSpawner != null
+        && playerController != null && playerController.CurrentShip != null
+        && playerController.CurrentShip.WeaponRunModifiers.Reversal != null;
+
+    internal void QueueReversal(Vector3 position)
+    {
+        if (ReversalActive) reversalPositions.Add(position);
+    }
+
+    private void SpawnQueuedReversals()
+    {
+        if (reversalPositions.Count == 0) return;
+        if (ReversalActive)
+        {
+            var owner = playerController.CurrentShip;
+            if (!owner.IsDestroyed)
+                owner.WeaponRunModifiers.Reversal.Spawn(reversalSpawner, reversalPositions, owner);
+        }
+        reversalPositions.Clear();
+    }
+
     private bool battleStopped;
     public void ClearForLevelTransition()
     {
+        reversalPositions.Clear();
         if (battleStopped || entityWorld == null || !entityWorld.IsCreated || !entityManager.Exists(registryEntity)) return;
         entityManager.CompleteAllTrackedJobs();
         entityManager.GetBuffer<EnemyProjectileResolutionEvent>(registryEntity).Clear();
@@ -210,6 +251,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
     public void StopBattle()
     {
         battleStopped = true;
+        reversalPositions.Clear();
         enabled = false;
         if (entityWorld == null || !entityWorld.IsCreated || !entityManager.Exists(registryEntity)) return;
         entityManager.GetBuffer<EnemyProjectileResolutionEvent>(registryEntity).Clear();
@@ -226,6 +268,15 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
         ResolveEvents();
         if (battleStopped) return;
         ResolveBurstSpawnRequests();
+        SpawnQueuedReversals();
+        var flags = entityManager.GetComponentData<EnemyProjectileCollisionRegistryTag>(registryEntity);
+        byte reversal = ReversalActive ? (byte)1 : (byte)0;
+        byte metal = ProjectileMetalActive ? (byte)1 : (byte)0;
+        byte annihilation = AnnihilationActive ? (byte)1 : (byte)0;
+        if (flags.CaptureReversalPositions != reversal || flags.CaptureMetalDropPositions != metal
+            || flags.UpgradeAbilityDestruction != annihilation)
+            entityManager.SetComponentData(registryEntity, new EnemyProjectileCollisionRegistryTag
+                { CaptureReversalPositions = reversal, CaptureMetalDropPositions = metal, UpgradeAbilityDestruction = annihilation });
         UpdateTargetSnapshot();
     }
 
@@ -288,7 +339,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
         }
     }
 
-    public void ClearEnemyProjectiles(Vector2 center, float radius, bool systemCleanup = false)
+    public void ClearEnemyProjectiles(Vector2 center, float radius, bool systemCleanup = false, float? laserRadius = null)
     {
         if (radius <= 0f || !EnsureRegistryEntity()) return;
         using EntityQuery query = entityManager.CreateEntityQuery(
@@ -313,14 +364,15 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
             {
                 var beam = entityManager.GetComponentData<EnemyLaserState>(entity);
                 if (!EnemyLaserGeometryUtility.Hits(beam, new EnemyProjectileCollisionTarget
-                    { IsCircle = 1, Center = origin, PreviousCenter = origin, Radius = radius })) continue;
+                    { IsCircle = 1, Center = origin, PreviousCenter = origin, Radius = laserRadius ?? radius })) continue;
             }
             else if (math.distancesq(position, origin) > radiusSquared) continue;
             // Resolve through normal ECS cleanup without structural changes while
             // this registry may be consuming its damage-event buffer.
             entityManager.SetComponentData(entity, new EnemyProjectileResolution
             {
-                Kind = EnemyProjectileResolutionKind.Expired
+                Kind = EnemyProjectileResolutionKind.Expired,
+                DestroyedByPlayer = systemCleanup ? (byte)0 : (byte)1
             });
         }
     }
@@ -366,6 +418,11 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
         for (int index = 0; index < events.Length; index++)
         {
             EnemyProjectileResolutionEvent resolutionEvent = events[index];
+            if (resolutionEvent.DropsMetal != 0)
+                DropProjectileMetal(new Vector3(resolutionEvent.Position.x, resolutionEvent.Position.y, resolutionEvent.Position.z));
+            if (resolutionEvent.HasPosition != 0
+                && resolutionEvent.Kind is EnemyProjectileResolutionKind.Purged or EnemyProjectileResolutionKind.Intercepted)
+                QueueReversal(new Vector3(resolutionEvent.Position.x, resolutionEvent.Position.y, resolutionEvent.Position.z));
             if (!targetsById.TryGetValue(
                     resolutionEvent.TargetId,
                     out RegisteredTarget target))
@@ -509,7 +566,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
                 {
                     TargetId = target.Id,
                     Kind = target.Kind,
-                    DestroysNormal = target.Interceptor.DestroysNormalProjectiles ? (byte)1 : (byte)0,
+                    DestructionPolicy = target.Interceptor.ProjectileDestructionPolicy,
                     IsCircle = 1,
                     PreviousCenter = new float2(previousCenter.x, previousCenter.y),
                     Center = new float2(center.x, center.y),
@@ -527,7 +584,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
                 snapshot.Add(new EnemyProjectileCollisionTarget
                 {
                     TargetId = target.Id, Kind = target.Kind,
-                    DestroysNormal = target.Interceptor.DestroysNormalProjectiles ? (byte)1 : (byte)0,
+                    DestructionPolicy = target.Interceptor.ProjectileDestructionPolicy,
                     IsBox = 1,
                     PreviousCenter = new float2(previousBoxCenter.x, previousBoxCenter.y),
                     Center = new float2(boxCenter.x, boxCenter.y),
@@ -552,7 +609,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
                 {
                     TargetId = target.Id,
                     Kind = target.Kind,
-                    DestroysNormal = target.Interceptor != null && target.Interceptor.DestroysNormalProjectiles ? (byte)1 : (byte)0,
+                    DestructionPolicy = target.Interceptor != null ? target.Interceptor.ProjectileDestructionPolicy : default,
                     IsCircle = isHullCircle ? (byte)1 : (byte)0,
                     PreviousCenter = hullCenter,
                     Center = hullCenter,
@@ -590,6 +647,7 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
         var travel = new float2(displacement.x, displacement.y);
         var previous = new EnemyProjectilePreviousPosition { Value = new float2(bounds.center.x, bounds.center.y) };
         var end = previous.Value + travel;
+        bool hit;
         if (target.IsCircle != 0 && projectile is BoxCollider2D or CapsuleCollider2D)
         {
             // Move the ship circle against the stationary projectile shape in relative coordinates.
@@ -598,12 +656,17 @@ public sealed class EnemyProjectileCollisionRegistry : MonoBehaviour
             box.TargetId = target.TargetId;
             box.GrazingPadding = target.GrazingPadding;
             box.GrazingEligible = target.GrazingEligible;
-            radius = target.Radius;
             previous.Value = target.Center;
             end = previous.Value - travel;
+            hit = ProjectileInterceptorSystem.IntersectsPortalSweep(previous, end, box, target.Radius + box.Radius);
+            radius = target.Radius * Mathf.Max(1f, target.GrazingShapeScale);
             target = box;
         }
-        bool hit = ProjectileInterceptorSystem.IntersectsPortalSweep(previous, end, target, radius + (target.IsBox != 0 ? target.Radius : 0f));
+        else
+        {
+            hit = ProjectileInterceptorSystem.IntersectsPortalSweep(previous, end, target,
+                radius + (target.IsBox != 0 ? target.Radius : 0f));
+        }
         if (GrazingGeometry.Resolve(ref pass, target, previous, end, radius, hit))
             playerController.TryAwardGrazing(ship);
     }

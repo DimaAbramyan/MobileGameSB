@@ -213,6 +213,20 @@ public sealed class PlayerResourceWallet
         if (notifyAdded && Chip > oldChip) OnResourceAdded?.Invoke(GetResourceInternal(ResourceKind.Chip), Chip - oldChip);
     }
 
+    internal static bool TryApplyDelta(ResourceSaveData balance, int metal, int gold, int chips, out string reason)
+    {
+        long nextMetal = (long)balance.metal + metal, nextGold = (long)balance.gold + gold,
+            nextChips = (long)balance.cores + chips;
+        reason = "Insufficient resources or wallet limit reached.";
+        if (nextMetal is < 0 or > int.MaxValue || nextGold is < 0 or > int.MaxValue
+            || nextChips is < 0 or > int.MaxValue) return false;
+        balance.metal = (int)nextMetal;
+        balance.gold = (int)nextGold;
+        balance.cores = (int)nextChips;
+        reason = null;
+        return true;
+    }
+
     private void NotifyChanged()
     {
         PlayerResource metal = GetResourceInternal(ResourceKind.Metal);

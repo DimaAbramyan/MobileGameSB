@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 138622c104c77ea4f9380eb81d842299, type: 3}
+  m_Name: InfiniteEventCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteEventCatalog
+  eventPrefab: {fileID: 4667014229636044997, guid: eb342ade6cb9f5b4c9edbde9c5d83d79, type: 3}
+  events:
+  - {fileID: 11400000, guid: 8407755bbe57e3c429d661935898833c, type: 2}
+  - {fileID: 11400000, guid: 14152a6d93b60df4a9a67b3e8d8cc024, type: 2}

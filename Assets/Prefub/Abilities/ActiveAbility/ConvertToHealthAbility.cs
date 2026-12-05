@@ -61,7 +61,7 @@ public partial class ConvertToHealthAbility : ActiveAbility, IShipFullDamageProt
         if (damage <= 0 || ship == null || activeRoutine != null || AbilityMode != UltimateAbilityMode.Charges && cooldownTimer > 0)
             return damage;
 
-        if (!IsLethalDamage(damage))
+        if (!ship.IsIncomingDamageLethal(damage))
             return damage;
 
         bool activated = AbilityMode == UltimateAbilityMode.Charges
@@ -69,19 +69,12 @@ public partial class ConvertToHealthAbility : ActiveAbility, IShipFullDamageProt
         return activated ? ConvertDamageToHeal(damage) : damage;
     }
 
-    bool IsLethalDamage(float damage)
-    {
-        float health = Mathf.Max(0f, ship.CurrentHealthPoints);
-        float shield = Mathf.Max(0f, ship.CurrentShieldPoints);
-        return damage >= health + shield;
-    }
-
     float ConvertDamageToHeal(float damage)
     {
         if (damage <= 0)
             return damage;
 
-        ship.HealHealth(damage);
+        ship.RestoreHullAutomatically(damage);
 
         return 0f;
     }

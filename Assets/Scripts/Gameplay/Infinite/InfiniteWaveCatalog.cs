@@ -10,6 +10,8 @@ public sealed class InfiniteWaveTemplate
     public int version = 1;
     public bool enabled = true;
     public GameObject prefab;
+    [Tooltip("Optional Catalog-mode matrix. Assign a prefab with an enabled Wave Composition to execute it.")]
+    public WaveCompositionBlueprint blueprint;
     [Min(0)] public float weight = 1;
     [Min(0)] public float minimumThreat;
     public InfiniteMechanics mechanics = InfiniteMechanics.Basic;
@@ -18,6 +20,20 @@ public sealed class InfiniteWaveTemplate
     public int concurrentThreats;
     public WaveMetalDropSettings metalDrops;
     public MetalPickup metalPickupPrefab;
+
+    internal bool HasPlayableSource(out string reason)
+    {
+        reason = null;
+        if (blueprint != null)
+        {
+            if (blueprint.SourceMode != WaveBlueprintSourceMode.Catalog
+                || prefab == null || !prefab.TryGetComponent(out WaveComposition composition) || !composition.enabled)
+                reason = "Matrix template requires a Catalog-mode Blueprint and an enabled Wave Composition on its prefab: " + id;
+        }
+        else if (prefab == null || (prefab.GetComponent<IWaveEncounter>() == null && prefab.GetComponent<InfoAboutSubWave>() == null))
+            reason = "Infinite template requires an existing Wave/InfoAboutSubWave encounter: " + id;
+        return reason == null;
+    }
 }
 
 [CreateAssetMenu(menuName = "Game/Infinite/Wave Catalog")]
@@ -40,8 +56,7 @@ public sealed class InfiniteWaveCatalog : ScriptableObject
             if (!float.IsFinite(entry.weight) || entry.weight < 0 || !float.IsFinite(entry.minimumThreat)
                 || entry.minimumThreat < 0 || entry.complexity < 0 || entry.concurrentThreats < 0)
             { reason = "Infinite template has invalid weights or constraints: " + entry.id; return false; }
-            if (entry.enabled && entry.weight > 0 && !IsPlayable(entry.prefab))
-            { reason = "Infinite template requires an existing Wave/InfoAboutSubWave encounter: " + entry.id; return false; }
+            if (entry.enabled && entry.weight > 0 && !entry.HasPlayableSource(out reason)) return false;
         }
         return true;
     }
@@ -64,14 +79,12 @@ public sealed class InfiniteWaveCatalog : ScriptableObject
         {
             var entry = wave != null ? Find(wave.templateId) : null;
             // Weight/enabled changes never reroll an already saved plan. Missing/revised content must be resolved explicitly.
-            if (entry == null || entry.version != wave.templateVersion || !IsPlayable(entry.prefab))
+            if (entry == null || entry.version != wave.templateVersion)
             { reason = "Saved Infinite template is missing or incompatible: " + wave?.templateId; return false; }
+            if (!entry.HasPlayableSource(out reason)) return false;
             result.Add(entry.prefab);
         }
         waves = result;
         return true;
     }
-
-    private static bool IsPlayable(GameObject prefab) => prefab != null
-        && (prefab.GetComponent<IWaveEncounter>() != null || prefab.GetComponent<InfoAboutSubWave>() != null);
 }

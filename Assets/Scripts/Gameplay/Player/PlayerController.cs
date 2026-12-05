@@ -8,6 +8,7 @@ using Zenject;
 
 public partial class PlayerController : MonoBehaviour, ISerializationCallbackReceiver
 {
+    internal ParentShip GetLowestHealthShip() => shipSelect?.GetLowestHealthShip();
     [InjectOptional] private Game.Infrastructure.Analytics.GameplayAnalytics analytics;
     private ParentShip currentShip;
     public ParentShip CurrentShip => currentShip;
@@ -120,6 +121,7 @@ public partial class PlayerController : MonoBehaviour, ISerializationCallbackRec
 
     private void FixedUpdate()
     {
+        CollectWithinOriginalHitbox();
         SynchronizeMovementMode();
         if (MovementLocked || UsesDirectMovement)
             return;
@@ -343,7 +345,13 @@ public partial class PlayerController : MonoBehaviour, ISerializationCallbackRec
     private void MoveDirectly(Vector3 next, Camera camera, float deltaTime)
     {
         Vector3 position = transform.position;
-        if (camera != null)
+        if (camera != null && BattleCameraViewport.UsesFixedBattleBounds(camera))
+        {
+            Rect bounds = WaveCompositionField.BattleBounds;
+            next.x = Mathf.Clamp(next.x, bounds.xMin, bounds.xMax);
+            next.y = Mathf.Clamp(next.y, bounds.yMin, bounds.yMax);
+        }
+        else if (camera != null)
         {
             Vector3 viewport = camera.WorldToViewportPoint(next);
             viewport.x = Mathf.Clamp01(viewport.x);

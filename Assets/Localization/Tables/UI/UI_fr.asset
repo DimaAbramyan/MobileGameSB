@@ -19,6 +19,30 @@ MonoBehaviour:
     m_Items:
     - rid: 1970224954485768292
   m_TableData:
+  - m_Id: 16123010123451200
+    m_Localized: Portail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451201
+    m_Localized: Activer le portail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451202
+    m_Localized: Poursuivre la route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451203
+    m_Localized: Choisir une destination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451204
+    m_Localized: Annuler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451205
+    m_Localized: "Se t\xE9l\xE9porter"
+    m_Metadata:
+      m_Items: []
   - m_Id: 6208370412118016
     m_Localized: Unfinished run
     m_Metadata:
@@ -1119,6 +1143,224 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 10932603121852416
     m_Localized: Launch is already in progress.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592296448000
+    m_Localized: "Un signal faible vous guide vers un cargo abandonn\xE9. Du m\xE9tal
+      est \xE0 port\xE9e."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134720
+    m_Localized: "Derri\xE8re la trappe se trouvent une caisse de m\xE9tal et une
+      r\xE9serve d\u2019or scell\xE9e."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134721
+    m_Localized: "R\xE9cup\xE9rer 30 de m\xE9tal et partir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134722
+    m_Localized: Inspecter la soute
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134723
+    m_Localized: "Prendre 50 de m\xE9tal et 5 d\u2019or"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134724
+    m_Localized: "Retourner \xE0 la balise"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134725
+    m_Localized: Partir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139739648000
+    m_Localized: Batterie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396736
+    m_Localized: "Vous d\xE9couvrez un accumulateur abandonn\xE9. Ses cellules contiennent
+      encore une r\xE9serve d\u2019\xE9nergie consid\xE9rable."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396737
+    m_Localized: Stabiliser la batterie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396738
+    m_Localized: La brancher directement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396739
+    m_Localized: "La d\xE9monter pour r\xE9cup\xE9rer ses composants"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14819939291258880
+    m_Localized: "Saisissez un entier compris entre \u22122147483648 et 2147483647
+      ou laissez le champ vide."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580448559104
+    m_Localized: "\xC9puisement \xE9nerg\xE9tique"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113536
+    m_Localized: "Les ennemis d\xE9truits ne laissent plus tomber de bonus de niveau
+      d\u2019arme."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113537
+    m_Localized: "Sursaturation \xE9nerg\xE9tique"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113538
+    m_Localized: "Les ennemis ont plus de points de vie, tirent plus vite et l\xE2chent
+      plus de bonus quand ils sont d\xE9truits."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15894052382466048
+    m_Localized: Marchand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1571799268352005
+    m_Localized: Continuer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372610478080
+    m_Localized: "{0} m\xE9tal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226816
+    m_Localized: "Am\xE9liorations"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226817
+    m_Localized: "R\xE9paration"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226818
+    m_Localized: Services
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226819
+    m_Localized: Choisir un remplacement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226820
+    m_Localized: Acheter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226821
+    m_Localized: "Achet\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226822
+    m_Localized: Renouveler les offres
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226823
+    m_Localized: 'Utilisations restantes : {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226824
+    m_Localized: "R\xE9parer 1 PV"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226825
+    m_Localized: "Acheter une barri\xE8re permanente"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226826
+    m_Localized: "Barri\xE8res permanentes : {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226827
+    m_Localized: Augmenter le rang
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226828
+    m_Localized: Reforger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226829
+    m_Localized: "Rang {0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226830
+    m_Localized: Vaisseau {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226831
+    m_Localized: 'Coque : {0} / {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226832
+    m_Localized: "D\xE9truit"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226833
+    m_Localized: Confirmer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226834
+    m_Localized: Annuler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226835
+    m_Localized: Aucune offre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226836
+    m_Localized: Action indisponible
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471068688384
+    m_Localized: Choisir un vaisseau
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437120
+    m_Localized: Annuler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437121
+    m_Localized: "Op\xE9rationnel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437122
+    m_Localized: "D\xE9truit"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437123
+    m_Localized: Vaisseau {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437124
+    m_Localized: "Barri\xE8res durables : {0} \xB7 Barri\xE8res fragiles : {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437125
+    m_Localized: Augmente de {0} la coque maximale du vaisseau choisi.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437126
+    m_Localized: Augmente de {0} le bouclier maximal du vaisseau choisi.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437127
+    m_Localized: "R\xE9pare jusqu\u2019\xE0 {0} points de coque du vaisseau choisi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437128
+    m_Localized: "Inflige {0} d\xE9g\xE2ts de coque au vaisseau choisi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437129
+    m_Localized: "Le vaisseau choisi re\xE7oit une barri\xE8re durable."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437130
+    m_Localized: "Applique les effets de ce choix au vaisseau s\xE9lectionn\xE9."
     m_Metadata:
       m_Items: []
   references:

@@ -12,13 +12,194 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 412cb1481e271444599970f6f2d11338, type: 3}
   m_Name: InfiniteMap
   m_EditorClassIdentifier: Assembly-CSharp::InfiniteMapConfig
-  layerCount: 8
-  minNodesPerLayer: 2
-  maxNodesPerLayer: 4
-  minOutgoingConnections: 1
-  maxOutgoingConnections: 3
+  gridWidth: 7
+  routeCount: 5
+  combatLayerCount: 6
+  straightWeight: 0.5
+  leftWeight: 0.25
+  rightWeight: 0.25
+  minimumIndependentLayers: 3
   previewSeed: 53
+  layerCount: 0
+  rewardContentVersion: 4
+  nodeTypes:
+  - type: 0
+    weight: 4
+    minimum: 0
+    maximum: 2147483647
+    distribution:
+      minimumLayer: 0
+      maximumLayer: 0
+      maximumConsecutive: 0
+      minimumGap: 0
+      allowedLayers: 
+      blockedLayers: 
+    eventId: event.pending
+  - type: 1
+    weight: 1
+    minimum: 0
+    maximum: 2
+    distribution:
+      minimumLayer: 0
+      maximumLayer: 0
+      maximumConsecutive: 0
+      minimumGap: 0
+      allowedLayers: 
+      blockedLayers: 
+    eventId: event.pending
+  - type: 2
+    weight: 1
+    minimum: 1
+    maximum: 2147483647
+    distribution:
+      minimumLayer: 3
+      maximumLayer: 0
+      maximumConsecutive: 1
+      minimumGap: 1
+      allowedLayers: 
+      blockedLayers: 
+    eventId: event.pending
+  - type: 3
+    weight: 0.6
+    minimum: 0
+    maximum: 1
+    distribution:
+      minimumLayer: 3
+      maximumLayer: 0
+      maximumConsecutive: 0
+      minimumGap: 0
+    eventId: event.pending
+  constraints:
+    enabled: 1
+    fixedLayers:
+    - layer: 2
+      fromEnd: 0
+      allowedTypes: 00000000
+      allowNormalBattles: 1
+      allowHardBattles: 0
+    hardBattleDistribution:
+      minimumLayer: 3
+      maximumLayer: 0
+      maximumConsecutive: 1
+      minimumGap: 0
+      allowedLayers: 
+      blockedLayers: 
+    hardBattleMinimum: 0
+    hardBattleMaximum: 0
+    diversifyBranches: 1
+    repeatedSiblingMultiplier: 0.5
+  portalEnabled: 1
+  portalHardBattleWeightMultiplier: 2
+  portalAnomalyBattleWeightMultiplier: 2
+  portalInfluenceDepth: 1
+  hardBattleChance: 0
+  battleBudget:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 10
+      inSlope: 0
+      outSlope: 14
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 24
+      inSlope: 14
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  budgetDeviation: {x: -0.15, y: 0.15}
   anomalyCatalog: {fileID: 11400000, guid: a444f26d09d04aa098ec8fd8f46aff66, type: 2}
+  firstAnomalyChance: 0.2
+  lastAnomalyChance: 0.65
+  firstAnomalyCount: {x: 1, y: 1}
+  lastAnomalyCount: {x: 1, y: 3}
   infiniteMode: {fileID: 11400000, guid: 3b71649f6f848664995b51018caff9b5, type: 2}
   hullCatalog: {fileID: 11400000, guid: 47812359f2474868afe50422ca5c424a, type: 2}
   weaponCatalog: {fileID: 11400000, guid: 44362313c16b8a84391763a04f29e079, type: 2}
+  resourceWeight: 60
+  runBuffWeight: 25
+  blueprintWeight: 15
+  rewardTiers:
+  - rarity: 0
+    resourceWeight: 60
+    runBuffWeight: 60
+    blueprintWeight: 60
+    metal: {x: 30, y: 50}
+    gold: {x: 0, y: 0}
+    chips: {x: 0, y: 0}
+    runBuffIds:
+    - ability-cooldown
+    - fire-rate
+    - kinetic-damage
+    - plasma-damage
+    - pickup-radius
+    - ballistic-accelerator
+    - increased-caliber
+    - ability-damage
+    - concentration
+  - rarity: 1
+    resourceWeight: 28
+    runBuffWeight: 28
+    blueprintWeight: 28
+    metal: {x: 50, y: 75}
+    gold: {x: 4, y: 10}
+    chips: {x: 0, y: 0}
+    runBuffIds:
+    - hull-regeneration
+    - shield-regeneration
+    - shield-upgrade
+    - metal-bonus
+    - hull-upgrade
+    - shield-discharge
+    - overdrive
+    - power-surge
+    - extra-charge
+    - endurance
+    - precision
+    - emergency-shield
+    - danger-close
+    - retaliation
+    - transmutation
+  - rarity: 2
+    resourceWeight: 10
+    runBuffWeight: 10
+    blueprintWeight: 10
+    metal: {x: 75, y: 115}
+    gold: {x: 10, y: 16}
+    chips: {x: 0, y: 1}
+    runBuffIds:
+    - second-chance
+    - evasive-reflex
+    - glass-cannon
+    - energy-exchange
+    - adventurer
+    - evolution
+    - self-assembly
+    - resonance
+    - lens-distortion
+    - energy-overload
+    - crystallization
+  - rarity: 3
+    resourceWeight: 2
+    runBuffWeight: 2
+    blueprintWeight: 2
+    metal: {x: 115, y: 150}
+    gold: {x: 16, y: 25}
+    chips: {x: 1, y: 2}
+    runBuffIds:
+    - devils-contract
+    - overclock
+    - death-dance
+    - reversal
+    - absolute-contour
+    - annihilation

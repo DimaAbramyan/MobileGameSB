@@ -32,6 +32,7 @@ public sealed class InfinitePlannedWave
     public string templateId;
     public int templateVersion = 1;
     public int seed;
+    public InfiniteCompositionWavePlan composition;
 }
 
 [Serializable]
@@ -42,6 +43,9 @@ public sealed class InfiniteLevelPlan
     public string catalogId;
     public int catalogVersion;
     public double threatBudget;
+    public int compositionVersion, baseBudget;
+    public string difficultyCurveId;
+    public bool isHardBattle;
     public List<InfinitePlannedWave> waves = new();
     public BattleAnomalyPlan anomalyPlan;
     public int baseGoldReward;
@@ -53,12 +57,58 @@ public sealed class InfiniteRunState
     public string entryId;
     public int version = 1, runSeed, generatorVersion = 1, currentWaveIndex;
     public long currentLevelIndex = 1;
+    // Newest first, independent of the current battle plan and of asset references.
+    public List<string> recentBlueprintIds = new();
+    public List<InfiniteSectorModifier> pendingSectorModifiers = new();
+    public int eventUsageVersion;
+    public List<InfiniteEventUsage> eventUsage = new();
+    [NonSerialized] internal bool sectorTransitionPending;
     public InfiniteRunPhase phase = InfiniteRunPhase.Initializing;
     public InfiniteDifficultyContext difficulty;
     public InfiniteLevelPlan level;
+    [UnityEngine.SerializeReference] public InfiniteMapGraph sector;
+    [UnityEngine.SerializeReference] public InfiniteEventState activeEvent;
+    [UnityEngine.SerializeReference] public InfiniteMerchantVisit activeMerchant;
+    [UnityEngine.SerializeReference] public InfiniteShipSelectionIntent shipSelection;
     public RunBuffState runBuffs = new();
+    [UnityEngine.SerializeReference] public List<InfiniteBattleEffect> battleEffects = new();
     public long levelMetalCollected;
     public InfiniteLevelRewardReceipt levelReward;
     public bool HasLevelReward => levelReward?.settled == true;
+
+    internal void EnsureEventUsage()
+    {
+        if (eventUsageVersion != 0) return;
+        eventUsage ??= new();
+        if (sector?.nodes != null)
+            foreach (var node in sector.nodes)
+                if (node?.type == InfiniteMapNodeType.Event && node.state is InfiniteMapNodeState.Current or InfiniteMapNodeState.Completed
+                    && !string.IsNullOrWhiteSpace(node.eventData?.eventId))
+                    RecordEvent(node.eventData.eventId);
+        eventUsageVersion = 1;
+    }
+
+    internal void RecordEvent(string id)
+    {
+        var entry = eventUsage.Find(item => item.eventId == id);
+        if (entry == null) eventUsage.Add(new InfiniteEventUsage { eventId = id, count = 1 });
+        else if (entry.count < int.MaxValue) entry.count++;
+    }
+
+    public bool TryQueueSectorModifiers(IReadOnlyList<InfiniteSectorModifier> modifiers, out string reason)
+    {
+        reason = "Sector modifiers require an active Infinite sector.";
+        if (sector == null || sectorTransitionPending
+            || phase is not (InfiniteRunPhase.Playing or InfiniteRunPhase.LevelCompleted or InfiniteRunPhase.BetweenLevels))
+            return false;
+        reason = "Invalid sector modifiers or too many queued modifiers.";
+        if (!InfiniteSectorGenerationParameters.ValidateModifiers(modifiers)
+            || (modifiers?.Count ?? 0) > InfiniteSectorGenerationParameters.MaximumModifiers - (pendingSectorModifiers?.Count ?? 0))
+            return false;
+        if (modifiers != null) (pendingSectorModifiers ??= new()).AddRange(modifiers);
+        reason = null;
+        return true;
+    }
+
     public InfiniteRunState Copy() => UnityEngine.JsonUtility.FromJson<InfiniteRunState>(UnityEngine.JsonUtility.ToJson(this));
 }

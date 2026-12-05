@@ -4,6 +4,7 @@ using UnityEngine;
 [Serializable]
 public abstract class MultiplicativeRunBuff : RunBuffDefinition
 {
+    internal override bool SupportsReforgeRemoval => true;
     [SerializeField, Min(1f)] protected float multiplier;
     protected MultiplicativeRunBuff(string id, string name, float multiplier, int maximumLevel)
         : base(id, name, "", maximumLevel) { this.multiplier = multiplier; }
@@ -106,10 +107,11 @@ public sealed class HullUpgradeRunBuff : RunBuffDefinition
     [SerializeField, Min(.01f)] private float healthPerGrant = 1f;
     public HullUpgradeRunBuff() : base("hull-upgrade", "Hull Upgrade", "", 5) { }
     public override ContentRarity Rarity => ContentRarity.Rare;
+    public override UnityEngine.Localization.LocalizedString ShipTargetDescription => ShipSelection.Text("hullMax", healthPerGrant);
     public override string DisplayName => RunBuffLocale.IsRussian ? "Улучшение корпуса" : base.DisplayName;
     public override string Description => RunBuffLocale.IsRussian
-        ? $"+{healthPerGrant:0.##} к текущему и максимальному здоровью случайного корабля."
-        : $"+{healthPerGrant:0.##} current and maximum hull for a random ship.";
+        ? $"+{healthPerGrant:0.##} к максимальному здоровью случайного корабля."
+        : $"+{healthPerGrant:0.##} maximum hull for a random ship.";
     public override string ActiveDescription(RunBuffProgress progress, long completedLevels) => RunBuffLocale.IsRussian
         ? $"Здоровье по кораблям: +{progress.hullBySlot[0]:0.##} / +{progress.hullBySlot[1]:0.##}."
         : $"Hull by ship: +{progress.hullBySlot[0]:0.##} / +{progress.hullBySlot[1]:0.##}.";
@@ -117,7 +119,7 @@ public sealed class HullUpgradeRunBuff : RunBuffDefinition
     public override bool TryGrant(RunBuffGrantContext context, RunBuffProgress progress, out string reason)
     {
         reason = "Hull Upgrade requires the two initialized team slots.";
-        if (!context.HasTeam) return false;
+        if (!context.HasTeam && context.SelectedSlot < 0) return false;
         progress.hullBySlot ??= new float[2];
         progress.hullBySlot[context.NextTeamSlot()] += healthPerGrant;
         reason = null; return true;

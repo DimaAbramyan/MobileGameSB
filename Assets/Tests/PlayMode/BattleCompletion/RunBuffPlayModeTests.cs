@@ -8,6 +8,14 @@ using UnityEngine.TestTools;
 public sealed class RunBuffPlayModeTests
 {
     [UnityTest]
+    public IEnumerator GrazingBuffsPickupContact()
+        => (IEnumerator)Type.GetType("InfiniteModeRegression, Assembly-CSharp-Editor", true).GetMethod("GrazingBuffsPickupContact").Invoke(null, null);
+
+    [UnityTest]
+    public IEnumerator GrazingDecayUsesBattleTime()
+        => (IEnumerator)Type.GetType("InfiniteModeRegression, Assembly-CSharp-Editor", true).GetMethod("GrazingDecayUsesBattleTime").Invoke(null, null);
+
+    [UnityTest]
     public IEnumerator PowerSurgePickupsAndCheckpoint()
         => (IEnumerator)Type.GetType("InfiniteModeRegression, Assembly-CSharp-Editor", true).GetMethod("PowerSurgePickupsAndCheckpoint").Invoke(null, null);
 

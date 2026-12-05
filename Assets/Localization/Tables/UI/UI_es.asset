@@ -19,6 +19,30 @@ MonoBehaviour:
     m_Items:
     - rid: 1970224954485768294
   m_TableData:
+  - m_Id: 16123010123451200
+    m_Localized: Portal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451201
+    m_Localized: Activar el portal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451202
+    m_Localized: Continuar la ruta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451203
+    m_Localized: Elegir destino
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451204
+    m_Localized: Cancelar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451205
+    m_Localized: Teletransportarse
+    m_Metadata:
+      m_Items: []
   - m_Id: 6208370412118016
     m_Localized: Unfinished run
     m_Metadata:
@@ -1119,6 +1143,222 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 10932603121852416
     m_Localized: Launch is already in progress.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592296448000
+    m_Localized: "Una se\xF1al d\xE9bil conduce a un carguero abandonado. Hay metal
+      al alcance."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134720
+    m_Localized: Tras la escotilla hay una caja de metal y un alijo de oro sellado.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134721
+    m_Localized: Recoger 30 de metal y partir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134722
+    m_Localized: Inspeccionar la bodega
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134723
+    m_Localized: Tomar 50 de metal y 5 de oro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134724
+    m_Localized: Volver a la baliza
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134725
+    m_Localized: Partir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139739648000
+    m_Localized: "Bater\xEDa"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396736
+    m_Localized: "Descubres un acumulador de energ\xEDa abandonado. Sus celdas a\xFAn
+      conservan una carga considerable."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396737
+    m_Localized: "Estabilizar la bater\xEDa"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396738
+    m_Localized: Conectarla directamente
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396739
+    m_Localized: Desmontarla para obtener componentes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14819939291258880
+    m_Localized: "Introduce un n\xFAmero entero entre \u22122147483648 y 2147483647
+      o deja el campo vac\xEDo."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580448559104
+    m_Localized: "Agotamiento energ\xE9tico"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113536
+    m_Localized: Los enemigos destruidos dejan de soltar mejoras de nivel de arma.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113537
+    m_Localized: "Sobresaturaci\xF3n energ\xE9tica"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113538
+    m_Localized: "Los enemigos tienen m\xE1s salud, disparan m\xE1s r\xE1pido y sueltan
+      m\xE1s potenciadores al ser destruidos."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15894052382466048
+    m_Localized: Comerciante
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1571799268352005
+    m_Localized: Continuar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372610478080
+    m_Localized: '{0} de metal'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226816
+    m_Localized: Mejoras
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226817
+    m_Localized: "Reparaci\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226818
+    m_Localized: Servicios
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226819
+    m_Localized: Elige un reemplazo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226820
+    m_Localized: Comprar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226821
+    m_Localized: Comprado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226822
+    m_Localized: Renovar ofertas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226823
+    m_Localized: 'Usos restantes: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226824
+    m_Localized: Reparar 1 PS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226825
+    m_Localized: Comprar barrera permanente
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226826
+    m_Localized: 'Barreras permanentes: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226827
+    m_Localized: Subir rango
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226828
+    m_Localized: Reforjar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226829
+    m_Localized: "Rango {0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226830
+    m_Localized: Nave {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226831
+    m_Localized: 'Casco: {0} / {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226832
+    m_Localized: Destruida
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226833
+    m_Localized: Confirmar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226834
+    m_Localized: Cancelar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226835
+    m_Localized: No hay ofertas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226836
+    m_Localized: "Acci\xF3n no disponible"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471068688384
+    m_Localized: Elige una nave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437120
+    m_Localized: Cancelar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437121
+    m_Localized: Operativa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437122
+    m_Localized: Destruida
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437123
+    m_Localized: Nave {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437124
+    m_Localized: "Barreras duraderas: {0} \xB7 Barreras fr\xE1giles: {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437125
+    m_Localized: "Aumenta en {0} el casco m\xE1ximo de la nave elegida."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437126
+    m_Localized: "Aumenta en {0} el escudo m\xE1ximo de la nave elegida."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437127
+    m_Localized: Repara hasta {0} de casco en la nave elegida.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437128
+    m_Localized: "Inflige {0} de da\xF1o al casco de la nave elegida."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437129
+    m_Localized: La nave elegida recibe una barrera duradera.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437130
+    m_Localized: "Aplica los efectos de esta decisi\xF3n a la nave elegida."
     m_Metadata:
       m_Items: []
   references:

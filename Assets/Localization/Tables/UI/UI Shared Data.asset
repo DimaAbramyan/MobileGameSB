@@ -15,6 +15,30 @@ MonoBehaviour:
   m_TableCollectionName: UI
   m_TableCollectionNameGuidString: dde3bb7fde9a7dc418505c5707b936c5
   m_Entries:
+  - m_Id: 16123010123451200
+    m_Key: infinite.portal.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451201
+    m_Key: infinite.portal.activate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451202
+    m_Key: infinite.portal.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451203
+    m_Key: infinite.portal.destination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451204
+    m_Key: infinite.portal.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451205
+    m_Key: infinite.portal.confirm
+    m_Metadata:
+      m_Items: []
   - m_Id: 3071041536
     m_Key: foundation.ready
     m_Metadata:
@@ -1145,6 +1169,214 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 10932603121852416
     m_Key: infinite.error.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592296448000
+    m_Key: infinite.event.signal.signal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134720
+    m_Key: infinite.event.signal.hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134721
+    m_Key: infinite.event.signal.metal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134722
+    m_Key: infinite.event.signal.inspect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134723
+    m_Key: infinite.event.signal.supplies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134724
+    m_Key: infinite.event.signal.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134725
+    m_Key: infinite.event.signal.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139739648000
+    m_Key: infinite.event.battery.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396736
+    m_Key: infinite.event.battery.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396737
+    m_Key: infinite.event.battery.stabilize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396738
+    m_Key: infinite.event.battery.connect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396739
+    m_Key: infinite.event.battery.salvage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14819939291258880
+    m_Key: infinite.error.seed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580448559104
+    m_Key: infinite.anomaly.energy-depletion.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113536
+    m_Key: infinite.anomaly.energy-depletion.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113537
+    m_Key: infinite.anomaly.energy-oversaturation.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113538
+    m_Key: infinite.anomaly.energy-oversaturation.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15894052382466048
+    m_Key: infinite.merchant.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372610478080
+    m_Key: infinite.merchant.metal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226816
+    m_Key: infinite.merchant.buffs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226817
+    m_Key: infinite.merchant.repair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226818
+    m_Key: infinite.merchant.services
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226819
+    m_Key: infinite.merchant.chooseReforge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226820
+    m_Key: infinite.merchant.buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226821
+    m_Key: infinite.merchant.sold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226822
+    m_Key: infinite.merchant.refresh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226823
+    m_Key: infinite.merchant.left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226824
+    m_Key: infinite.merchant.repairOne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226825
+    m_Key: infinite.merchant.barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226826
+    m_Key: infinite.merchant.barriers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226827
+    m_Key: infinite.merchant.upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226828
+    m_Key: infinite.merchant.reforge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226829
+    m_Key: infinite.merchant.ranks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226830
+    m_Key: infinite.merchant.ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226831
+    m_Key: infinite.merchant.hull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226832
+    m_Key: infinite.merchant.destroyed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226833
+    m_Key: infinite.merchant.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226834
+    m_Key: infinite.merchant.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226835
+    m_Key: infinite.merchant.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226836
+    m_Key: infinite.merchant.unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471068688384
+    m_Key: shipSelection.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437120
+    m_Key: shipSelection.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437121
+    m_Key: shipSelection.alive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437122
+    m_Key: shipSelection.destroyed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437123
+    m_Key: shipSelection.ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437124
+    m_Key: shipSelection.barriers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437125
+    m_Key: shipSelection.hullMax
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437126
+    m_Key: shipSelection.shieldMax
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437127
+    m_Key: shipSelection.repair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437128
+    m_Key: shipSelection.damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437129
+    m_Key: shipSelection.barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437130
+    m_Key: shipSelection.eventEffects
     m_Metadata:
       m_Items: []
   m_Metadata:

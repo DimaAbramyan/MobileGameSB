@@ -10,8 +10,10 @@ public static class WaveBlueprintDemoAssets
     public static GameObject Source(int index) => AssetDatabase.LoadAssetAtPath<GameObject>(FlanksRegression.DemoPath).GetComponent<Wave>().ScheduledSubWaves[index].SubWavePrefab;
     public static void PaintRect(WaveCompositionBlueprint blueprint, int x, int y, int width, int height, WaveBlueprintCellType type, string group = null)
     { for (int yy = y; yy < y + height; yy++) for (int xx = x; xx < x + width; xx++) blueprint.SetCell(yy * blueprint.Field.Columns + xx, type, group); }
-    public static List<int> RectCells(int x, int y, int width, int height, int columns = 13)
+    public static List<int> RectCells(int x, int y, int width, int height, int columns = WaveCompositionField.DefaultColumns)
     { var cells = new List<int>(); for (int yy = y; yy < y + height; yy++) for (int xx = x; xx < x + width; xx++) cells.Add(yy * columns + xx); return cells; }
+    internal static List<int> ManualSlotCells(int slot, int columns)
+        => slot == 2 ? RectCells(3, 9, 4, 4, columns) : RectCells(slot * 6, 14, 4, 4, columns);
     public static WaveBlueprintMask RectangleMask(int width = 4, int height = 4)
     {
         var cells = new Vector2Int[width * height];
@@ -26,15 +28,15 @@ public static class WaveBlueprintDemoAssets
     public static WaveCompositionBlueprint Flanks(WaveCompositionField field)
     {
         var b = ScriptableObject.CreateInstance<WaveCompositionBlueprint>(); b.Initialize(field);
-        var a = b.AddGroup("Group A · Left"); PaintRect(b, 0, 15, 4, 9, WaveBlueprintCellType.Linked, a.id); Fill(a.settings, Source(0), 0, 6);
-        var c = b.AddGroup("Group B · Right"); PaintRect(b, 9, 15, 4, 9, WaveBlueprintCellType.Linked, c.id); Fill(c.settings, Source(2), 3, 9);
-        PaintRect(b, 4, 13, 4, 10, WaveBlueprintCellType.Free); Fill(b.FreeSettings, Source(1), 0, 12); return b;
+        var a = b.AddGroup("Group A · Left"); PaintRect(b, 0, 11, 4, 9, WaveBlueprintCellType.Linked, a.id); Fill(a.settings, Source(0), 0, 6);
+        var c = b.AddGroup("Group B · Right"); PaintRect(b, 6, 11, 4, 9, WaveBlueprintCellType.Linked, c.id); Fill(c.settings, Source(2), 3, 9);
+        PaintRect(b, 3, 1, 4, 9, WaveBlueprintCellType.Free); Fill(b.FreeSettings, Source(1), 0, 12); return b;
     }
     public static WaveCompositionBlueprint Center(WaveCompositionField field)
     {
         var b = ScriptableObject.CreateInstance<WaveCompositionBlueprint>(); b.Initialize(field);
-        var g = b.AddGroup("Center Threat"); PaintRect(b, 4, 14, 5, 10, WaveBlueprintCellType.Linked, g.id); Fill(g.settings, Source(1), 0, 2);
-        PaintRect(b, 0, 13, 4, 10, WaveBlueprintCellType.Free); PaintRect(b, 9, 13, 4, 10, WaveBlueprintCellType.Free);
+        var g = b.AddGroup("Center Threat"); PaintRect(b, 3, 11, 4, 9, WaveBlueprintCellType.Linked, g.id); Fill(g.settings, Source(1), 0, 2);
+        PaintRect(b, 0, 1, 4, 9, WaveBlueprintCellType.Free); PaintRect(b, 6, 1, 4, 9, WaveBlueprintCellType.Free);
         Fill(b.FreeSettings, Source(0), 4, 10); b.FreeSettings.maxSubwaves = 2; return b;
     }
     public static WaveCompositionBlueprint Manual(WaveCompositionField field, bool exactTimes = false)
@@ -42,10 +44,10 @@ public static class WaveBlueprintDemoAssets
         var b = ScriptableObject.CreateInstance<WaveCompositionBlueprint>(); b.Initialize(field);
         var g = b.AddGroup("Group A · Manual"); g.mode = WaveBlueprintPartitionMode.ManualPartition;
         g.settings.spawnTime = new WaveBlueprintSpawnRange(0, 6); g.settings.maxSubwaves = 3;
-        PaintRect(b, 0, 15, 13, 7, WaveBlueprintCellType.Linked, g.id);
+        PaintRect(b, 0, 9, field.Columns, 10, WaveBlueprintCellType.Linked, g.id);
         for (int i = 0; i < 3; i++)
         {
-            var sub = b.AddSubgroup(g); sub.id = "A" + (i + 1); sub.cells = RectCells(4 * i, 17, 4, 4);
+            var sub = b.AddSubgroup(g); sub.id = "A" + (i + 1); sub.cells = ManualSlotCells(i, field.Columns);
             sub.anchor = WaveBlueprintGeometry.Anchor(sub.cells, field.Columns); sub.inheritTime = false;
             sub.spawnTime = new WaveBlueprintSpawnRange(i * 2, exactTimes ? i * 2 : (i + 1) * 2); sub.source = Source(i);
         }

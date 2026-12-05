@@ -85,7 +85,7 @@ public sealed partial class WavePreviewPlayerWindow : EditorWindow
         if (coordinatorEditor != null) DestroyImmediate(coordinatorEditor);
         SceneView.RepaintAll(); Repaint();
     }
-    private void Invalidate() => invalidated = true;
+    internal void Invalidate() => invalidated = true;
     private UndoPropertyModification[] Modifications(UndoPropertyModification[] changes)
     {
         if (source == null) return changes;

@@ -1138,6 +1138,7 @@ public partial struct PlayerProjectileEnemyCollisionSystem : ISystem
             DebuffSetId = staticData.DebuffSetId,
             Damage = damage,
             HeatMultiplierDelta = heatMultiplierDelta,
+            IsReversal = staticData.IsReversal,
             DamageType = staticData.DamageType,
             BypassesEnemyShield = staticData.BypassesEnemyShield,
             ImpactPosition = impactPosition
@@ -1826,6 +1827,7 @@ public partial struct PlayerProjectileCleanupSystem : ISystem
                         DebuffSetId = staticData.ValueRO.DebuffSetId,
                         Damage = damage.ValueRO.Value,
                         HeatMultiplierDelta = damage.ValueRO.HeatMultiplierDelta,
+                        IsReversal = staticData.ValueRO.IsReversal,
                         DamageType = staticData.ValueRO.DamageType,
                         BypassesEnemyShield = staticData.ValueRO.BypassesEnemyShield,
                         ImpactPosition = transform.ValueRO.Position.xy

@@ -261,6 +261,7 @@ public sealed class PlayerStatusEffectsController : MonoBehaviour
         return effectType switch
         {
             PlayerEffectType.EvasiveReflex => GetIcon(PlayerEffectType.TeamFireRate),
+            PlayerEffectType.Retaliation => GetIcon(PlayerEffectType.TeamFireRate),
             PlayerEffectType.SelfAssembly => GetIcon(PlayerEffectType.TeamMetalDropBoost),
             _ => null
         };

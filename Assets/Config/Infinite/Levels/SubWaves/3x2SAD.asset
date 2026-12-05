@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8b736c6977899647ada2795b319f068, type: 3}
+  m_Name: 3x2SAD
+  m_EditorClassIdentifier: Assembly-CSharp::SubwaveDefinition
+  contentId: 34ebe3584cca44b69ac2259ea026b20e
+  contentVersion: 1
+  displayName: 3x2SAD
+  sourcePrefab: {fileID: 3327463505544269183, guid: f95b0517dc8736c499efac2626d71ca5, type: 3}
+  enabledForGeneration: 1
+  footprintMask:
+  - {x: -1, y: -1}
+  - {x: 0, y: -1}
+  - {x: 1, y: -1}
+  - {x: -1, y: 0}
+  - {x: 0, y: 0}
+  - {x: 1, y: 0}
+  anchor: {x: 0.5, y: 0.5}
+  sizeCategory: 0
+  roles: 2
+  maxInstancesPerComposition: 0

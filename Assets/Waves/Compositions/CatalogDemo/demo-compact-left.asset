@@ -36,4 +36,5 @@ MonoBehaviour:
   - {x: 3, y: 3}
   anchor: {x: 2, y: 2}
   sizeCategory: 0
+  roles: 0
   maxInstancesPerComposition: 0

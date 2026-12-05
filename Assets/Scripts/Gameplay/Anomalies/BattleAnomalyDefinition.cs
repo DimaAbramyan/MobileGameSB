@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 
-public enum BattleAnomalyKind { Ricochet, ShieldSuppression, Nebulae, MeteorShower, SpatialPortals, LightAbsorption, IndestructibleProjectiles }
+public enum BattleAnomalyKind { Ricochet, ShieldSuppression, Nebulae, MeteorShower, SpatialPortals, LightAbsorption, IndestructibleProjectiles, EnergyDepletion, EnergyOversaturation }
 [Flags] public enum RicochetMovement { Straight = 1, Lateral = 2, Turning = 4 }
 [Flags] public enum RicochetProjectileTypes
 {
@@ -50,6 +50,7 @@ public sealed class BattleAnomalySettings
     public SpatialPortalsSettings portals = new();
     public LightAbsorptionSettings lightAbsorption = new();
     [Min(1f)] public float playerProjectileDamageMultiplier = 1.25f;
+    public EnergyOversaturationSettings energyOversaturation = new();
 
     internal bool IsValid => kind switch
     {
@@ -61,12 +62,26 @@ public sealed class BattleAnomalySettings
         BattleAnomalyKind.LightAbsorption => lightAbsorption != null && lightAbsorption.IsValid,
         BattleAnomalyKind.IndestructibleProjectiles => float.IsFinite(playerProjectileDamageMultiplier)
             && playerProjectileDamageMultiplier >= 1f,
+        BattleAnomalyKind.EnergyDepletion => true,
+        BattleAnomalyKind.EnergyOversaturation => energyOversaturation?.IsValid == true,
         _ => false
     };
 
     internal static bool InRange(float value, float min, float max) => value >= min && value <= max;
     internal static bool Range(Vector2 value, float min, float max) =>
         InRange(value.x, min, max) && InRange(value.y, value.x, max);
+}
+
+[Serializable]
+public sealed class EnergyOversaturationSettings
+{
+    [Min(1)] public int enemyBuffDropCountMultiplier = 2;
+    [Min(1f)] public float enemyHullHealthMultiplier = 1.4f;
+    [Min(1f)] public float enemyFireRateMultiplier = 1.2f;
+
+    internal bool IsValid => enemyBuffDropCountMultiplier >= 1
+        && float.IsFinite(enemyHullHealthMultiplier) && enemyHullHealthMultiplier >= 1f
+        && float.IsFinite(enemyFireRateMultiplier) && enemyFireRateMultiplier >= 1f;
 }
 
 [Serializable]

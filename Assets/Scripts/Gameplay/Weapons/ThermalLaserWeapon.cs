@@ -25,7 +25,7 @@ public sealed class ThermalLaserWeapon : ContinuousBeamWeapon
         return transform;
     }
 
-    protected override bool ApplyBeamEffect(Enemy enemy)
+    protected override bool ApplyBeamEffect(Enemy enemy, float damageMultiplier)
     {
         ThermalLaserData data = weaponData as ThermalLaserData;
         if (data == null
@@ -37,7 +37,7 @@ public sealed class ThermalLaserWeapon : ContinuousBeamWeapon
         EnemyDamageResult result = dealDamageManager.DealDamage(
             enemy,
             Owner,
-            CurrentStats.Damage * (Owner != null ? Owner.RunWeaponDamageMultiplier : 1f),
+            CurrentStats.Damage * damageMultiplier * (Owner != null ? Owner.RunWeaponDamageMultiplier : 1f),
             weaponData.DamageType);
         if (result.DidDamageHull
             && !enemy.isDead

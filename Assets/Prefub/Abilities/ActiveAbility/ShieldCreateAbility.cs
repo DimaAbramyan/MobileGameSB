@@ -33,13 +33,6 @@ public sealed class ShieldCreateAbility : ActiveAbility
         if (target == null)
             return false;
 
-        ExtraHealthPassive extraHealth = target.GetComponent<ExtraHealthPassive>();
-        if (extraHealth == null)
-        {
-            Debug.LogError($"ExtraHealth is missing on team ship '{target.name}'.", target);
-            return false;
-        }
-        extraHealth.Init(target);
-        return extraHealth.AddExtraHealth(extraHealthAmount) > 0f;
+        return target.AddBarrier(ShipBarrierType.Temporary, extraHealthAmount) > 0f;
     }
 }

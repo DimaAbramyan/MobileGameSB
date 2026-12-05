@@ -26,10 +26,12 @@ public sealed class PlayerRunState
     public Vector3 position;
     public Quaternion rotation = Quaternion.identity;
     public int activeSlot, teamLevel;
-    public float controlsLock, switchLock, metalMultiplier, metalTime, barrierHealth, barrierMaximum;
+    public float controlsLock, switchLock, metalMultiplier, metalTime;
+    public float barrierHealth, barrierMaximum; // Legacy shared barrier.
     public ShipRunState[] ships;
     public List<EffectRunState> effects = new();
-    public float[] grazingRemaining;
+    public int grazingCount;
+    public float grazingDecayRemaining;
     public float grazingCooldownFactor;
 
     internal void ScaleAbilityRecovery(float previous, float current)
@@ -48,18 +50,39 @@ public sealed class PlayerRunState
 public sealed class ShipRunState
 {
     public int slot;
-    public float health, shield, maxHealth, maxShield, extraHealth, invulnerability;
+    public float health, shield, maxHealth, maxShield, invulnerability;
+    public float temporaryBarrier, permanentBarrier;
+    public float extraHealth; // Legacy per-ship temporary barrier.
     public float pickupInvulnerability;
     public float runBuffShieldBonus;
     public float runBuffHullBonus;
     public int selfAssemblyMetal;
-    public float selfAssemblyHullBonus;
+    public float selfAssemblyHullBonus; // Legacy maximum hull bonus.
     public bool healthRecoveryInProgress, shieldRecoveryInProgress;
     public float healthRegen, shieldRegen, reloadMultiplier, fireMultiplier, fireTime, magnetMultiplier, magnetTime;
     public bool destroyed;
     public AbilityRunState ability;
     public List<ComponentRunState> passives = new();
     public List<WeaponRunState> weapons = new();
+
+    internal void ApplyBetweenBattleBuffs(RunBuffState updated, RunBuffModifiers previous, RunBuffModifiers next)
+    {
+        float hullBonus = 0f, shieldBonus = 0f;
+        if ((uint)slot < 2)
+            foreach (var progress in updated.buffs)
+            {
+                hullBonus += progress.hullBySlot?.Length == 2 ? progress.hullBySlot[slot] : 0f;
+                shieldBonus += progress.shieldBySlot[slot];
+            }
+        maxHealth += hullBonus - runBuffHullBonus;
+        maxShield += shieldBonus - runBuffShieldBonus;
+        health = Mathf.Min(health, maxHealth * Mathf.Min(previous.Hull, next.Hull));
+        shield = Mathf.Min(maxShield * previous.Shield,
+            shield + (shieldBonus - runBuffShieldBonus) * previous.Shield);
+        if (maxShield > 0f) shield *= next.Shield / previous.Shield;
+        runBuffHullBonus = hullBonus;
+        runBuffShieldBonus = shieldBonus;
+    }
 }
 [Serializable]
 public sealed class AbilityRunState

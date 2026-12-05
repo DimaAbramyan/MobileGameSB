@@ -29,6 +29,19 @@ public static class EnemyProjectileCharacteristics
         => characteristic == EnemyProjectileCharacteristic.Fragile
             || characteristic == EnemyProjectileCharacteristic.Normal && destroysNormal;
 
+    public static bool CanBeDestroyedByAbility(EnemyProjectileCharacteristic characteristic,
+        EnemyProjectileDestructionPolicy policy, bool upgrade)
+        => policy switch
+        {
+            EnemyProjectileDestructionPolicy.FragileOnly => CanBeDestroyed(characteristic, upgrade),
+            EnemyProjectileDestructionPolicy.NormalAndFragile => upgrade
+                ? characteristic is EnemyProjectileCharacteristic.Fragile or EnemyProjectileCharacteristic.Normal or EnemyProjectileCharacteristic.Indestructible
+                : CanBeDestroyed(characteristic, true),
+            EnemyProjectileDestructionPolicy.All => characteristic is EnemyProjectileCharacteristic.Fragile
+                or EnemyProjectileCharacteristic.Normal or EnemyProjectileCharacteristic.Indestructible,
+            _ => false
+        };
+
     internal static bool IsPlayerAttackCollider(UnityEngine.Collider2D collider)
         => collider.gameObject.layer == UnityEngine.LayerMask.NameToLayer("PlayerBullets")
             || collider.GetComponentInParent<Projectile>() != null
@@ -76,6 +89,9 @@ public struct EnemyProjectileStaticData : IComponentData
     // Authored contact, child attacks and movement still use Characteristic.
     public EnemyProjectileCharacteristic DestructionCharacteristic => ProtectedByAnomaly != 0
         ? EnemyProjectileCharacteristic.Indestructible : Characteristic;
+
+    public bool CanBeDestroyedByAbility(EnemyProjectileDestructionPolicy policy, bool upgrade)
+        => ProtectedByAnomaly == 0 && EnemyProjectileCharacteristics.CanBeDestroyedByAbility(Characteristic, policy, upgrade);
 }
 
 /// <summary>
@@ -268,7 +284,8 @@ public enum EnemyProjectileResolutionKind : byte
     Intercepted = 1,
     HitPlayer = 2,
     Expired = 3,
-    Grazed = 4
+    Grazed = 4,
+    Purged = 5
 }
 
 /// <summary>
@@ -278,6 +295,7 @@ public enum EnemyProjectileResolutionKind : byte
 public struct EnemyProjectileResolution : IComponentData
 {
     public byte LifetimeExpired;
+    public byte DestroyedByPlayer;
     public EnemyProjectileResolutionKind Kind;
     public int TargetId;
 }
@@ -287,6 +305,9 @@ public struct EnemyProjectileResolution : IComponentData
 /// </summary>
 public struct EnemyProjectileCollisionRegistryTag : IComponentData
 {
+    public byte CaptureReversalPositions;
+    public byte CaptureMetalDropPositions;
+    public byte UpgradeAbilityDestruction;
 }
 
 /// <summary>
@@ -296,12 +317,18 @@ public struct EnemyProjectileCollisionRegistryTag : IComponentData
 public struct EnemyProjectileCollisionTarget : IBufferElementData
 {
     public byte DestroysNormal;
+    public EnemyProjectileDestructionPolicy DestructionPolicy
+    {
+        get => (EnemyProjectileDestructionPolicy)DestroysNormal;
+        set => DestroysNormal = (byte)value;
+    }
     public byte IsSegment;
     public float2 SegmentStart;
     public float2 SegmentEnd;
     public float2 SegmentDisplacement;
     public int TargetId;
     public float GrazingPadding;
+    public float GrazingShapeScale;
     public byte GrazingEligible;
     public EnemyProjectileCollisionTargetKind Kind;
     public float2 Min;
@@ -414,6 +441,9 @@ public struct EnemyProjectilePurgeField : IBufferElementData
 /// </summary>
 public struct EnemyProjectileResolutionEvent : IBufferElementData
 {
+    public float3 Position;
+    public byte HasPosition;
+    public byte DropsMetal;
     public EnemyDamageType DamageType;
     public byte UseConfiguredDamage;
     public byte IsPeriodic;

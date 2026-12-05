@@ -198,7 +198,7 @@ MonoBehaviour:
   DamageShowing: {fileID: 0}
   Buff: {fileID: 0}
   healthBar: {fileID: 0}
-  _maxHealth: 500
+  _maxHealth: 400
   _currentHealth: 0
   _fireRate: 0
   _damage: 0

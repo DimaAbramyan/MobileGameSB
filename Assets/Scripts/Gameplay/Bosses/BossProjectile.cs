@@ -212,12 +212,21 @@ public sealed class BossProjectile : MonoBehaviour
             return;
 
         ParentShip receiver = other.GetComponentInParent<ParentShip>();
-        if (receiver == null && ProtectedByAnomaly
-            && EnemyProjectileCharacteristics.IsPlayerAttackCollider(other)) return;
+        bool dropsMetal = false;
+        if (receiver == null && (ProtectedByAnomaly || projectileCollisionRegistry?.ReversalActive == true
+            || projectileCollisionRegistry?.ProjectileMetalActive == true)
+            && EnemyProjectileCharacteristics.IsPlayerAttackCollider(other))
+        {
+            if (ProtectedByAnomaly) return;
+            projectileCollisionRegistry?.QueueReversal(transform.position);
+            dropsMetal = projectileCollisionRegistry?.ProjectileMetalActive == true;
+        }
         if (receiver != null && !gameSettings.IsGodModeOn)
             receiver.TryTakeDamage(damage);
 
+        Vector3 position = transform.position;
         ReturnToPool();
+        if (dropsMetal) projectileCollisionRegistry.DropProjectileMetal(position);
     }
 
     public void ResetState()

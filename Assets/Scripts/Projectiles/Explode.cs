@@ -147,6 +147,7 @@ public class Explode : MonoBehaviour
             return;
         }
 
+        if (owner != null) amount *= owner.RunBarrierDamageMultiplier;
         if (target is Enemy enemy)
             enemy.TakeDamageWithType(amount, damageType);
         else

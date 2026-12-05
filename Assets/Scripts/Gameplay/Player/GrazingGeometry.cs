@@ -79,10 +79,22 @@ internal static class GrazingGeometry
         target.BoxHalfSize = new float2(x.magnitude, y.magnitude) * .5f;
     }
 
-    internal static bool MightReach(in EnemyProjectileCollisionTarget target,
+    internal static void UseOriginalShape(ref EnemyProjectileCollisionTarget target)
+    {
+        float scale = target.GrazingShapeScale;
+        if (scale <= 1f) return;
+        target.Radius *= scale;
+        target.BoxHalfSize *= scale;
+        target.Min = target.Center + (target.Min - target.Center) * scale;
+        target.Max = target.Center + (target.Max - target.Center) * scale;
+        target.GrazingShapeScale = 1f;
+    }
+
+    internal static bool MightReach(EnemyProjectileCollisionTarget target,
         in EnemyProjectilePreviousPosition previous, float2 end, float projectileRadius)
     {
         if (previous.PortalEntry.Exists) return true;
+        UseOriginalShape(ref target);
         float2 lower = target.IsCircle != 0 ? target.Center - target.Radius : target.Min;
         float2 upper = target.IsCircle != 0 ? target.Center + target.Radius : target.Max;
         float reach = target.GrazingPadding + projectileRadius;
@@ -94,6 +106,7 @@ internal static class GrazingGeometry
         in EnemyProjectilePreviousPosition previous, float2 end, float projectileRadius, bool hit)
     {
         if (pass.Awarded || target.GrazingPadding <= 0f) return false;
+        UseOriginalShape(ref target);
         float reach = target.GrazingPadding + projectileRadius;
         if (target.IsCircle == 0)
         {

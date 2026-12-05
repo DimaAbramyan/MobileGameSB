@@ -17,33 +17,34 @@ public static partial class InfiniteModeRegression
         float secondBase = second.MaximumHealthPoints;
         b.Grant(SelfAssemblyRunBuff.Key);
         PickUp(499);
-        Near(first.MaximumHealthPoints, firstBase, "First threshold fired early");
+        Near(Barrier(first), 0f, "First threshold fired early");
         Near(HudProgress(), 499f / 500f, "First ship HUD");
         float firstHealth = first.CurrentHealthPoints;
         PickUp(1);
-        Near(first.MaximumHealthPoints, firstBase + 1, "Contract scaled the first bonus");
-        Near(first.CurrentHealthPoints, firstHealth + 1, "Trigger did not add current hull");
+        Near(first.MaximumHealthPoints, firstBase, "Self-Assembly changed maximum hull");
+        Near(Barrier(first), 1f, "Contract scaled the temporary barrier");
+        Near(first.CurrentHealthPoints, firstHealth, "Self-Assembly restored current HP");
         PickUp(1150);
-        Near(first.MaximumHealthPoints, firstBase + 3, "Large pickup did not trigger twice");
+        Near(Barrier(first), 3f, "Large pickup did not trigger twice");
         Near(HudProgress(), .3f, "Large pickup lost the remainder");
 
         b.select.SwitchShip();
         Near(HudProgress(), 0f, "Second ship inherited the first ship's progress");
         PickUp(450);
-        Near(second.MaximumHealthPoints, secondBase, "Second ship inherited the first ship's hull");
+        Near(Barrier(second), 0f, "Second ship inherited the first ship's barrier");
         b.Grant(SelfAssemblyRunBuff.Key);
         Check(!b.buffs.TryGrant(SelfAssemblyRunBuff.Key, out _), "Third Self-Assembly rank was granted");
-        Near(second.MaximumHealthPoints, secondBase + 1, "Rank II did not apply its threshold to existing metal");
+        Near(Barrier(second), 1f, "Rank II did not apply its threshold to existing metal");
         Near(HudProgress(), 50f / 400f, "Rank II HUD");
 
         b.select.SwitchShip();
         Near(HudProgress(), 150f / 400f, "First ship lost progress on switching");
         first.SetShieldPoints(0f);
-        Check(first.TryTakeConfiguredDamage(1f), "Could not damage hull");
+        Check(first.TryTakeConfiguredDamage(4f), "Could not exhaust barrier and damage hull");
         b.Grant("metal-bonus");
         b.player.MultiplyMetalDropsForSeconds(2f, 30f);
         PickUp(b.player.GetModifiedMetalDropAmount(125));
-        Near(first.MaximumHealthPoints, firstBase + 4, "Metal multipliers did not fill the counter");
+        Near(Barrier(first), 1f, "Metal multipliers did not fill the counter");
         Near(HudProgress(), 25f / 400f, "Counter did not use credited metal");
         Check(b.f.wallet.Metal == 2375, "Self-Assembly consumed metal or double-paid a pickup");
         Near((float)typeof(ParentShip).GetProperty("RunWeaponDamageMultiplier", Fields).GetValue(first),
@@ -51,7 +52,7 @@ public static partial class InfiniteModeRegression
 
         first.Dying();
         Check(b.select.ReviveDefeatedShips() == 1, "Revival failed");
-        Near(first.MaximumHealthPoints, firstBase + 4, "Revival removed earned maximum hull");
+        Near(Barrier(first), 0f, "Revival restored temporary barrier");
         b.select.SwitchShip();
         var snapshot = b.Snapshot();
         Check(snapshot.player.ships[0].selfAssemblyMetal == 25 && snapshot.player.ships[1].selfAssemblyMetal == 50,
@@ -62,27 +63,37 @@ public static partial class InfiniteModeRegression
             Check(b.f.checkpoint.TryPrepareContinue() && b.player.RestoreRunState(b.f.checkpoint.PendingResume.player),
                 "Self-Assembly restore failed");
             b.buffs.BindTeam(b.player);
-            Near(first.MaximumHealthPoints, firstBase + 4, "Restore duplicated maximum hull");
+            Near(first.MaximumHealthPoints, firstBase, "Restore duplicated maximum hull");
+            Near(Barrier(second), 1f, "Mid-battle restore lost the temporary barrier");
             Near(first.CurrentHealthPoints, snapshot.player.ships[0].health, "Restore healed the ship");
             Near(HudProgress(), 25f / 400f, "Restore did not refresh the HUD");
         }
         b.f.checkpoint.BeginBattle();
         b.f.run.Current.level.anomalyPlan = AdventurerPlan(1);
+        second.RemoveBarrier(ShipBarrierType.Temporary, float.MaxValue);
         CompleteAdventurerBattle(b.f);
-        Near(first.MaximumHealthPoints, firstBase, "Victory retained temporary hull");
-        Near(second.MaximumHealthPoints, secondBase, "Victory retained reserve ship hull");
+        Near(second.MaximumHealthPoints, secondBase, "Self-Assembly changed reserve hull");
         Check(!b.player.Effects.HasEffect(PlayerEffectType.SelfAssembly, PlayerEffectScope.Team), "Battle HUD stayed visible between battles");
         Check(b.f.checkpoint.Capture(b.Snapshot()) && b.f.checkpoint.Read().infinite.levelReward.adventurerMetal > 0,
             "Adventurer reward was not settled");
+        var boundary = b.f.checkpoint.Read();
+        Check(boundary.player.ships[0].selfAssemblyMetal == 25 && boundary.player.ships[1].selfAssemblyMetal == 50,
+            "Victory checkpoint lost either counter or counted Adventurer rewards");
+        var saves = new SaveManager(b.f.root);
+        var run = new InfiniteRunService(b.f.config, b.f.generator, new TemplateInfiniteWaveSource(b.f.config));
+        using var recovery = b.f.CreateCheckpoint(saves, new PlayerResourceWallet(b.f.resources, saves), run, new TeamSave());
+        Check(recovery.TryPrepareContinue() && b.player.RestoreRunState(recovery.PendingResume.player),
+            "Between-battle counter could not load from disk");
         Check(b.f.run.TryPrepareNextLevel(out _), "Next battle did not start");
-        Near(HudProgress(), 0f, "Adventurer reward or old progress entered the next battle");
-        Check(b.Snapshot().player.ships.All(ship => ship.selfAssemblyMetal == 0 && ship.selfAssemblyHullBonus == 0f),
-            "New battle retained counters or bonuses");
-        PickUp(400);
+        Near(HudProgress(), 25f / 400f, "Next battle lost the saved remainder");
+        Near(Barrier(second), 0f, "Between-battle restore revived temporary barriers");
+        PickUp(341); // The existing +10% Metal Bonus credits 375.
+        Near(Barrier(first), 1f, "New battle did not finish the saved threshold");
         b.f.run.Finish(false);
         Check(b.Snapshot().player.ships.All(ship => ship.selfAssemblyMetal == 0 && ship.selfAssemblyHullBonus == 0f),
             "Defeat retained temporary state");
 
+        static float Barrier(ParentShip ship) => ship.GetBarrier(ShipBarrierType.Temporary);
         float HudProgress() => b.player.Effects.ActiveEffects.Single(effect => effect.Type == PlayerEffectType.SelfAssembly).ProgressNormalized;
         void PickUp(int amount)
         {

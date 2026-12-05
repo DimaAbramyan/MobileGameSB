@@ -12,6 +12,7 @@ public partial class ShieldRegeneration : MonoBehaviour
     private float RecoveryInterval => shieldRegenCooldown / (recoveryInProgress ? parentShip.RunShieldRegenerationMultiplier : 1f);
 
     private bool CanRegenerate => Time.time - lastDamageTime >= RecoveryInterval;
+    internal bool ShowsRecoveryProgress => regenerationEnabled && isActiveAndEnabled;
 
     private void Awake()
     {

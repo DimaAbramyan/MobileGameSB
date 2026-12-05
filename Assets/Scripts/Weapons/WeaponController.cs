@@ -153,7 +153,7 @@ public partial class WeaponController : MonoBehaviour
             if (weapon == null) continue;
             if (weapon.TryToShoot())
             {
-                weapon.Reload(GetReloadMultiplierBeforeOverdrive(weapon));
+                weapon.Reload(GetBaseReloadMultiplier(weapon));
                 //soundManager.PlaySound(weapon.weaponData.AudioClipProjectileShot, transform.position);
             }
         }
@@ -164,10 +164,10 @@ public partial class WeaponController : MonoBehaviour
     }
 
     public float GetEffectiveReloadMultiplier(Weapon weapon) =>
-        GetReloadMultiplierBeforeOverdrive(weapon) / OverdriveFireRate;
+        GetBaseReloadMultiplier(weapon) / DynamicFireRate;
 
-    private float OverdriveFireRate => parentShip != null ? parentShip.RunOverdriveMultiplier : 1f;
-    private float GetReloadMultiplierBeforeOverdrive(Weapon weapon) => reloadMultiplier /
+    private float DynamicFireRate => parentShip != null ? parentShip.RunDynamicFireRateMultiplier : 1f;
+    private float GetBaseReloadMultiplier(Weapon weapon) => reloadMultiplier /
         (weapon.IdenticalWeaponFireRateMultiplier * CurrentFireRateMultiplier * RunFireRateMultiplier);
 
     private float RunFireRateMultiplier => parentShip != null ? parentShip.RunFireRateMultiplier : 1f;
@@ -178,7 +178,7 @@ public partial class WeaponController : MonoBehaviour
             : 1f;
 
     public float BeamVisualTransitionRate =>
-        CurrentFireRateMultiplier * RunFireRateMultiplier * OverdriveFireRate / Mathf.Max(0.01f, reloadMultiplier);
+        CurrentFireRateMultiplier * RunFireRateMultiplier * DynamicFireRate / Mathf.Max(0.01f, reloadMultiplier);
 
     public void ActivateFireRateMultiplier(float multiplier, float duration)
     {

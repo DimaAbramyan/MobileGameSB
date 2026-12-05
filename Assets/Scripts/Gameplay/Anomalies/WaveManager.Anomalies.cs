@@ -5,21 +5,28 @@ public partial class WaveManager
     private BattleAnomalyRuntime anomalyRuntime;
     public BattleAnomalyRuntime ActiveAnomalies => anomalyRuntime;
 
-    private void BeginAnomalies(BattleAnomalySnapshot snapshot)
+    private BattleAnomalyPlan ResolveAnomalyPlan(BattleAnomalySnapshot snapshot)
     {
-        if (snapshot?.plan?.HasAnomalies != true) snapshot = null;
         var plan = snapshot?.plan;
         if (plan?.HasAnomalies != true) plan = InfiniteState?.level?.anomalyPlan;
 #if UNITY_EDITOR
         if (IsAnomalyTest) plan = BattleAnomalyTestLaunch.Plan;
 #endif
-        if (plan?.HasAnomalies != true || playerController == null) return;
+        if (plan?.HasAnomalies != true) return null;
         if (!plan.IsValid())
         {
             LogError("Invalid battle anomaly plan.");
-            return;
+            return null;
         }
-        anomalyRuntime = new BattleAnomalyRuntime(transform, plan, snapshot, playerController,
+        return plan;
+    }
+
+    private void BeginAnomalies(BattleAnomalySnapshot snapshot)
+    {
+        var plan = ResolveAnomalyPlan(snapshot);
+        if (plan == null || playerController == null) return;
+        anomalyRuntime = new BattleAnomalyRuntime(transform, plan,
+            snapshot?.plan?.HasAnomalies == true ? snapshot : null, playerController,
             projectileSpawner, playerProjectileRegistry);
     }
 
@@ -32,6 +39,7 @@ public partial class WaveManager
 
     private void EndAnomalies()
     {
+        enemyManager?.ConfigureBattleAnomalies(null);
         var active = anomalyRuntime;
         anomalyRuntime = null;
         active?.Dispose();

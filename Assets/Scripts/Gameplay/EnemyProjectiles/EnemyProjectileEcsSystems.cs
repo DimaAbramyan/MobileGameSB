@@ -280,6 +280,8 @@ public partial struct ProjectilePurgeFieldSystem : ISystem
         if (!purgeFields.IsCreated || purgeFields.Length == 0)
             return;
 
+        bool upgrade = SystemAPI.GetSingleton<EnemyProjectileCollisionRegistryTag>().UpgradeAbilityDestruction != 0;
+
         var hidden=SystemAPI.GetComponentLookup<EnemyProjectileHiddenAnchor>(true);
         var lasers=SystemAPI.GetComponentLookup<EnemyLaserState>(true);
         var centers=SystemAPI.GetComponentLookup<EnemyCompositeCenter>(true);
@@ -299,8 +301,7 @@ public partial struct ProjectilePurgeFieldSystem : ISystem
                  fieldIndex++)
             {
                 EnemyProjectilePurgeField field = purgeFields[fieldIndex];
-                if (field.SystemCleanup == 0 && (anchor || !EnemyProjectileCharacteristics.CanBeDestroyed(staticData.ValueRO.DestructionCharacteristic,
-                    field.DestructionPolicy == EnemyProjectileDestructionPolicy.NormalAndFragile)))
+                if (field.SystemCleanup == 0 && (anchor || !staticData.ValueRO.CanBeDestroyedByAbility(field.DestructionPolicy, upgrade)))
                     continue;
                 if (field.Radius <= 0f
                     || math.distancesq(
@@ -313,6 +314,7 @@ public partial struct ProjectilePurgeFieldSystem : ISystem
                 resolution.ValueRW = new EnemyProjectileResolution
                 {
                     Kind = EnemyProjectileResolutionKind.Expired,
+                    DestroyedByPlayer = field.SystemCleanup == 0 ? (byte)1 : (byte)0,
                     TargetId = 0
                 };
                 break;
@@ -801,6 +803,7 @@ public partial struct ProjectileInterceptorSystem : ISystem
         if (targets.Length == 0)
             return;
 
+        bool upgrade = SystemAPI.GetSingleton<EnemyProjectileCollisionRegistryTag>().UpgradeAbilityDestruction != 0;
         ComponentLookup<EnemyProjectileBurstAtPoint> burstProjectiles = SystemAPI
             .GetComponentLookup<EnemyProjectileBurstAtPoint>(true);
         ComponentLookup<EnemyProjectileCustomScale> customScales = SystemAPI
@@ -834,8 +837,7 @@ public partial struct ProjectileInterceptorSystem : ISystem
                 EnemyProjectileCollisionTarget target = targets[index];
                 if (target.Kind != EnemyProjectileCollisionTargetKind.Interceptor)
                     continue;
-                if (!EnemyProjectileCharacteristics.CanBeDestroyed(
-                    staticData.ValueRO.DestructionCharacteristic, target.DestroysNormal != 0))
+                if (!staticData.ValueRO.CanBeDestroyedByAbility(target.DestructionPolicy, upgrade))
                     continue;
 
                 float projectileRadius = staticData.ValueRO.Radius;
@@ -1202,22 +1204,32 @@ public partial struct ProjectileCleanupSystem : ISystem
         EntityCommandBuffer commandBuffer = SystemAPI
             .GetSingleton<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>()
             .CreateCommandBuffer(state.WorldUnmanaged);
+        var registry = SystemAPI.GetSingleton<EnemyProjectileCollisionRegistryTag>();
+        bool capture = registry.CaptureReversalPositions != 0;
+        bool captureMetal = registry.CaptureMetalDropPositions != 0;
         foreach ((RefRO<EnemyProjectileResolution> resolution,
                   RefRO<EnemyProjectileDamage> damage,
+                  RefRO<LocalTransform> position,
                   Entity entity)
                  in SystemAPI.Query<RefRO<EnemyProjectileResolution>,
-                     RefRO<EnemyProjectileDamage>>()
+                     RefRO<EnemyProjectileDamage>, RefRO<LocalTransform>>()
                      .WithEntityAccess())
         {
             if (resolution.ValueRO.Kind == EnemyProjectileResolutionKind.None)
                 continue;
 
-            if (resolution.ValueRO.Kind != EnemyProjectileResolutionKind.Expired)
+            var resolved = resolution.ValueRO;
+            bool dropsMetal = captureMetal
+                && (resolved.DestroyedByPlayer != 0 || resolved.Kind == EnemyProjectileResolutionKind.Intercepted);
+            if (resolved.Kind != EnemyProjectileResolutionKind.Expired || dropsMetal || capture && resolved.DestroyedByPlayer != 0)
             {
                 events.Add(new EnemyProjectileResolutionEvent
                 {
                     TargetId = resolution.ValueRO.TargetId,
-                    Kind = resolution.ValueRO.Kind,
+                    Kind = resolution.ValueRO.DestroyedByPlayer != 0 ? EnemyProjectileResolutionKind.Purged : resolution.ValueRO.Kind,
+                    Position = capture || dropsMetal ? position.ValueRO.Position : default,
+                    HasPosition = capture ? (byte)1 : (byte)0,
+                    DropsMetal = dropsMetal ? (byte)1 : (byte)0,
                     Damage = damage.ValueRO.Value,
                     DamageType = damage.ValueRO.Type, UseConfiguredDamage = damage.ValueRO.UseConfiguredDamage
                 });

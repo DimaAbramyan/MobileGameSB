@@ -46,6 +46,108 @@ MonoBehaviour:
           valueFormat: 
     secondaryStats:
       rows: []
+  description:
+    text: 
+    localizedText:
+      m_TableReference:
+        m_TableCollectionName: 
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    boldValues: 0
+    valueColor: {r: 1, g: 1, b: 1, a: 1}
+    colorValues: 0
+    insertions: []
+  summary:
+    overrideExisting: 0
+    stats:
+      baseStats:
+        rows: []
+      secondaryStats:
+        rows: []
+    passiveStats:
+      baseStats:
+        rows: []
+      secondaryStats:
+        rows: []
+    activeStats:
+      baseStats:
+        rows: []
+      secondaryStats:
+        rows: []
+    description:
+      text: 
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: 
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: 
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions: []
+    passiveDescription:
+      text: 
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: 
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: 
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions: []
+    activeDescription:
+      text: 
+      localizedText:
+        m_TableReference:
+          m_TableCollectionName: 
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: 
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      boldValues: 0
+      valueColor: {r: 1, g: 1, b: 1, a: 1}
+      colorValues: 0
+      insertions: []
+  localizedDisplayName:
+    m_TableReference:
+      m_TableCollectionName: 
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  detailedPortraitSprite: {fileID: 0}
+  detailedEffectName:
+    m_TableReference:
+      m_TableCollectionName: 
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  overrideDetailedOverview: 0
+  detailedOverviewStats:
+    baseStats:
+      rows: []
+    secondaryStats:
+      rows: []
   energyCost: 2
   projectileSlots:
   - id: 232df04a9376462789d389ff154d1ee8
@@ -54,7 +156,7 @@ MonoBehaviour:
   maxLevels: 1
   levels:
   - basicStats:
-      reloadTime: 0.05
+      reloadTime: 0.275
       damage: 9
       range: 10
       projectileSpeed: 8

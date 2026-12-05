@@ -926,8 +926,8 @@ MonoBehaviour:
         projectileCharacteristic: 0
         overwriteBaseColour: 0
         projectileColour: {r: 1, g: 1, b: 1, a: 1}
-        overrideProjectileBaseSpeed: 0
-        projectileBaseSpeed: 1
+        overrideProjectileBaseSpeed: 1
+        projectileBaseSpeed: 2.5
         projectileBaseSpeedRandom:
           enabled: 0
           min: 0
@@ -2225,7 +2225,7 @@ MonoBehaviour:
     movementMode: 0
     serializedVersion: 12
     attacksPerEnemyPerCycle: 1
-    attacksPerSecond: 0.75
+    attacksPerSecond: 0.4
     attackOrder:
       enabled: 0
       mode: 1
@@ -2550,8 +2550,8 @@ MonoBehaviour:
           projectileCharacteristic: 1
           overwriteBaseColour: 0
           projectileColour: {r: 1, g: 1, b: 1, a: 1}
-          overrideProjectileBaseSpeed: 0
-          projectileBaseSpeed: 1
+          overrideProjectileBaseSpeed: 1
+          projectileBaseSpeed: 2
           projectileBaseSpeedRandom:
             enabled: 0
             min: 0
@@ -2589,8 +2589,8 @@ MonoBehaviour:
           projectilePatternVersion: 2
           directionCount: 4
           fanProjectileCount: 2
-          fanMinAngle: -45
-          fanMaxAngle: 45
+          fanMinAngle: -60
+          fanMaxAngle: 60
           randomMinAngle: -15
           randomMaxAngle: 15
           shotGunMode: 0
@@ -2924,7 +2924,7 @@ MonoBehaviour:
         burstAttack: 0
         attackShotCount: 5
         attackShotInterval: 0.15
-        attackCooldown: 1
+        attackCooldown: 6
         attackCooldownRandom:
           enabled: 0
           min: 0
@@ -4954,8 +4954,8 @@ MonoBehaviour:
         projectileCharacteristic: 0
         overwriteBaseColour: 0
         projectileColour: {r: 1, g: 1, b: 1, a: 1}
-        overrideProjectileBaseSpeed: 0
-        projectileBaseSpeed: 1
+        overrideProjectileBaseSpeed: 1
+        projectileBaseSpeed: 2.5
         projectileBaseSpeedRandom:
           enabled: 0
           min: 0

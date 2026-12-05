@@ -26,8 +26,9 @@ public class Enemy : MonoBehaviour, iDamagable
     [InjectOptional] private EnemyProjectileCollisionRegistry projectileCollisionRegistry;
     private EnemyAttackClock attackClock;
     public WaveAttackPermissions AttackPermissions { get; internal set; }
-    public float AttackSpeedMultiplier => projectileCollisionRegistry != null
-        ? projectileCollisionRegistry.EvaluateActiveSpeedMultiplier(transform.position, true) : 1f;
+    internal float AnomalyFireRateMultiplier => enemyManager?.AnomalyFireRateMultiplier ?? 1f;
+    public float AttackSpeedMultiplier => AnomalyFireRateMultiplier * (projectileCollisionRegistry != null
+        ? projectileCollisionRegistry.EvaluateActiveSpeedMultiplier(transform.position, true) : 1f);
     public float AttackTime => attackClock.Tick(Time.time,
         AttackPermissions != null && AttackPermissions.Interrupted ? 0f : AttackSpeedMultiplier);
     protected virtual void LateUpdate() { _ = AttackTime; }
@@ -84,6 +85,7 @@ public class Enemy : MonoBehaviour, iDamagable
             PointsCollector.MaxPoints += _maxHealth;
         }
         _currentHealth = _maxHealth;
+        enemyManager?.ApplyAnomalyHull(this);
     }
     public virtual void TakeDamage(float t)
     {
@@ -138,8 +140,11 @@ public class Enemy : MonoBehaviour, iDamagable
 
         if (GetComponent<IHaveBuff>() != null && Buff != null)
         {
-            Instantiate(Buff, transform.position, Quaternion.identity);
-            
+            int count = 1;
+            if (enemyManager != null && Buff.TryGetComponent(out Buff reward) && reward is not MetalPickup)
+                count = enemyManager.SuppressWeaponLevelDrops && reward is BuffLevel ? 0 : enemyManager.BuffDropCountMultiplier;
+            for (int i = 0; i < count; i++)
+                Instantiate(Buff, transform.position, Quaternion.identity);
         }
         if (this.Buff != null) 
         PointsCollector.Points += _maxHealth;

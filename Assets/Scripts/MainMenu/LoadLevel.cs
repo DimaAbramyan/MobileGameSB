@@ -13,8 +13,6 @@ public class LoadLevel : MonoBehaviour
     [Inject] private LevelCatalog levelCatalog;
     [Inject] private LevelProgressService progressService;
     [InjectOptional] private WaveCheckpointService checkpoints;
-    [InjectOptional] private InfiniteRunService infinite;
-    [InjectOptional] private InfiniteEntryService infiniteEntry;
     [InjectOptional] private WaveManager waveManager;
     private bool transitionStarted;
     public void LoadScene()
@@ -31,21 +29,8 @@ public class LoadLevel : MonoBehaviour
 #endif
         if (LevelLoader.SelectedMode == BattleMode.Infinite && (IsThatRepat || IsNextLevel))
         {
-            if (infinite == null || waveManager != null && !waveManager.AbandonInfiniteBattle()) return;
             if (waveManager == null && checkpoints != null && !checkpoints.TryPrepareRestart()) return;
-            // A restart is a new paid run; resume remains on the checkpoint path and is free.
-            InfiniteDifficultyProfile profile = infinite.Configuration.difficulty;
-            foreach (var candidate in infinite.Configuration.preparationProfiles)
-                if (candidate != null && candidate.id == infinite.Current?.difficulty?.profileId) { profile = candidate; break; }
-            if (!Application.CanStreamedLevelBeLoaded(LevelLoader.FightingSceneName) || infiniteEntry == null)
-            { ReturnToSelection(); return; }
-            if (!infinite.TryStartNew(System.BitConverter.ToInt32(System.Guid.NewGuid().ToByteArray(), 0), profile, out string reason)
-                || !infiniteEntry.TryReserve(infinite.Current, profile, out reason))
-            { Debug.LogWarning("Cannot restart Infinite: " + reason, this); ReturnToSelection(); return; }
-            transitionStarted = true;
-            try { LoadFightingScene(); }
-            catch (System.Exception error) when (error is UnityException || error is System.ArgumentException)
-            { infiniteEntry.RefundPending(); transitionStarted = false; Debug.LogWarning(error.Message, this); }
+            ReturnToSelection();
             return;
         }
         if (IsThatRepat)

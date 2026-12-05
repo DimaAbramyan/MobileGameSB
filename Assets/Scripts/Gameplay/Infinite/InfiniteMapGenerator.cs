@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 public static class InfiniteMapGenerator
 {
@@ -11,19 +12,23 @@ public static class InfiniteMapGenerator
         => Generate(config, seed, first, second, null);
 
     public static InfiniteMapGraph Generate(InfiniteMapConfig config, int seed, ActiveAbility first, ActiveAbility second,
-        RunBuffState runBuffs)
+        RunBuffState runBuffs, bool hasLaserWeapon = false, InfiniteSectorGenerationParameters parameters = null,
+        InfiniteEventCatalog events = null, IReadOnlyList<InfiniteEventUsage> eventHistory = null, bool ignoreConstraints = false,
+        bool ignorePortalInfluence = false)
     {
         if (config == null) throw new ArgumentNullException(nameof(config));
-        if (!config.TryValidate(out string reason)) throw new ArgumentException(reason, nameof(config));
-        var graph = GenerateTopology(config, seed);
-        if (config.combatLayerCount > 0) InfiniteMapContentGenerator.Populate(graph, config, first, second, runBuffs);
+        if (!config.TryValidate(out string reason, ignoreConstraints)) throw new ArgumentException(reason, nameof(config));
+        var graph = GenerateTopology(config, seed, events, parameters, eventHistory, ignoreConstraints, ignorePortalInfluence);
+        if (config.combatLayerCount > 0) InfiniteMapContentGenerator.Populate(graph, config, first, second, runBuffs, hasLaserWeapon);
         return graph;
     }
 
-    public static InfiniteMapGraph GenerateTopology(InfiniteMapConfig config, int seed)
+    public static InfiniteMapGraph GenerateTopology(InfiniteMapConfig config, int seed, InfiniteEventCatalog events = null,
+        InfiniteSectorGenerationParameters parameters = null, IReadOnlyList<InfiniteEventUsage> eventHistory = null, bool ignoreConstraints = false,
+        bool ignorePortalInfluence = false)
     {
         if (config == null) throw new ArgumentNullException(nameof(config));
-        if (!config.TryValidateTopology(out string reason)) throw new ArgumentException(reason, nameof(config));
+        if (!config.TryValidateTopology(out string reason, ignoreConstraints)) throw new ArgumentException(reason, nameof(config));
 
         var topology = new InfiniteRandomStream(unchecked((uint)seed) ^ 0x4D4150544F504F4CUL);
         var battles = new InfiniteRandomStream(unchecked((uint)seed) ^ 0x4D4150424154544CUL);
@@ -51,7 +56,46 @@ public static class InfiniteMapGenerator
             }
             if (bestLength >= target) break;
         }
-        return BuildGraph(best, center, seed, ref battles);
+        var graph = BuildGraph(best, center, seed, ref battles);
+        graph.generationParameters = parameters;
+        var catalog = events ?? config.infiniteMode?.eventCatalog;
+        bool constrain = !ignoreConstraints && config.constraints?.enabled == true;
+        bool portal = config.portalEnabled && Array.Exists(config.nodeTypes ?? Array.Empty<InfiniteMapNodeRule>(),
+            rule => rule.type == InfiniteMapNodeType.Portal && (rule.Enabled || constrain && rule.maximum > 0));
+        if (constrain || portal)
+            InfiniteMapConstraintAssignment.Assign(graph, config, catalog, eventHistory, constrain, ignorePortalInfluence);
+        else
+            AssignNodeTypes(graph, config.portalEnabled || config.nodeTypes == null ? config.nodeTypes
+                : Array.FindAll(config.nodeTypes, rule => rule.type != InfiniteMapNodeType.Portal), catalog, eventHistory);
+        if (!constrain && !portal && config.hardBattleChance > 0f)
+            foreach (var node in graph.nodes)
+            {
+                if (node.battle == null) continue;
+                var difficulty = new InfiniteRandomStream(unchecked((uint)node.battleSeed ^ 0x4841524442415454UL));
+                node.battle.isHard = difficulty.Unit() < config.hardBattleChance;
+            }
+        return graph;
+    }
+
+    public static double PortalAnomalyChance(InfiniteMapConfig config, InfiniteMapGraph graph, InfiniteMapNode node)
+    {
+        if (config.anomalyCatalog?.definitions?.Length is not > 0 || node.layer == 0 || node.layer == graph.layerCount - 1)
+            return 0d;
+        float progress = (node.layer - 1f) / Math.Max(1, graph.layerCount - 3);
+        int max = UnityEngine.Mathf.RoundToInt(UnityEngine.Mathf.Lerp(config.firstAnomalyCount.y, config.lastAnomalyCount.y, progress));
+        return max > 0 ? UnityEngine.Mathf.Lerp(config.firstAnomalyChance, config.lastAnomalyChance, progress) : 0d;
+    }
+
+    public static bool VerifyConstraints(InfiniteMapGraph graph, InfiniteMapConfig config,
+        IReadOnlyList<InfiniteEventUsage> history, out string reason)
+    {
+        if (!config.TryValidateTopology(out reason)) return false;
+        if (config.constraints?.enabled != true)
+        { reason = "Node constraints are disabled in this configuration."; return false; }
+        try { InfiniteMapConstraintAssignment.Verify(graph, config, config.infiniteMode?.eventCatalog, history); }
+        catch (ArgumentException error) { reason = error.Message; return false; }
+        reason = "The generated graph satisfies the configured strict constraints.";
+        return true;
     }
 
     private static void TraceRoute(byte[,] edges, bool[,] reachable, int center,
@@ -158,11 +202,123 @@ public static class InfiniteMapGenerator
             nodes[id] = new InfiniteMapNode
             {
                 id = id, layer = layer, position = column, outgoingIds = outgoing,
-                battleSeed = unchecked((int)battles.Next()),
+                battle = new InfiniteMapBattleData { seed = unchecked((int)battles.Next()) },
                 state = id == 0 ? InfiniteMapNodeState.Available : InfiniteMapNodeState.Unavailable
             };
         }
         return new InfiniteMapGraph { seed = seed, layerCount = layers, nodes = nodes };
+    }
+
+    private static void AssignNodeTypes(InfiniteMapGraph graph, InfiniteMapNodeRule[] configured, InfiniteEventCatalog events,
+        IReadOnlyList<InfiniteEventUsage> eventHistory)
+    {
+        int count = graph.nodes.Length - 2; // Start and Finish retain their existing role.
+        if (configured == null || configured.Length == 0) return;
+        var rules = Array.FindAll(configured, rule => rule.Enabled);
+        Array.Sort(rules, (left, right) => left.type.CompareTo(right.type));
+        long minimum = 0, maximum = 0;
+        foreach (var rule in rules)
+        {
+            minimum += rule.minimum;
+            maximum += rule.maximum;
+        }
+        if (minimum > count || maximum < count)
+            throw new ArgumentException($"Node type limits cannot fill the {count} interior nodes for seed {graph.seed}.");
+        if (count == 0) return;
+        var limits = Array.ConvertAll(rules, rule => (min: rule.minimum, max: rule.maximum));
+        int eventRule = Array.FindIndex(rules, rule => rule.type == InfiniteMapNodeType.Event);
+        var reserved = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (eventRule >= 0 && events != null)
+        {
+            long capacity = 0;
+            foreach (var item in events.events ?? Array.Empty<InfiniteEventDefinition>())
+            {
+                if (item == null) continue;
+                int remaining = InfiniteEventCatalog.Remaining(item, eventHistory);
+                capacity += remaining;
+                if (remaining == 0) graph.eventDiagnostics.Add($"{item.id}: run occurrence limit reached.");
+            }
+            var old = limits[eventRule];
+            int allowed = (int)Math.Min(old.max, capacity);
+            int required = Math.Min(old.min, allowed);
+            if (required != old.min)
+                graph.eventDiagnostics.Add($"Required Event nodes reduced from {old.min} to {required}: insufficient event occurrences.");
+            limits[eventRule] = (required, allowed);
+            minimum -= old.min - required;
+            maximum -= old.max - allowed;
+            if (maximum < count)
+            {
+                int shortage = (int)(count - maximum);
+                int battleRule = Array.FindIndex(rules, rule => rule.type == InfiniteMapNodeType.Battle);
+                if (battleRule < 0)
+                {
+                    battleRule = rules.Length;
+                    Array.Resize(ref rules, battleRule + 1);
+                    Array.Resize(ref limits, battleRule + 1);
+                    rules[battleRule] = new InfiniteMapNodeRule { type = InfiniteMapNodeType.Battle };
+                }
+                limits[battleRule].max += shortage;
+                graph.eventDiagnostics.Add($"{shortage} node(s) need Battle fallback: eligible types cannot fill the sector within their limits.");
+            }
+        }
+
+        var random = new InfiniteRandomStream(unchecked((uint)graph.seed) ^ 0x4D41505459504553UL);
+        var ids = new int[count];
+        for (int i = 0; i < count; i++) ids[i] = i + 1;
+        for (int i = count - 1; i > 0; i--)
+        {
+            int swap = (int)(random.Next() % (ulong)(i + 1));
+            (ids[i], ids[swap]) = (ids[swap], ids[i]);
+        }
+
+        var assigned = new int[rules.Length];
+        var parameters = graph.generationParameters;
+        var weights = Array.ConvertAll(rules, rule =>
+            parameters?.GetWeight(InfiniteSectorParameter.NodeWeight, rule.weight, type: rule.type) ?? rule.weight);
+        for (int i = 0; i < count; i++)
+        {
+            bool mustMeetMinimum = count - i == minimum;
+            double total = 0d;
+            for (int j = 0; j < rules.Length; j++)
+                if (CanAssign(j)) total += weights[j];
+            bool useOriginal = total == 0d;
+            if (useOriginal)
+            {
+                parameters?.ReportOnce("Node weights exhausted under the current minimum/maximum limits; original eligible weights used.");
+                for (int j = 0; j < rules.Length; j++)
+                    if (CanAssign(j)) total += rules[j].weight;
+            }
+            double roll = random.Unit() * total;
+            int selected = -1;
+            for (int j = 0; j < rules.Length; j++)
+            {
+                if (!CanAssign(j) || !useOriginal && weights[j] == 0d) continue;
+                selected = j;
+                roll -= useOriginal ? rules[j].weight : weights[j];
+                if (roll < 0d) break;
+            }
+
+            var rule = rules[selected];
+            if (assigned[selected]++ < limits[selected].min) minimum--;
+            var node = graph.nodes[ids[i]];
+            node.type = rule.type;
+            if (node.type != InfiniteMapNodeType.Battle) node.battle = null;
+            if (node.type == InfiniteMapNodeType.Event)
+            {
+                node.eventData = events != null ? events.PickAvailable(graph.seed, node.id, parameters, eventHistory, reserved)
+                    : new InfiniteMapEventData { eventId = string.IsNullOrWhiteSpace(rule.eventId) ? "event.pending" : rule.eventId.Trim() };
+                if (events != null)
+                {
+                    string id = node.eventData.eventId;
+                    reserved.TryGetValue(id, out int held);
+                    reserved[id] = held + 1;
+                    if (InfiniteEventCatalog.Remaining(events.Find(id), eventHistory, reserved) == 0)
+                        graph.eventDiagnostics.Add($"{id}: remaining occurrences reserved on this map.");
+                }
+            }
+
+            bool CanAssign(int j) => assigned[j] < (mustMeetMinimum ? limits[j].min : limits[j].max);
+        }
     }
 
     private static int MoveBit(int direction) => 1 << (direction + 1);

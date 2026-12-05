@@ -24,7 +24,7 @@ public abstract class ContinuousBeamWeapon : Weapon
     [InjectOptional] private PlayerProjectileCollisionRegistry projectileRegistry;
     private readonly List<EnemyLaserState> beamPath = new();
     private readonly List<LineRenderer> extraRenderers = new();
-    private Enemy beamTarget;
+    private Enemy beamTarget, leftTarget, rightTarget;
     private int projectileCollisionLayerIndex = -1;
     private float visualAlpha = 1f;
 
@@ -84,13 +84,21 @@ public abstract class ContinuousBeamWeapon : Weapon
         }
 
         RefreshBeam(blockingLayers);
-        return beamTarget == null || ApplyBeamEffect(beamTarget);
+        var modifiers = WeaponRunModifiers;
+        float damageMultiplier = modifiers.LensDamageMultiplier;
+        bool applied = beamTarget == null || ApplyBeamEffect(beamTarget, damageMultiplier);
+        // Each ray stops at its first obstruction and applies at most one hit.
+        if (leftTarget != null && !leftTarget.isDead)
+            applied |= ApplyBeamEffect(leftTarget, damageMultiplier);
+        if (rightTarget != null && !rightTarget.isDead)
+            applied |= ApplyBeamEffect(rightTarget, damageMultiplier);
+        return applied;
     }
 
     protected abstract bool TryGetBeamBlockingLayers(
         out LayerMask blockingLayers);
 
-    protected abstract bool ApplyBeamEffect(Enemy enemy);
+    protected abstract bool ApplyBeamEffect(Enemy enemy, float damageMultiplier);
 
     protected virtual Transform GetBeamTransform()
     {
@@ -124,21 +132,39 @@ public abstract class ContinuousBeamWeapon : Weapon
             useTriggers = true
         };
         var portals = projectileRegistry != null ? projectileRegistry.SpatialPortals : default;
-        EnemyLaserGeometryUtility.BuildPath(origin, direction, range, width, default, default, beamPath, portals: portals);
-        Enemy hitEnemy = null;
         int visibleSegments = 0;
+        beamTarget = TraceBeam(origin, direction, range, width, filter, default, default, portals, ref visibleSegments);
+        leftTarget = rightTarget = null;
+        if (modifiers.LensReflections > 0)
+        {
+            EnemyEmissionOriginSettings.TryGetGameplayBounds(Owner?.RunBuffGameplayCamera, origin.z, out var bounds);
+            var screen = new EnemyProjectileScreenSettings(true, bounce: true, edges: EnemyChildAttackBoundaries.All,
+                overrideBounceTime: true, maximumBounces: modifiers.LensReflections);
+            Vector2 left = Quaternion.Euler(0f, 0f, modifiers.LensSideAngle) * direction;
+            Vector2 right = Quaternion.Euler(0f, 0f, -modifiers.LensSideAngle) * direction;
+            leftTarget = TraceBeam(origin, left, range, width, filter, bounds, screen, portals, ref visibleSegments);
+            rightTarget = TraceBeam(origin, right, range, width, filter, bounds, screen, portals, ref visibleSegments);
+        }
+        for (int i = Mathf.Max(0, visibleSegments - 1); i < extraRenderers.Count; i++)
+            extraRenderers[i].enabled = false;
+        target = beamTarget;
+    }
+
+    private Enemy TraceBeam(Vector3 origin, Vector2 direction, float range, float width,
+        ContactFilter2D filter, Rect bounds, EnemyProjectileScreenSettings screen, SpatialPortalPair portals,
+        ref int renderIndex)
+    {
+        EnemyLaserGeometryUtility.BuildPath(origin, direction, range, width, bounds, screen, beamPath, portals: portals);
+        Enemy hitEnemy = null;
         foreach (var segment in beamPath)
         {
             Vector3 start = new(segment.Start.x, segment.Start.y, origin.z);
             Vector2 heading = new(segment.Direction.x, segment.Direction.y);
             float length = TraceSegment(start, heading, filter, segment.Length, segment.Width, out hitEnemy);
-            UpdateBeamVisual(GetBeamRenderer(visibleSegments++), start, start + (Vector3)heading * length, segment.Width);
+            UpdateBeamVisual(GetBeamRenderer(renderIndex++), start, start + (Vector3)heading * length, segment.Width);
             if (length < segment.Length) break;
         }
-        for (int i = Mathf.Max(0, visibleSegments - 1); i < extraRenderers.Count; i++)
-            extraRenderers[i].enabled = false;
-        beamTarget = hitEnemy;
-        target = hitEnemy;
+        return hitEnemy;
     }
 
     private float TraceSegment(Vector3 origin, Vector2 direction, ContactFilter2D filter,
@@ -269,7 +295,7 @@ public abstract class ContinuousBeamWeapon : Weapon
     {
         if (index == 0) return beamRenderer;
         if (index <= extraRenderers.Count) return extraRenderers[index - 1];
-        var segment = new GameObject("Beam Portal Segment").AddComponent<LineRenderer>();
+        var segment = new GameObject("Beam Segment").AddComponent<LineRenderer>();
         segment.transform.SetParent(transform, false);
         segment.useWorldSpace = true;
         segment.positionCount = 2;
@@ -295,7 +321,7 @@ public abstract class ContinuousBeamWeapon : Weapon
 
     private void ClearBeam()
     {
-        beamTarget = null;
+        beamTarget = leftTarget = rightTarget = null;
         target = null;
         SetBeamVisible(false);
     }

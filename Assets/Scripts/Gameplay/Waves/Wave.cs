@@ -130,11 +130,20 @@ public class Wave : MonoBehaviour, IWaveEncounter
                 + $"delay={cue.StartDelay:0.###}s",
                 prefab);
             var randomState = Random.state;
+            Transform cueParent = transform;
+            if (composition != null && composition.Layout.Slots[cueIndex].HasOrientation)
+            {
+                var slot = composition.Layout.Slots[cueIndex];
+                cueParent = new GameObject("Slot " + slot.Id).transform;
+                cueParent.SetParent(transform, false);
+                cueParent.position += translations[cueIndex];
+                slot.ApplyOrientation(cueParent);
+            }
             GameObject instance;
             try
             {
                 if (composition != null) Random.InitState(composition.GetSlotSeed(cueIndex));
-                instance = runtimeContainer.InstantiatePrefab(prefab, transform);
+                instance = runtimeContainer.InstantiatePrefab(prefab, cueParent);
             }
             finally { if (composition != null) Random.state = randomState; }
             if (instance == null)
@@ -156,7 +165,7 @@ public class Wave : MonoBehaviour, IWaveEncounter
             if (composition == null) subWave.OnSubWaveCleared += WhenSubWaveCleared;
             else
             {
-                instance.transform.position += translations[cueIndex];
+                if (cueParent == transform) instance.transform.position += translations[cueIndex];
                 System.Action handler = () =>
                 {
                     if (clearedCompositionSources.Add(subWave)) WhenSubWaveCleared();

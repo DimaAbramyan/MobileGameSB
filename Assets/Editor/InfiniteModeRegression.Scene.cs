@@ -109,7 +109,29 @@ public static partial class InfiniteModeRegression
             f.saves.UpdateProgression(p => p.resources.metal=1000,true); typeof(PlayerResourceWallet).GetMethod("RefreshFromPersistence", Fields).Invoke(wallet,new object[]{false}); panel.SelectDifficulty(1);
             ScreenCapture.CaptureScreenshot("AgentArtifacts/InfinitePreparation/panel.png");
             yield return new WaitForSecondsRealtime(.2f); yield return null;
-            panel.StartSelected(); // The real preparation Start button path loads Fighting and pays once.
+            panel.StartSelected();
+            yield return null;
+            var openingRoute = Object.FindObjectsByType<ScrollRect>(FindObjectsSortMode.None)
+                .Single(scroll => scroll.name == "Route viewport" && scroll.gameObject.scene == panel.gameObject.scene);
+            Check(Object.FindFirstObjectByType<WaveManager>() == null && f.saves.ReadProgression().resources.metal == 1000,
+                "Confirming difficulty started or charged a battle before choosing a node");
+            var routeTransform = openingRoute.transform.parent.parent;
+            var infinitePanel = canvas.transform.Find("ScreenRoot/Maps/Infinite");
+            Check(infinitePanel != null && routeTransform.parent == infinitePanel && openingRoute.isActiveAndEnabled,
+                "The route is outside the existing Infinite panel");
+            var openingNodes = openingRoute.content.GetComponentsInChildren<Button>();
+            var initialNode = openingNodes.Single(node => node.interactable);
+            Check(openingRoute.vertical && !openingRoute.horizontal && openingRoute.inertia
+                && openingRoute.movementType == ScrollRect.MovementType.Elastic
+                && openingRoute.content.rect.height > openingRoute.viewport.rect.height
+                && openingRoute.verticalNormalizedPosition < .01f
+                && ((RectTransform)openingNodes[^1].transform).anchoredPosition.y > ((RectTransform)initialNode.transform).anchoredPosition.y,
+                "The map should open at the bottom and scroll toward higher layers");
+            float bottom = openingRoute.content.anchoredPosition.y;
+            openingRoute.verticalNormalizedPosition = 1f;
+            Check(openingRoute.content.anchoredPosition.y < bottom, "Scrolling could not reveal the upper layers");
+            openingRoute.verticalNormalizedPosition = 0f;
+            initialNode.onClick.Invoke();
             for (float deadline = Time.realtimeSinceStartup + 15f; Time.realtimeSinceStartup < deadline;)
             {
                 manager = Object.FindFirstObjectByType<WaveManager>();
@@ -185,6 +207,24 @@ public static partial class InfiniteModeRegression
             {
                 ResumeFixturePause(manager);
                 if (Field<bool>(manager, "infiniteWaveActive")) { manager.CompleteCurrentWave(); manager.CompleteCurrentWave(); }
+                var route = manager.transform.Find("Infinite sector route");
+                if (route != null)
+                {
+                    var view = route.GetComponentInChildren<InfiniteEventView>();
+                    if (view != null)
+                    {
+                        var eventButtons = view.GetComponentsInChildren<Button>();
+                        if (eventButtons.Length > 0 && eventButtons[^1].interactable) eventButtons[^1].onClick.Invoke();
+                    }
+                    else
+                    {
+                        var options = route.GetComponentsInChildren<Button>();
+                        int next = Array.FindIndex(run.Current.sector.nodes, node => node.state == InfiniteMapNodeState.Available
+                            && node.anomalyPlan?.HasAnomalies != true && node.type == InfiniteMapNodeType.Battle);
+                        if (next < 0) next = Array.FindIndex(run.Current.sector.nodes, node => node.state == InfiniteMapNodeState.Available);
+                        if ((uint)next < (uint)options.Length) options[next].onClick.Invoke();
+                    }
+                }
                 yield return null;
             }
             Check(run.Current.currentLevelIndex == 3 && boundaries == 2 && preserved, "Two actual-scene level transitions failed or restored full HP/Shield: " + InfiniteDiagnostic(manager));

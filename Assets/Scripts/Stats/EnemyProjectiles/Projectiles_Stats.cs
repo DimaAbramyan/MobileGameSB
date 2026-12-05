@@ -97,18 +97,29 @@ public abstract class EnemyProjectile: MonoBehaviour
     }
 
     public bool TryDestroyByAbility(IEnemyProjectileDestructionAbility ability)
-    {
-        if (!ability.CanDestroyProjectile(DestructionCharacteristic)) return false;
-        return TryDestroyByAbility(
-            ability.ProjectileDestructionPolicy == EnemyProjectileDestructionPolicy.NormalAndFragile);
-    }
+        => ability != null && TryDestroyByAbility(ability.ProjectileDestructionPolicy);
 
     public bool TryDestroyByAbility(bool destroysNormal = false)
+        => TryDestroyByAbility(destroysNormal
+            ? EnemyProjectileDestructionPolicy.NormalAndFragile : EnemyProjectileDestructionPolicy.FragileOnly);
+
+    private bool TryDestroyByAbility(EnemyProjectileDestructionPolicy policy)
+        => !ProtectedByAnomaly
+            && EnemyProjectileCharacteristics.CanBeDestroyedByAbility(Characteristic, policy,
+                projectileCollisionRegistry?.AnnihilationActive == true)
+            && ResolvePlayerDestruction();
+
+    internal bool TryDestroyByPlayer(bool destroysNormal)
+        => EnemyProjectileCharacteristics.CanBeDestroyed(DestructionCharacteristic, destroysNormal)
+            && ResolvePlayerDestruction();
+
+    private bool ResolvePlayerDestruction()
     {
-        if (!gameObject.activeInHierarchy
-            || !EnemyProjectileCharacteristics.CanBeDestroyed(DestructionCharacteristic, destroysNormal))
-            return false;
+        if (!gameObject.activeInHierarchy) return false;
+        Vector3 position = transform.position;
+        projectileCollisionRegistry?.QueueReversal(position);
         gameObject.SetActive(false);
+        projectileCollisionRegistry?.DropProjectileMetal(position);
         Destroy(gameObject);
         return true;
     }
@@ -140,9 +151,21 @@ public abstract class EnemyProjectile: MonoBehaviour
             receiver.TryTakeDamage(_damage);
         }
 
-        if (receiver == null && ProtectedByAnomaly
-            && EnemyProjectileCharacteristics.IsPlayerAttackCollider(collision.collider)) return;
-        if (Characteristic != EnemyProjectileCharacteristic.Indestructible) Destroy(gameObject);
+        if (receiver == null && (ProtectedByAnomaly || projectileCollisionRegistry?.ReversalActive == true)
+            && EnemyProjectileCharacteristics.IsPlayerAttackCollider(collision.collider))
+        {
+            if (ProtectedByAnomaly) return;
+            TryDestroyByPlayer(destroysNormal: true);
+            return;
+        }
+        if (Characteristic == EnemyProjectileCharacteristic.Indestructible) return;
+        if (receiver == null && projectileCollisionRegistry?.ProjectileMetalActive == true
+            && EnemyProjectileCharacteristics.IsPlayerAttackCollider(collision.collider))
+        {
+            TryDestroyByPlayer(destroysNormal: true);
+            return;
+        }
+        Destroy(gameObject);
     }
     public void SetMultiplier(float multiplier)
     { this.SpeedMultiplier = multiplier; }

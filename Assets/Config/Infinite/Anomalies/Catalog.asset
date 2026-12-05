@@ -20,6 +20,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 01bea8b2f1aa47fa89013ec30231faf8, type: 2}
   - {fileID: 11400000, guid: c38da4bca80543f2ab996ee5d7c41ef7, type: 2}
   - {fileID: 11400000, guid: 251e791fad810b346a62f08f53cf1b26, type: 2}
+  - {fileID: 11400000, guid: 3ca931d0595809c41b5d4854733c34d4, type: 2}
+  - {fileID: 11400000, guid: 44263bac32c12b44cb322853dbc1f277, type: 2}
   testPresets:
   - label: Baseline
     definitions: []
@@ -66,3 +68,9 @@ MonoBehaviour:
     definitions:
     - {fileID: 11400000, guid: 251e791fad810b346a62f08f53cf1b26, type: 2}
     - {fileID: 11400000, guid: 34885727a74a4c2eaadafb7af8257a84, type: 2}
+  - label: Energy Depletion
+    definitions:
+    - {fileID: 11400000, guid: 3ca931d0595809c41b5d4854733c34d4, type: 2}
+  - label: Energy Oversaturation
+    definitions:
+    - {fileID: 11400000, guid: 44263bac32c12b44cb322853dbc1f277, type: 2}

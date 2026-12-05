@@ -91,9 +91,7 @@ public sealed partial class ChronosEchoPassiveAbility : PassiveAbility
         if (!isActive || cooldownTimer > 0f || owner == null)
             return damage;
 
-        float effectiveHealthPool =
-            owner.CurrentHealthPoints + owner.CurrentShieldPoints;
-        if (damage < effectiveHealthPool)
+        if (!owner.IsIncomingDamageLethal(damage))
             return damage;
 
         RewindOwner();
@@ -116,9 +114,7 @@ public sealed partial class ChronosEchoPassiveAbility : PassiveAbility
         }
 
         owner.transform.position = rewindPosition;
-        owner.SetHealthPoints(Mathf.Max(
-            owner.CurrentHealthPoints,
-            owner.MaximumHealthPoints * restoredHealthPercent));
+        owner.RestoreHullAutomatically(owner.MaximumHealthPoints * restoredHealthPercent - owner.CurrentHealthPoints);
         owner.SetShieldPoints(Mathf.Max(
             owner.CurrentShieldPoints,
             owner.MaximumShieldPoints * restoredShieldPercent));

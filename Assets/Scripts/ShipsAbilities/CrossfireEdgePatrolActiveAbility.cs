@@ -234,6 +234,12 @@ public sealed partial class CrossfireEdgePatrolActiveAbility : ActiveAbility
 
     private static Vector3 GetViewportPosition(Camera gameplayCamera, float x, float y, float worldZ)
     {
+        if (BattleCameraViewport.UsesFixedBattleBounds(gameplayCamera))
+        {
+            Rect bounds = WaveCompositionField.BattleBounds;
+            return new Vector3(Mathf.LerpUnclamped(bounds.xMin, bounds.xMax, x),
+                Mathf.LerpUnclamped(bounds.yMin, bounds.yMax, y), worldZ);
+        }
         float distance = Mathf.Abs(worldZ - gameplayCamera.transform.position.z);
         Vector3 viewportPosition = gameplayCamera.ViewportToWorldPoint(new Vector3(x, y, distance));
         viewportPosition.z = worldZ;

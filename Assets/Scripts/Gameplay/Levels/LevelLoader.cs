@@ -49,6 +49,12 @@ public static class LevelLoader
         LevelName = "Infinite · " + levelIndex;
     }
 
+    public static void SelectMutation(LevelConfig config)
+    {
+        SelectLevel(config);
+        SelectedMode = BattleMode.Mutation;
+    }
+
     public static bool TrySelectNextLevel(LevelCatalog catalog, LevelProgressService progress)
     {
         var current = SelectedLevelConfig;

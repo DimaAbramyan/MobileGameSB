@@ -19,6 +19,30 @@ MonoBehaviour:
     m_Items:
     - rid: 7121728612516233536
   m_TableData:
+  - m_Id: 16123010123451200
+    m_Localized: Portal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451201
+    m_Localized: Activate portal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451202
+    m_Localized: Continue on the route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451203
+    m_Localized: Choose a destination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451204
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451205
+    m_Localized: Teleport
+    m_Metadata:
+      m_Items: []
   - m_Id: 3071041536
     m_Localized: Localization ready
     m_Metadata:
@@ -1170,6 +1194,219 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 10932603121852416
     m_Localized: Launch is already in progress.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592296448000
+    m_Localized: A faint beacon leads to an abandoned cargo ship. Some metal is within
+      reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134720
+    m_Localized: Past the inner hatch you find a crate of metal and a sealed cache
+      of gold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134721
+    m_Localized: Salvage 30 metal and leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134722
+    m_Localized: Inspect the hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134723
+    m_Localized: Take 50 metal and 5 gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134724
+    m_Localized: Return to the beacon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134725
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139739648000
+    m_Localized: Battery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396736
+    m_Localized: You discover an abandoned energy storage unit. Its cells still hold
+      a substantial charge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396737
+    m_Localized: Stabilize the battery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396738
+    m_Localized: Connect it directly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396739
+    m_Localized: Dismantle it for components
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14819939291258880
+    m_Localized: "Enter an integer from \u22122147483648 to 2147483647, or leave
+      the seed blank."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580448559104
+    m_Localized: Energy Depletion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113536
+    m_Localized: Destroyed enemies no longer drop weapon level-up pickups.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113537
+    m_Localized: Energy Oversaturation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113538
+    m_Localized: Enemies have more health and fire faster. Destroyed enemies drop
+      more power-ups.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15894052382466048
+    m_Localized: Merchant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372610478080
+    m_Localized: '{0} metal'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226816
+    m_Localized: Enhancements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226817
+    m_Localized: Repair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226818
+    m_Localized: Services
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226819
+    m_Localized: Choose a replacement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226820
+    m_Localized: Buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226821
+    m_Localized: Purchased
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226822
+    m_Localized: Refresh offers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226823
+    m_Localized: 'Uses remaining: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226824
+    m_Localized: Repair 1 HP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226825
+    m_Localized: Buy permanent barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226826
+    m_Localized: 'Permanent barriers: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226827
+    m_Localized: Raise rank
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226828
+    m_Localized: Reforge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226829
+    m_Localized: "Rank {0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226830
+    m_Localized: Ship {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226831
+    m_Localized: 'Hull: {0} / {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226832
+    m_Localized: Destroyed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226833
+    m_Localized: Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226834
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226835
+    m_Localized: Nothing available
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226836
+    m_Localized: Action unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471068688384
+    m_Localized: Select a ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437120
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437121
+    m_Localized: Operational
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437122
+    m_Localized: Destroyed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437123
+    m_Localized: Ship {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437124
+    m_Localized: "Durable barriers: {0} \xB7 Fragile barriers: {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437125
+    m_Localized: "Increase the selected ship\u2019s maximum hull by {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437126
+    m_Localized: "Increase the selected ship\u2019s maximum shield by {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437127
+    m_Localized: Repair up to {0} hull on the selected ship.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437128
+    m_Localized: Deal {0} hull damage to the selected ship.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437129
+    m_Localized: Add one durable barrier to the selected ship.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437130
+    m_Localized: "Apply this choice\u2019s ship effects to the selected ship."
     m_Metadata:
       m_Items: []
   references:

@@ -320,7 +320,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 0.05
+  m_Radius: 0.025
 --- !u!114 &680329869663594212
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -394,6 +394,8 @@ MonoBehaviour:
   - {fileID: 6404248443134901201}
   colorMask: {fileID: 0}
   useSpriteTextureAsMask: 0
+  weaponPatternOffsetPixels: {x: 0, y: 6.5}
+  weaponPatternScale: 1
 --- !u!114 &3174502512209510098
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -409,7 +411,11 @@ MonoBehaviour:
   owner: {fileID: 5713520068090865019}
   host: {fileID: 0}
   mounts:
-  - point: {fileID: 3927844090437580159}
+  - engineId: 
+    point: {fileID: 3927844090437580159}
+    intensityMultiplier: 1
+    overrideDirection: 0
+    emissionDirection: {x: 0, y: -1}
     profile: {fileID: 11400000, guid: e93d1be4175316e4589470a01caad773, type: 2}
     emissionEnabled: 1
     seedOffset: 104729
@@ -440,6 +446,12 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
+  globalTrailSettings:
+    baseIntensity: 1
+    particleSizeMultiplier: 1
+    particleSpeedMultiplier: 1
+    particleLifetimeMultiplier: 1
+    trailWidthMultiplier: 1
 --- !u!1 &1511328392057889096
 GameObject:
   m_ObjectHideFlags: 0

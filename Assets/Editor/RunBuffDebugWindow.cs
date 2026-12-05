@@ -1,12 +1,14 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 using Zenject;
 
 public sealed class RunBuffDebugWindow : EditorWindow
 {
     private string message;
     private Vector2 scroll;
+    private GameObject selectionHost;
     [MenuItem("Tools/Infinite/Run Buffs")]
     public static void Open() => GetWindow<RunBuffDebugWindow>("Infinity Run Buffs");
     private void OnInspectorUpdate() => Repaint();
@@ -25,14 +27,48 @@ public sealed class RunBuffDebugWindow : EditorWindow
             if (!manager.CanOffer(definition)) continue;
             EditorGUILayout.Space();
             EditorGUILayout.LabelField(definition.DisplayName, "Уровень: " + manager.GetLevel(definition.Id));
-            EditorGUILayout.LabelField(definition.OfferDescription(manager.GetLevel(definition.Id)), EditorStyles.wordWrappedLabel);
-            if (GUILayout.Button("Выдать: " + definition.Id))
-                message = manager.TryGrant(definition.Id, out string reason) ? "Бафф выдан." : reason;
+            EditorGUILayout.LabelField(definition.ShipTargetDescription?.GetLocalizedString()
+                ?? definition.OfferDescription(manager.GetLevel(definition.Id)), EditorStyles.wordWrappedLabel);
+            using (new EditorGUI.DisabledScope(selectionHost != null))
+                if (GUILayout.Button("Выдать: " + definition.Id))
+                {
+                    if (definition.ShipTargetDescription == null)
+                        message = manager.TryGrant(definition.Id, out string reason) ? "Бафф выдан." : reason;
+                    else
+                        SelectShip(context.Container, manager, definition);
+                }
         }
         EditorGUILayout.EndScrollView();
         if (!string.IsNullOrEmpty(message)) EditorGUILayout.HelpBox(message, MessageType.Info);
         EditorGUILayout.Space();
         EditorGUILayout.HelpBox("Изменения попадут в следующий Wave Checkpoint. Прерывание волны откатывает её состояние по обычным правилам забега.", MessageType.Info);
+    }
+
+    private void SelectShip(DiContainer container, RunBuffManager manager, RunBuffDefinition definition)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<ShipSelection>("Assets/Prefub/UI/ShipSelection.prefab");
+        var player = FindFirstObjectByType<PlayerController>();
+        if (prefab == null || player == null) return;
+        selectionHost = new GameObject("Ship selection test", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        var canvas = selectionHost.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 200;
+        var scaler = selectionHost.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(720, 1280);
+        var team = player.GetShipSelectionTeam(container.TryResolve<ContentCatalogService>(),
+            container.TryResolve<TeamSave>()?.AllSavesThatLoaded);
+        manager.SelectShipAndGrant(definition.Id, prefab, selectionHost.transform, team, (_, granted) =>
+        {
+            if (selectionHost != null) Destroy(selectionHost);
+            selectionHost = null;
+            message = granted ? definition.DisplayName : string.Empty;
+        });
+    }
+
+    private void OnDisable()
+    {
+        if (selectionHost != null) Destroy(selectionHost);
     }
 }
 

@@ -15,660 +15,1614 @@ MonoBehaviour:
   blueprintId: 9fb150466bfe4f89b558375e6baf05ca
   version: 1
   field: {fileID: 11400000, guid: 0d862dedd8f326f428e34512706e362c, type: 2}
+  sourceMode: 0
+  catalog: {fileID: 0}
   cells:
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   - type: 0
     groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
-  - type: 0
-    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
+  - type: 0
+    groupId: 
+    copy: 0
+    sourceCell: 0
+    orientation:
+      mirrorX: 0
+      mirrorY: 0
+      rotation: 0
   groups: []
   freeSettings:
     masks: []
+    allowedSizes: 7
+    allowedContentIds: []
     minSubwaves: 0
     maxSubwaves: 3
     maximumAttempts: 4096

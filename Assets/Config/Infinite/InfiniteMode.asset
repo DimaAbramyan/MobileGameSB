@@ -15,7 +15,524 @@ MonoBehaviour:
   environment: {fileID: 11400000, guid: 028361d96a9d43bb9855fa41b1bfa5f0, type: 2}
   catalog: {fileID: 11400000, guid: 626262feb5ccc5f43abd98cc64c40a39, type: 2}
   difficulty: {fileID: 11400000, guid: 0175ed8fa6b9a4c40a16c642e6ec658e, type: 2}
+  goldRewardPerLevel: 0
+  runBuffCatalog:
+    definitions:
+    - rid: 1970225402031636682
+    - rid: 1970225402031636683
+    - rid: 1970225402031636684
+    - rid: 1970225402031636685
+    - rid: 1970225402031636686
+    - rid: 1970225402031636687
+    - rid: 1970225402031636688
+    - rid: 1970225402031636689
+    - rid: 1970225402031636690
+    - rid: 1970225402031636691
+    - rid: 1970225402031636692
+    - rid: 1970225402031636693
+    - rid: 1970225402031636694
+    - rid: 1970225402031636695
+    - rid: 1970225402031636696
+    - rid: 1970225402031636697
+    - rid: 1970225402031636698
+    - rid: 1970225402031636699
+    - rid: 1970225402031636700
+    - rid: 1970225402031636701
+    - rid: 1970225402031636702
+    - rid: 1970225402031636703
+    - rid: 1970225402031636704
+    - rid: 1970225402031636705
+    - rid: 1970225402031636706
+    - rid: 1970225402031636707
+    - rid: 1970225402031636708
+    - rid: 1970225402031636709
+    - rid: 1970225402031636710
+    - rid: 1970225402031636711
+    - rid: 1970225402031636712
+    - rid: 1970225402031636713
+    - rid: 1970225402031636714
+    - rid: 1970225470195105894
+    - rid: 1970225470195105895
+    - rid: 1970225470195105896
+    - rid: 1970225470195105897
+    - rid: 1970225470195105902
+    - rid: 1970225470195105903
+    - rid: 1970225470195105904
+    - rid: 1970225470195105905
+    contentVersion: 15
+  anomalyCatalog: {fileID: 0}
+  eventCatalog: {fileID: 11400000, guid: ecc83fffe9e548a4c9c3d3c6fca7e519, type: 2}
+  routeStyle:
+    battleColor: {r: 0.85, g: 0.22, b: 0.22, a: 1}
+    anomalyColor: {r: 0.66, g: 0.3, b: 0.88, a: 1}
+    eventColor: {r: 0.2, g: 0.46, b: 0.9, a: 1}
+    merchantColor: {r: 1, g: 0.79, b: 0.22, a: 1}
+    portalColor: {r: 0.46, g: 0.26, b: 0.76, a: 1}
+    nodeSize: {x: 82, y: 56}
+    nodeSpacing: {x: 118, y: 140}
+    connectionThickness: 3
+    connectionColor: {r: 0.56, g: 0.6, b: 0.68, a: 1}
+  merchant:
+    offerCount: 4
+    reforgeChoiceCount: 3
+    rarities:
+    - rarity: 0
+      weight: 60
+      offerPrice: 35
+      upgradeBase: 25
+      upgradePerRank: 10
+      reforgePrice: 25
+    - rarity: 1
+      weight: 27
+      offerPrice: 55
+      upgradeBase: 40
+      upgradePerRank: 15
+      reforgePrice: 40
+    - rarity: 2
+      weight: 10
+      offerPrice: 85
+      upgradeBase: 65
+      upgradePerRank: 20
+      reforgePrice: 60
+    - rarity: 3
+      weight: 3
+      offerPrice: 125
+      upgradeBase: 95
+      upgradePerRank: 25
+      reforgePrice: 85
+    allowedOfferIds: []
+    excludedOfferIds: []
+    excludedReforgeIds: []
+    repair:
+      enabled: 1
+      price: 12
+      limit: 8
+    barrier:
+      enabled: 1
+      price: 25
+      limit: 2
+    upgrade:
+      enabled: 1
+      price: 0
+      limit: 1
+    reforge:
+      enabled: 1
+      price: 0
+      limit: 1
+    refresh:
+      enabled: 1
+      price: 20
+      limit: 1
+    defaultBuffIcon: {fileID: 21300000, guid: fff7526842507c845939c4648b33fee7, type: 3}
+    view: {fileID: 5548979541150805290, guid: aaf2f5fae2b32a64e828148f87583367, type: 3}
+    productCard: {fileID: 263163283397453387, guid: 3427a8e7941511340ba152931c9fa0e5, type: 3}
+    serviceCard: {fileID: 8457430266536317914, guid: 835b2d1071daf1b428e6c9337bfb471a, type: 3}
+  shipSelection: {fileID: 1921607990765052508, guid: f1825b695f3018e4d852b5656cc430a4, type: 3}
+  previewOffRouteNodes: 1
+  sectorConfigurations:
+  - {fileID: 11400000, guid: e3c2874a11128d14db8322bfe597a0a4, type: 2}
   preparationProfiles:
   - {fileID: 11400000, guid: b9550f224c748a2449346e9ce9ea2fa5, type: 2}
   - {fileID: 11400000, guid: 0175ed8fa6b9a4c40a16c642e6ec658e, type: 2}
   - {fileID: 11400000, guid: 9045ba6499040144e948809c5af2da20, type: 2}
+  useCompositionBlueprints: 0
+  compositionBlueprintCatalog: {fileID: 0}
+  difficultyCurveCatalog: {fileID: 0}
+  compositionWavePrefab: {fileID: 0}
+  initialBudget: 8
+  budgetGrowthPerBattle: 1
+  budgetMultiplier: 1
+  normalBattleBudgetMultiplier: 1
+  hardBattleBudgetMultiplier: 1.4
+  budgetSpread: 2
+  waveCountSettings:
+    initialWaveCount: 4
+    sectorWaveGrowth: 3
+    waveGrowthPerSector: 0.5
+    maximumWaveCount: 10
+  subwaveRepetitionMultiplier: 0.5
+  maskRepetitionMultiplier: 0.5
+  references:
+    version: 2
+    RefIds:
+    - rid: 1970225402031636682
+      type: {class: AbilityCooldownRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: ability-cooldown
+        displayName: Ability Cooldown
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        bonusPerLevel: 0.025
+        multiplier: 0.9
+    - rid: 1970225402031636683
+      type: {class: FireRateRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: fire-rate
+        displayName: Fire Rate
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        bonusPerLevel: 0.04
+    - rid: 1970225402031636684
+      type: {class: SecondChanceRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: second-chance
+        displayName: Second Chance
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+        chargesPerGrant: 1
+    - rid: 1970225402031636685
+      type: {class: ShieldUpgradeRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: shield-upgrade
+        displayName: Shield Upgrade
+        description: 
+        maximumLevel: 5
+        icon: {fileID: 0}
+        shieldPerGrant: 1
+    - rid: 1970225402031636686
+      type: {class: KineticDamageRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: kinetic-damage
+        displayName: Kinetic Damage
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        bonusPerLevel: 0.05
+    - rid: 1970225402031636687
+      type: {class: PlasmaDamageRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: plasma-damage
+        displayName: Plasma Damage
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        bonusPerLevel: 0.05
+    - rid: 1970225402031636688
+      type: {class: HullRegenerationRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: hull-regeneration
+        displayName: Hull Regeneration
+        description: 
+        maximumLevel: 5
+        icon: {fileID: 0}
+        multiplier: 1.25
+        maximumRecoveryMultiplier: 3
+    - rid: 1970225402031636689
+      type: {class: ShieldRegenerationRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: shield-regeneration
+        displayName: Shield Regeneration
+        description: 
+        maximumLevel: 5
+        icon: {fileID: 0}
+        multiplier: 1.15
+    - rid: 1970225402031636690
+      type: {class: MetalBonusRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: metal-bonus
+        displayName: Metal Bonus
+        description: 
+        maximumLevel: 5
+        icon: {fileID: 0}
+        multiplier: 1.1
+    - rid: 1970225402031636691
+      type: {class: PickupRadiusRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: pickup-radius
+        displayName: Pickup Radius
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        bonusPerLevel: 0.08
+    - rid: 1970225402031636692
+      type: {class: HullUpgradeRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: hull-upgrade
+        displayName: Hull Upgrade
+        description: 
+        maximumLevel: 5
+        icon: {fileID: 0}
+        healthPerGrant: 1
+    - rid: 1970225402031636693
+      type: {class: DevilsContractRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: devils-contract
+        displayName: Devil's Contract
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        fireRateMultiplier: 6
+        hullMultiplier: 6
+        shieldMultiplier: 6
+        levelsUntilDeath: 6
+    - rid: 1970225402031636694
+      type: {class: EvasiveReflexRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: evasive-reflex
+        displayName: Evasive Reflex
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        dodgeChance: 0.2
+        fireRateMultiplier: 1.25
+        duration: 5
+    - rid: 1970225402031636695
+      type: {class: BallisticAcceleratorRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: ballistic-accelerator
+        displayName: Ballistic Accelerator
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        speedBonusPerLevel: 0.04
+        rangeBonusPerLevel: 0.04
+    - rid: 1970225402031636696
+      type: {class: IncreasedCaliberRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: increased-caliber
+        displayName: Increased Caliber
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        sizeBonusPerLevel: 0.05
+        radiusBonusPerLevel: 0.05
+    - rid: 1970225402031636697
+      type: {class: ExtraChargeRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: extra-charge
+        displayName: Extra Charge
+        description: 
+        maximumLevel: 3
+        icon: {fileID: 0}
+        chargesPerGrant: 1
+    - rid: 1970225402031636698
+      type: {class: AbilityDamageRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: ability-damage
+        displayName: Ability Damage
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        bonusPerLevel: 0.08
+    - rid: 1970225402031636699
+      type: {class: OverclockRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: overclock
+        displayName: Overclock
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        convertedCharges: 2
+        activationInterval: 1
+    - rid: 1970225402031636700
+      type: {class: ShieldDischargeRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: shield-discharge
+        displayName: Shield Discharge
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+        upgradedRadiusMultiplier: 1.3
+    - rid: 1970225402031636701
+      type: {class: GlassCannonRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: glass-cannon
+        displayName: Glass Cannon
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        intactDamageMultiplier: 1.3
+        damagedDamageMultiplier: 0.9
+    - rid: 1970225402031636702
+      type: {class: OverdriveRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: overdrive
+        displayName: Overdrive
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        fireRateMultiplier: 1.15
+    - rid: 1970225402031636703
+      type: {class: EnergyExchangeRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: energy-exchange
+        displayName: Energy Exchange
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        regularReduction: 0.2
+        chargeReduction: 0.05
+    - rid: 1970225402031636704
+      type: {class: AdventurerRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: adventurer
+        displayName: Adventurer
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        percentPerAnomaly: 20
+    - rid: 1970225402031636705
+      type: {class: PowerSurgeRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: power-surge
+        displayName: Power Surge
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        extensionSeconds: 3
+    - rid: 1970225402031636706
+      type: {class: EvolutionRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: evolution
+        displayName: Evolution
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+    - rid: 1970225402031636707
+      type: {class: SelfAssemblyRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: self-assembly
+        displayName: Self-Assembly
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+        firstLevelMetal: 500
+        secondLevelMetal: 400
+        barrierPerTrigger: 1
+    - rid: 1970225402031636708
+      type: {class: ConcentrationRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: concentration
+        displayName: Concentration
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        capacityPerLevel: 2
+    - rid: 1970225402031636709
+      type: {class: EnduranceRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: endurance
+        displayName: Endurance
+        description: 
+        maximumLevel: 3
+        icon: {fileID: 0}
+        secondsPerLevel: 0.5
+    - rid: 1970225402031636710
+      type: {class: PrecisionRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: precision
+        displayName: Precision
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+        reductionPerLevel: 0.08
+    - rid: 1970225402031636711
+      type: {class: ResonanceRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: resonance
+        displayName: Resonance
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        bonusPerPoint: 0.015
+    - rid: 1970225402031636712
+      type: {class: DeathDanceRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: death-dance
+        displayName: Death Dance
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        capacityMultiplier: 2
+        overflowEfficiency: 0.5
+    - rid: 1970225402031636713
+      type: {class: ReversalRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: reversal
+        displayName: Reversal
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        projectile: {fileID: 11400000, guid: 3c17ebecaa59cdd4591d621257e2ba71, type: 2}
+        damage: 2
+        speed: 9
+        range: 12
+        turnDegreesPerSecond: 540
+    - rid: 1970225402031636714
+      type: {class: LensDistortionRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: lens-distortion
+        displayName: Lens Distortion
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+        sideAngle: 28
+        maximumReflections: 2
+        damageMultiplier: 0.75
+    - rid: 1970225470195105894
+      type: {class: EmergencyShieldRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: emergency-shield
+        displayName: Emergency Shield
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+    - rid: 1970225470195105895
+      type: {class: DangerCloseRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: danger-close
+        displayName: Danger Close
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+    - rid: 1970225470195105896
+      type: {class: RetaliationRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: retaliation
+        displayName: Retaliation
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+    - rid: 1970225470195105897
+      type: {class: TransmutationRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: transmutation
+        displayName: Transmutation
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+    - rid: 1970225470195105902
+      type: {class: AbsoluteContourRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: absolute-contour
+        displayName: Absolute Contour
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+    - rid: 1970225470195105903
+      type: {class: AnnihilationRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: annihilation
+        displayName: Annihilation
+        description: 
+        maximumLevel: 1
+        icon: {fileID: 0}
+    - rid: 1970225470195105904
+      type: {class: EnergyOverloadRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: energy-overload
+        displayName: Energy Overload
+        description: 
+        maximumLevel: 2
+        icon: {fileID: 0}
+    - rid: 1970225470195105905
+      type: {class: CrystallizationRunBuff, ns: , asm: Assembly-CSharp}
+      data:
+        id: crystallization
+        displayName: Crystallization
+        description: 
+        maximumLevel: 3
+        icon: {fileID: 0}

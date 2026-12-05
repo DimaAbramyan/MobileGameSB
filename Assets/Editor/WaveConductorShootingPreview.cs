@@ -157,6 +157,14 @@ public sealed partial class WaveConductorShootingPreview : IDisposable
             placement.transform.SetPositionAndRotation(owner.transform.position + compositionTranslations[index], owner.transform.rotation);
             placement.transform.localScale = owner.transform.lossyScale;
             parent = placement.transform;
+            var slot = composition.Layout.Slots[index];
+            if (slot.HasOrientation)
+            {
+                var oriented = new GameObject("Grid orientation") { hideFlags = HideFlags.HideAndDontSave };
+                oriented.transform.SetParent(parent, false);
+                slot.ApplyOrientation(oriented.transform);
+                parent = oriented.transform;
+            }
         }
         cues.Add(new Cue { Index = index, Wave = wave, Delay = delay, Parent = parent,
             AttackRevision = wave.AttackPatternBehaviour != null ? wave.AttackPatternBehaviour.ConfigurationRevision : 0,

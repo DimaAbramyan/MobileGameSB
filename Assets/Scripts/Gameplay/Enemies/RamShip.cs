@@ -215,6 +215,15 @@ public class RamShip : Enemy
             _ => new Vector3(randomPosition, 1f + viewportMargin, 0f)
         };
 
+        if (BattleCameraViewport.UsesFixedBattleBounds(mainCamera))
+        {
+            Rect bounds = WaveCompositionField.BattleBounds;
+            return new Vector3(
+                Mathf.LerpUnclamped(bounds.xMin, bounds.xMax, viewportPosition.x),
+                Mathf.LerpUnclamped(bounds.yMin, bounds.yMax, viewportPosition.y),
+                homePosition.z);
+        }
+
         float distanceFromCameraToShipPlane =
             Mathf.Abs(transform.position.z - mainCamera.transform.position.z);
         viewportPosition.z = distanceFromCameraToShipPlane;

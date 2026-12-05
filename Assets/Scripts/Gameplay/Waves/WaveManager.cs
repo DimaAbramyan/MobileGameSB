@@ -88,6 +88,7 @@ public partial class WaveManager : MonoBehaviour
         Log(
             $"Selected level: id={selectedLevelConfig.Id}, name={selectedLevelConfig.name}, configured waves={selectedLevelConfig.Waves?.Count ?? 0}");
 
+        projectileCollisionRegistry?.ConfigureProjectileMetal(selectedLevelConfig.MetalPickupPrefab);
         waveConfigIndices = new List<int>();
         if (IsAnomalyTest)
         {
@@ -126,6 +127,8 @@ public partial class WaveManager : MonoBehaviour
         runSeed = IsAnomalyTest ? AnomalyTestSeed : IsInfinite ? infinite.Current.runSeed : resume != null ? resume.seed : Guid.NewGuid().GetHashCode();
         if (resume != null) currentWaveIndex = IsInfinite ? resume.waveIndex : waveConfigIndices.IndexOf(resume.waveIndex);
         canStartWaves = currentWaveIndex >= 0;
+        if (canStartWaves && (!IsInfinite || infinite.Current.phase == InfiniteRunPhase.Playing))
+            enemyManager?.ConfigureBattleAnomalies(ResolveAnomalyPlan(resume?.anomalies));
         PreloadWaves();
     }
     void Start()
@@ -152,7 +155,7 @@ public partial class WaveManager : MonoBehaviour
             UnityEngine.SceneManagement.SceneManager.LoadScene(LevelLoader.MainMenuSceneName);
             yield break;
         }
-        playerController?.BeginGrazing(!IsAnomalyTest && LevelLoader.SelectedMode == BattleMode.Classic);
+        playerController?.BeginGrazing(!IsAnomalyTest);
         if (!IsAnomalyTest) checkpoints?.BeginBattle();
         if (!IsInfinite || infinite.Current.phase == InfiniteRunPhase.Playing) BeginAnomalies(resume?.anomalies);
         if (resume != null)
@@ -183,6 +186,7 @@ public partial class WaveManager : MonoBehaviour
                 yield break;
             }
         }
+        if (IsInfinite) infinite.BeginBattleEffects(playerController);
         ClassicAnalytics?.BeginRun(runId, selectedLevelConfig, checkpoints?.Loadouts, resume);
         if (resume != null) ClassicAnalytics?.CheckpointRestored(resume, true);
         bool boundarySaved = CaptureCheckpoint();
@@ -220,14 +224,14 @@ public partial class WaveManager : MonoBehaviour
         if (IsBattleFinished)
             return;
         if (IsInfinite && !TryLatchInfiniteWave()) return;
-        if (IsInfinite && infinite.ContractExpired)
+        if (IsInfinite && !infinite.IsRouteBattlePreview && infinite.ContractExpired)
         {
             FinishBattleDefeat(forceTeamDeath: true);
             return;
         }
         ClassicAnalytics?.FinishWave(true);
         TryStartWaveClearExplosion();
-        playerController?.ReviveDefeatedShips();
+        if (!IsInfinite) playerController?.ReviveDefeatedShips();
         OnWaveCleared?.Invoke();
         GoToNextWave();
     }
@@ -502,6 +506,7 @@ public partial class WaveManager : MonoBehaviour
         if (IsBattleFinished) return;
         if (IsInfinite) { AdvanceInfiniteWave(); return; }
         battleCompleted = true;
+        playerController?.TeamBarrier.Clear(includePermanent: false);
         playerController?.EndGrazing();
         EndAnomalies();
         EndBattleAudio();
@@ -535,10 +540,17 @@ public partial class WaveManager : MonoBehaviour
     private void FinishBattleDefeat(bool forceTeamDeath = false)
     {
         if (IsBattleFinished) return;
+        if (IsInfinite && infinite.IsRouteBattlePreview)
+        {
+            ReturnFromRoutePreview();
+            return;
+        }
         // Latch before cancellation: OnDisable/event callbacks may try to advance the wave.
         battleFailed = true;
+        CloseInfiniteRoute();
         playerController?.EndGrazing();
         if (forceTeamDeath) playerController?.ForceRunBuffDefeat();
+        playerController?.TeamBarrier.Clear(includePermanent: true);
         EndAnomalies();
         EndBattleAudio();
         if (IsInfinite) infinite?.Finish(false);
@@ -686,7 +698,7 @@ public partial class WaveManager : MonoBehaviour
         battlePause?.DismissForBattleEnd();
     }
 
-    private void OnDisable() { EndBattleAudio(); ClassicAnalytics?.EndObservation(); checkpoints?.EndBattle(); StopWaveClearEffects(); }
+    private void OnDisable() { CloseInfiniteRoute(); EndBattleAudio(); ClassicAnalytics?.EndObservation(); checkpoints?.EndBattle(); StopWaveClearEffects(); }
 
     private void OnDrawGizmosSelected()
     {

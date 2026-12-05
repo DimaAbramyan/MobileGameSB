@@ -14,9 +14,41 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InfiniteDifficultyProfile
   id: 3f993ef3aa3d91048bc106e51025a333
   version: 1
+  displayName:
+    m_TableReference:
+      m_TableCollectionName: 
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  description:
+    m_TableReference:
+      m_TableCollectionName: 
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  growthDescription:
+    m_TableReference:
+      m_TableCollectionName: 
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  entryMetalCost: 0
+  plannedRewardMultiplier: 1
   initialThreatBudget: 10
   threatGrowthPerLevel: 1
   enemyStatScaling: 1
-  allowedMechanics: 15
+  allowedMechanics: -1
   encounterComplexity: 1
   maxConcurrentThreats: 96
+  references:
+    version: 2
+    RefIds: []

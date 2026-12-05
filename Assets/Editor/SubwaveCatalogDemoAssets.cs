@@ -29,11 +29,11 @@ public static class SubwaveCatalogDemoAssets
         var g = b.AddGroup("Manual catalog slots"); g.id = "manual"; g.mode = WaveBlueprintPartitionMode.ManualPartition;
         g.settings.minSubwaves = g.settings.maxSubwaves = 3; g.settings.allowPartial = false;
         g.settings.allowedSizes = SubwaveSizeCategories.Small;
-        WaveBlueprintDemoAssets.PaintRect(b, 0, 15, 13, 7, WaveBlueprintCellType.Linked, g.id);
+        WaveBlueprintDemoAssets.PaintRect(b, 0, 9, b.Field.Columns, 10, WaveBlueprintCellType.Linked, g.id);
         for (int i = 0; i < 3; i++)
         {
-            var sub = b.AddSubgroup(g); sub.id = "slot-" + i; sub.cells = WaveBlueprintDemoAssets.RectCells(i * 4, 17, 4, 4);
-            sub.anchor = WaveBlueprintGeometry.Anchor(sub.cells, 13); sub.inheritTime = false; sub.spawnTime = new WaveBlueprintSpawnRange(i * 2, i * 2);
+            var sub = b.AddSubgroup(g); sub.id = "slot-" + i; sub.cells = WaveBlueprintDemoAssets.ManualSlotCells(i, b.Field.Columns);
+            sub.anchor = WaveBlueprintGeometry.Anchor(sub.cells, b.Field.Columns); sub.inheritTime = false; sub.spawnTime = new WaveBlueprintSpawnRange(i * 2, i * 2);
             if (fixedSources) { sub.selectionMode = SubwaveSelectionMode.FixedSource; sub.fixedSource = catalog.Entries[0]; }
         }
         return b;
@@ -44,11 +44,11 @@ public static class SubwaveCatalogDemoAssets
         var g = b.AddGroup("Linked real footprints"); g.id = "linked";
         g.settings.minSubwaves = 2; g.settings.maxSubwaves = 3; g.settings.allowPartial = false;
         g.settings.allowedSizes = SubwaveSizeCategories.Small | SubwaveSizeCategories.Medium;
-        WaveBlueprintDemoAssets.PaintRect(b, 0, 15, 13, 10, WaveBlueprintCellType.Linked, g.id);
+        WaveBlueprintDemoAssets.PaintRect(b, 0, 12, b.Field.Columns, 8, WaveBlueprintCellType.Linked, g.id);
         if (free)
         {
-            WaveBlueprintDemoAssets.PaintRect(b, 0, 7, 6, 7, WaveBlueprintCellType.Free);
-            WaveBlueprintDemoAssets.PaintRect(b, 7, 7, 6, 7, WaveBlueprintCellType.Free);
+            WaveBlueprintDemoAssets.PaintRect(b, 0, 4, 4, 7, WaveBlueprintCellType.Free);
+            WaveBlueprintDemoAssets.PaintRect(b, 6, 4, 4, 7, WaveBlueprintCellType.Free);
             b.FreeSettings.minSubwaves = 1; b.FreeSettings.maxSubwaves = 2; b.FreeSettings.allowPartial = false;
             b.FreeSettings.spawnTime = new WaveBlueprintSpawnRange(3, 8); b.FreeSettings.allowedSizes = SubwaveSizeCategories.Small;
         }

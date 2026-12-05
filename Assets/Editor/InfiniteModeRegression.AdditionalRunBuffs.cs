@@ -24,7 +24,7 @@ public static partial class InfiniteModeRegression
             if (id == "pickup-radius") Near(b.buffs.PickupRadiusMultiplier, 1.08f, id);
             if (id == "hull-upgrade")
             {
-                Near(b.ships.Sum(s => s.CurrentHealthPoints), health + 1f, "Hull current HP");
+                Near(b.ships.Sum(s => s.CurrentHealthPoints), health, "Hull upgrade restored current HP");
                 Near(b.ships.Sum(s => s.MaximumHealthPoints), maximum + 1f, "Hull maximum HP");
             }
             b.Grant(id);
@@ -130,9 +130,9 @@ public static partial class InfiniteModeRegression
         var global = UnityEngine.Random.state;
         for (int i = 0; i < 5; i++)
         {
-            float first = b.ships[0].CurrentHealthPoints, second = b.ships[1].CurrentHealthPoints;
+            float first = b.ships[0].MaximumHealthPoints, second = b.ships[1].MaximumHealthPoints;
             b.Grant("hull-upgrade"); b.Grant("shield-upgrade");
-            float a = b.ships[0].CurrentHealthPoints - first, c = b.ships[1].CurrentHealthPoints - second;
+            float a = b.ships[0].MaximumHealthPoints - first, c = b.ships[1].MaximumHealthPoints - second;
             Check(a + c == 1f && (a == 0f || c == 0f), "Hull upgrade must affect exactly one slot");
         }
         string sequence = JsonUtility.ToJson(b.f.run.Current.runBuffs);
@@ -176,8 +176,8 @@ public static partial class InfiniteModeRegression
         Check(!b.f.checkpoint.IsValid(bad), "Invalid hull projection accepted");
         var oldCatalog = new RunBuffCatalog();
         Set(oldCatalog, "definitions", new List<RunBuffDefinition> { new AbilityCooldownRunBuff(), new FireRateRunBuff(), new SecondChanceRunBuff(), new ShieldUpgradeRunBuff() });
-        Check(oldCatalog.Validate(out _) && oldCatalog.Definitions.Count == 26, "Serialized four-definition catalog did not migrate");
-        oldCatalog.UpgradeContent(); Check(oldCatalog.Definitions.Count == 26, "Catalog migration duplicated definitions");
+        Check(oldCatalog.Validate(out _) && oldCatalog.Definitions.Count == 41, "Serialized four-definition catalog did not migrate");
+        oldCatalog.UpgradeContent(); Check(oldCatalog.Definitions.Count == 41, "Catalog migration duplicated definitions");
     }
 
     static void RegenStep(MonoBehaviour component, float elapsed)
@@ -193,23 +193,31 @@ public static partial class InfiniteModeRegression
         { ship.GetComponent<HealthRegeneration>().enabled = false; ship.GetComponent<ShieldRegeneration>().enabled = false; ship.SetHealthPoints(1f); ship.SetShieldPoints(0f); }
         b.Grant("hull-regeneration", 5); b.Grant("shield-regeneration", 2);
         var hull = hidden.GetComponent<HealthRegeneration>(); var shield = active.GetComponent<ShieldRegeneration>();
-        RegenStep(hull, .29f); Near(hidden.CurrentHealthPoints, 1f, "Hull buff shortened post-damage delay");
-        RegenStep(hull, .301f); Near(hidden.CurrentHealthPoints, 2f, "Hull initial recovery");
-        RegenStep(hull, .099f); Near(hidden.CurrentHealthPoints, 2f, "Hull exceeded capped 3x speed");
-        RegenStep(hull, .101f); Near(hidden.CurrentHealthPoints, 3f, "Hull buff did not speed recovery");
-        RegenStep(active.GetComponent<HealthRegeneration>(), 10f); Near(active.CurrentHealthPoints, 1f, "Active hull regenerated");
+        var manager = b.f.Go("Hull recovery battle context").AddComponent<WaveManager>();
+        foreach (var ship in b.ships) Set(ship, "waveManager", manager);
+        VerifyHullBlocked("Infinite");
+        LevelLoader.SelectLevel(b.f.config.environment);
+        VerifyHullBlocked("Classic");
+        Set(manager, "battleCompleted", true);
+        RegenStep(hull, 0f); // Resume the reserve ship timer outside combat.
+        RegenStep(hull, 10f);
+        Near(hidden.CurrentHealthPoints, 2f, "Classic reserve hull did not recover outside combat");
+        RegenStep(active.GetComponent<HealthRegeneration>(), 10f);
+        Near(active.CurrentHealthPoints, 1f, "Classic active hull recovered outside combat");
+        hidden.SetHealthPoints(1f);
+        LevelLoader.SelectInfinite(b.f.config.environment, 1);
+        VerifyHullBlocked("Infinite between battles");
         RegenStep(shield, .29f); Near(active.CurrentShieldPoints, 0f, "Shield buff shortened post-hit delay");
         RegenStep(shield, .301f); Near(active.CurrentShieldPoints, 1f, "Shield recovery must heal one unit");
         RegenStep(shield, .3f / 1.3225f + .001f); Near(active.CurrentShieldPoints, 2f, "Shield buff did not shorten repeat interval");
         Near(active.MaximumShieldPoints, 2f, "Shield regeneration increased maximum");
-        var saved = b.Snapshot(); Check(saved.player.ships[1].healthRecoveryInProgress, "Recovery phase missing from checkpoint");
+        var saved = b.Snapshot();
         Check(b.f.checkpoint.Capture(saved) && b.f.checkpoint.TryPrepareContinue(), "Recovery checkpoint restore failed");
         Check(b.player.RestoreRunState(b.f.checkpoint.PendingResume.player), "Recovery ship restore failed"); b.buffs.BindTeam(b.player);
-        RegenStep(hull, .101f); Near(hidden.CurrentHealthPoints, 4f, "Restore repeated the initial delay instead of ongoing recovery");
-        b.select.SwitchShip(); RegenStep(hull, 10f); Near(hidden.CurrentHealthPoints, 4f, "Switch allowed active hull recovery");
+        VerifyHullBlocked("Restored Infinite checkpoint");
         b.select.SwitchShip();
-        hull.RestartCooldown(); RegenStep(hull, .2f); Near(hidden.CurrentHealthPoints, 4f, "Damage reset did not restore initial delay");
-        Set(hull, "regenerationEnabled", false); RegenStep(hull, 10f); Near(hidden.CurrentHealthPoints, 4f, "Buff enabled disabled regeneration");
+        VerifyHullBlocked("Infinite after switching");
+        b.select.SwitchShip();
         var magnet = active.GetComponentInChildren<Magnite>(true);
         magnet.ActivateRadiusMultiplier(2f, 100f); float radius = magnet.MagnetRadius, attraction = magnet.AttractionRadius, speed = magnet.forceAmount;
         b.Grant("pickup-radius", 2);
@@ -228,5 +236,16 @@ public static partial class InfiniteModeRegression
         Near(magnet.MagnetRadius, radius, "Classic retained Run pickup radius");
         Near(b.ships[1].RunHullRegenerationMultiplier, 1f, "Classic retained Run regeneration");
         yield return null;
+
+        void VerifyHullBlocked(string context)
+        {
+            foreach (var ship in b.ships)
+            {
+                RegenStep(ship.GetComponent<HealthRegeneration>(), 10f);
+                ship.AddMaxHealthPoints(1f);
+                Near(ship.CurrentHealthPoints, 1f, context + " restored HP");
+                ship.AddMaxHealthPoints(-1f);
+            }
+        }
     }
 }

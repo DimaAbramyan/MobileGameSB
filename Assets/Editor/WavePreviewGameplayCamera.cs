@@ -160,14 +160,9 @@ internal static class WavePreviewGameplayCamera
         }
         foreach (var area in safeAreas) area.Apply(width, height, display.SafeArea);
         foreach (var canvas in canvases) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)canvas.transform);
-        Rect gameplayPixels = viewport.ApplyForDisplay(width, height, display.SafeArea);
+        Rect gameplayPixels = viewport.ApplyForDisplay(width, height);
         foreach (var layout in hudLayouts) layout.Apply(gameplayPixels);
         foreach (var canvas in canvases) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)canvas.transform);
-        viewport.ApplyForDisplay(width, height, display.SafeArea);
-        // A disabled Editor camera otherwise picks up the Scene View render target's aspect
-        // while drawing gizmos. Freeze it to the Game View's gameplay pixel rectangle.
-        Rect gameplayRect = previewCamera.rect;
-        previewCamera.aspect = width * gameplayRect.width / Mathf.Max(1f, height * gameplayRect.height);
     }
     internal static void Release()
     {

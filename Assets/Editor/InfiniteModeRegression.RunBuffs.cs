@@ -30,15 +30,17 @@ public static partial class InfiniteModeRegression
         public readonly RunBuffManager buffs;
         public readonly PlayerController player;
         public readonly ShipSelect select;
-        public readonly ParentShip[] ships = new ParentShip[2];
-        public readonly RunBuffTestAbility[] abilities = new RunBuffTestAbility[2];
-        public BuffFixture(bool withRegeneration = false, Func<string, GameObject> createGameObject = null)
+        public readonly ParentShip[] ships;
+        public readonly RunBuffTestAbility[] abilities;
+        public BuffFixture(bool withRegeneration = false, Func<string, GameObject> createGameObject = null, int shipCount = 2)
         {
             if (!Application.isPlaying && createGameObject == null) RunBuffPreflight();
             f = new Fixture(createGameObject); f.Start(); buffs = new RunBuffManager(f.run);
             var host = f.Go("Run Buff isolated team"); host.AddComponent<Rigidbody2D>().gravityScale = 0;
             select = host.AddComponent<ShipSelect>(); player = host.AddComponent<PlayerController>();
-            for (int i = 0; i < 2; i++)
+            ships = new ParentShip[shipCount];
+            abilities = new RunBuffTestAbility[shipCount];
+            for (int i = 0; i < shipCount; i++)
             {
                 var data = f.Asset<ShipData>(); Set(data, "maximumHealthPoints", 10f); Set(data, "maximumShieldPoints", 2f); Set(data, "mass", 1f);
                 var go = f.Go("Run Buff ship " + i); go.transform.SetParent(host.transform);
@@ -365,7 +367,7 @@ public static partial class InfiniteModeRegression
         RunBuffPreflight();
         using var f = new Fixture(); f.Start(); using var buffs = new RunBuffManager(f.run);
         string source = JsonUtility.ToJson(f.config);
-        Check(buffs.GetAvailableBuffs().Count == 26 && buffs.GetActiveBuffs().Count == 0, "Default catalog/new run is invalid");
+        Check(buffs.GetAvailableBuffs().Count == 33 && buffs.GetActiveBuffs().Count == 0, "Default catalog/new run is invalid");
         foreach (string id in new[] { "ability-cooldown", "fire-rate", "second-chance" })
             for (int i = 0; i < 2; i++) Check(buffs.TryGrant(id, out _), "Cannot grant " + id);
         Near(buffs.AbilityCooldownMultiplier, 1f / 1.05f, "Cooldown must use additive recovery speed");

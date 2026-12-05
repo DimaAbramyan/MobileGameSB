@@ -100,7 +100,10 @@ public sealed class SubwaveCatalogEditor : EditorWindow
         EditorGUILayout.PropertyField(so.FindProperty("sourcePrefab"));
         EditorGUILayout.PropertyField(so.FindProperty("enabledForGeneration"), new GUIContent("Enabled"));
         EditorGUILayout.PropertyField(so.FindProperty("sizeCategory"));
+        EditorGUILayout.PropertyField(so.FindProperty("roles"));
         EditorGUILayout.PropertyField(so.FindProperty("maxInstancesPerComposition"));
+        EditorGUILayout.PropertyField(so.FindProperty("budgetCost"));
+        EditorGUILayout.PropertyField(so.FindProperty("selectionWeight"));
         EditorGUILayout.PropertyField(so.FindProperty("anchor"), new GUIContent("Local Anchor (cell edges)"));
         if (so.ApplyModifiedProperties()) editedEntries.Add(selected);
         using (new EditorGUILayout.HorizontalScope())
@@ -111,50 +114,59 @@ public sealed class SubwaveCatalogEditor : EditorWindow
         }
         foreach (var issue in selected.Validate()) EditorGUILayout.HelpBox(issue, MessageType.Warning);
         referenceField = (WaveCompositionField)EditorGUILayout.ObjectField("Bounds-check Field", referenceField, typeof(WaveCompositionField), false);
-        if (referenceField != null && selected.Validate().Count == 0 && !WaveBlueprintGenerator.CatalogBoundsFit(selected, referenceField))
-            EditorGUILayout.HelpBox("Static formation/sprite bounds leave the authored footprint. Edit the mask or Anchor. Generation will exclude this entry for this field.", MessageType.Error);
+        if (referenceField != null && selected.Validate().Count == 0)
+        {
+            var maskBounds = selected.MaskBounds;
+            if (maskBounds.width > referenceField.Columns || maskBounds.height > referenceField.Rows)
+                EditorGUILayout.HelpBox("Authored footprint exceeds the field.", MessageType.Error);
+            else if (!WaveBlueprintGenerator.CatalogBoundsFit(selected, referenceField))
+                EditorGUILayout.HelpBox("Check the formation and sprite bounds against the authored footprint. Placement uses the painted cells.", MessageType.Warning);
+        }
         GUILayout.Label("Manual Footprint Mask", EditorStyles.boldLabel);
         EditorGUILayout.HelpBox("Cell coordinates may be negative. Anchor maps the source formation centroid to this point in the mask. No geometry is inferred. Right-drag erases; Rectangle fills on release.", MessageType.None);
         brush = (Brush)GUILayout.Toolbar((int)brush, new[] { "Paint", "Erase", "Rectangle", "Anchor" });
         zoom = EditorGUILayout.Slider("Zoom", zoom, 16, 44);
         if (GUILayout.Button("Clear Mask")) ChangeMask(new List<Vector2Int>());
         var bounds = selected.MaskBounds;
-        EditorGUILayout.LabelField("Bounds / occupied", bounds.width + " × " + bounds.height + " · " + selected.FootprintMask.Count + " cells · cell ≈ 0.4231 world units");
+        Vector2 cellSize = referenceField != null ? referenceField.CellSize : WaveCompositionField.DefaultCellSize;
+        float cellHeight = zoom * cellSize.y / cellSize.x;
+        EditorGUILayout.LabelField("Bounds / occupied",
+            $"{bounds.width} × {bounds.height} · {selected.FootprintMask.Count} cells · cell {cellSize.x:0.##} × {cellSize.y:0.##} world units");
         if (!dragStart.HasValue)
         {
             int xmin = Mathf.Min(-4, bounds.xMin - 3), ymin = Mathf.Min(-4, bounds.yMin - 3);
             viewport = new RectInt(xmin, ymin, Mathf.Max(5, bounds.xMax + 3) - xmin, Mathf.Max(5, bounds.yMax + 3) - ymin);
         }
         maskScroll = EditorGUILayout.BeginScrollView(maskScroll, GUILayout.MinHeight(300), GUILayout.MaxHeight(680));
-        var rect = GUILayoutUtility.GetRect(viewport.width * zoom, viewport.height * zoom, GUILayout.ExpandWidth(false));
+        var rect = GUILayoutUtility.GetRect(viewport.width * zoom, viewport.height * cellHeight, GUILayout.ExpandWidth(false));
         var painted = new HashSet<Vector2Int>(selected.FootprintMask);
         for (int y = viewport.yMin; y < viewport.yMax; y++) for (int x = viewport.xMin; x < viewport.xMax; x++)
         {
-            var cell = new Rect(rect.x + (x - viewport.xMin) * zoom, rect.y + (viewport.yMax - y - 1) * zoom, zoom - 1, zoom - 1);
+            var cell = new Rect(rect.x + (x - viewport.xMin) * zoom, rect.y + (viewport.yMax - y - 1) * cellHeight, zoom - 1, cellHeight - 1);
             EditorGUI.DrawRect(cell, painted.Contains(new Vector2Int(x, y)) ? new Color(.15f, .65f, .8f) : new Color(.18f, .18f, .18f));
             if (zoom >= 24) GUI.Label(cell, x + "," + y, EditorStyles.centeredGreyMiniLabel);
         }
         if (bounds.width > 0 && bounds.height > 0)
         {
             Handles.BeginGUI(); Handles.color = Color.cyan;
-            Handles.DrawWireCube(new Vector3(rect.x + (bounds.center.x - viewport.xMin) * zoom, rect.y + (viewport.yMax - bounds.center.y) * zoom), new Vector3(bounds.width * zoom, bounds.height * zoom)); Handles.EndGUI();
+            Handles.DrawWireCube(new Vector3(rect.x + (bounds.center.x - viewport.xMin) * zoom, rect.y + (viewport.yMax - bounds.center.y) * cellHeight), new Vector3(bounds.width * zoom, bounds.height * cellHeight)); Handles.EndGUI();
         }
-        Vector2 a = new(rect.x + (selected.Anchor.x - viewport.xMin) * zoom, rect.y + (viewport.yMax - selected.Anchor.y) * zoom);
+        Vector2 a = new(rect.x + (selected.Anchor.x - viewport.xMin) * zoom, rect.y + (viewport.yMax - selected.Anchor.y) * cellHeight);
         EditorGUI.DrawRect(new Rect(a.x - 7, a.y - 1, 14, 2), Color.yellow); EditorGUI.DrawRect(new Rect(a.x - 1, a.y - 7, 2, 14), Color.yellow);
         if (dragStart.HasValue && dragEnd.HasValue && brush == Brush.Rectangle)
         {
             int x0 = Mathf.Min(dragStart.Value.x, dragEnd.Value.x), y0 = Mathf.Min(dragStart.Value.y, dragEnd.Value.y);
             int x1 = Mathf.Max(dragStart.Value.x, dragEnd.Value.x), y1 = Mathf.Max(dragStart.Value.y, dragEnd.Value.y);
             Handles.BeginGUI(); Handles.color = Color.yellow;
-            Handles.DrawWireCube(new Vector3(rect.x + (x0 + x1 + 1 - 2 * viewport.xMin) * zoom / 2, rect.y + (2 * viewport.yMax - y0 - y1 - 1) * zoom / 2), new Vector3((x1 - x0 + 1) * zoom, (y1 - y0 + 1) * zoom)); Handles.EndGUI();
+            Handles.DrawWireCube(new Vector3(rect.x + (x0 + x1 + 1 - 2 * viewport.xMin) * zoom / 2, rect.y + (2 * viewport.yMax - y0 - y1 - 1) * cellHeight / 2), new Vector3((x1 - x0 + 1) * zoom, (y1 - y0 + 1) * cellHeight)); Handles.EndGUI();
         }
-        HandlePaint(rect);
+        HandlePaint(rect, cellHeight);
         EditorGUILayout.EndScrollView();
     }
-    void HandlePaint(Rect rect)
+    void HandlePaint(Rect rect, float cellHeight)
     {
         var e = Event.current;
-        var cell = new Vector2Int(viewport.xMin + Mathf.FloorToInt((e.mousePosition.x - rect.x) / zoom), viewport.yMax - 1 - Mathf.FloorToInt((e.mousePosition.y - rect.y) / zoom));
+        var cell = new Vector2Int(viewport.xMin + Mathf.FloorToInt((e.mousePosition.x - rect.x) / zoom), viewport.yMax - 1 - Mathf.FloorToInt((e.mousePosition.y - rect.y) / cellHeight));
         if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition) && (e.button == 0 || e.button == 1))
         {
             Undo.IncrementCurrentGroup(); dragStart = dragEnd = cell; eraseDrag = e.button == 1 || brush == Brush.Erase;

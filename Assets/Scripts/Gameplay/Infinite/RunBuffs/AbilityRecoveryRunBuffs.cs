@@ -4,6 +4,7 @@ using UnityEngine;
 [Serializable]
 public sealed class OverdriveRunBuff : RunBuffDefinition
 {
+    internal override bool SupportsReforgeRemoval => true;
     public const string Key = "overdrive";
     [SerializeField, Min(1f)] private float fireRateMultiplier = 1.15f;
 
@@ -34,6 +35,7 @@ public sealed class OverdriveRunBuff : RunBuffDefinition
 [Serializable]
 public sealed class EnergyExchangeRunBuff : RunBuffDefinition
 {
+    internal override bool SupportsReforgeRemoval => true;
     public const string Key = "energy-exchange";
     [SerializeField, Range(0f, 1f)] private float regularReduction = .2f;
     [SerializeField, Range(0f, 1f)] private float chargeReduction = .05f;

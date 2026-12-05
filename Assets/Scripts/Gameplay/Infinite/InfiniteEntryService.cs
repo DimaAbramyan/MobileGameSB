@@ -12,14 +12,24 @@ public sealed class InfiniteEntryService
         // A previous process never committed a first checkpoint: restore its debit once.
         if (HasPendingEntry) RefundPending();
     }
-    public bool TryReserve(InfiniteRunState run, InfiniteDifficultyProfile profile, out string errorKey)
+    internal bool CanReserve(InfiniteDifficultyProfile profile, out string errorKey)
     {
         errorKey = "infinite.error.save";
-        if (run == null || profile == null || profile.entryMetalCost < 0
+        if (profile == null || profile.entryMetalCost < 0
             || saves.PersistenceStatus != SavePersistenceStatus.Saved || HasPendingEntry) return false;
         if (saves.ReadRunState().hasActiveRun) { errorKey = "runRecovery.resolveFirst"; return false; }
         int cost = profile.entryMetalCost;
         if (wallet.Metal < cost) { errorKey = "infinite.error.metal"; return false; }
+        errorKey = null;
+        return true;
+    }
+
+    public bool TryReserve(InfiniteRunState run, InfiniteDifficultyProfile profile, out string errorKey)
+    {
+        errorKey = "infinite.error.save";
+        if (run == null || !CanReserve(profile, out errorKey)) return false;
+        errorKey = "infinite.error.save";
+        int cost = profile.entryMetalCost;
         string id = Guid.NewGuid().ToString("N");
         run.entryId = id;
         bool saved = saves.UpdateProfile(data =>

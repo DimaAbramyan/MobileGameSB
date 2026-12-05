@@ -8,6 +8,16 @@ public enum SubwaveSizeCategory { Small, Medium, Large }
 public enum WaveBlueprintSourceMode { LegacyPrototype, Catalog }
 public enum SubwaveSelectionMode { AutoSelect, FixedSource }
 
+[Flags]
+public enum SubwaveRole
+{
+    None = 0,
+    Pressure = 1 << 0,
+    AreaDenial = 1 << 1,
+    DirectChallenge = 1 << 2,
+    Popcorn = 1 << 3
+}
+
 // Coordinates are authored, never inferred from formation, sprite bounds or simulation.
 // Local cell edges use integer coordinates; Anchor maps the source formation centroid to the field.
 [CreateAssetMenu(menuName = "Waves/Subwave Definition", fileName = "Subwave")]
@@ -21,7 +31,11 @@ public sealed class SubwaveDefinition : ScriptableObject
     [SerializeField] private Vector2Int[] footprintMask = Array.Empty<Vector2Int>();
     [SerializeField] private Vector2 anchor = new(.5f, .5f);
     [SerializeField] private SubwaveSizeCategory sizeCategory;
+    [SerializeField, Tooltip("Functional roles used by composition filters. They do not change combat behavior.")]
+    private SubwaveRole roles;
     [SerializeField, Min(0)] private int maxInstancesPerComposition;
+    [SerializeField, Min(1)] private int budgetCost = 1;
+    [SerializeField, Min(0)] private float selectionWeight = 1f;
     public string ContentId => contentId;
     public int ContentVersion => contentVersion;
     public string DisplayName => displayName;
@@ -30,7 +44,11 @@ public sealed class SubwaveDefinition : ScriptableObject
     public IReadOnlyList<Vector2Int> FootprintMask => footprintMask;
     public Vector2 Anchor => anchor;
     public SubwaveSizeCategory SizeCategory => sizeCategory;
+    public SubwaveRole Roles => roles;
     public int MaxInstancesPerComposition => maxInstancesPerComposition;
+    public int BudgetCost => budgetCost;
+    public float SelectionWeight => selectionWeight;
+    internal bool MatchesRoles(SubwaveRole allowedRoles) => allowedRoles == SubwaveRole.None || (roles & allowedRoles) != 0;
     public void NewIdentity() { contentId = Guid.NewGuid().ToString("N"); contentVersion = 1; }
     public void Initialize(GameObject source, string label)
     { NewIdentity(); sourcePrefab = source; displayName = label; footprintMask = Array.Empty<Vector2Int>(); }
@@ -42,8 +60,8 @@ public sealed class SubwaveDefinition : ScriptableObject
         if (string.IsNullOrWhiteSpace(contentId) || contentVersion < 1) errors.Add("Missing ContentId or invalid ContentVersion.");
         if (string.IsNullOrWhiteSpace(displayName)) errors.Add("DisplayName is empty.");
         if (!Enum.IsDefined(typeof(SubwaveSizeCategory), sizeCategory) || maxInstancesPerComposition < 0) errors.Add("Invalid size category or instance limit.");
-        if (footprintMask == null || footprintMask.Length == 0 || footprintMask.Length > 325)
-            errors.Add("Footprint Mask must contain 1..325 manually painted cells.");
+        if (footprintMask == null || footprintMask.Length == 0 || footprintMask.Length > WaveCompositionField.DefaultCellCount)
+            errors.Add($"Footprint Mask must contain 1..{WaveCompositionField.DefaultCellCount} manually painted cells.");
         else
         {
             var unique = new HashSet<Vector2Int>();

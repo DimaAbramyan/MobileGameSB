@@ -5,16 +5,18 @@ using UnityEngine;
 public partial class ParentShip
 {
     public int RunSlot { get; internal set; } = -1;
+    public string RunShipId { get; internal set; }
     internal ShipRunState CaptureRunState()
     {
         var state = new ShipRunState { slot = RunSlot, health = CurrentHealthPoints, shield = CurrentShieldPoints,
             maxHealth = baseBattleHull, maxShield = baseBattleShield, destroyed = IsDestroyed,
             runBuffShieldBonus = runBuffShieldBonus,
             runBuffHullBonus = runBuffHullBonus,
-            selfAssemblyMetal = selfAssemblyMetal, selfAssemblyHullBonus = selfAssemblyHullBonus,
+            selfAssemblyMetal = selfAssemblyMetal,
             healthRecoveryInProgress = healthRegeneration != null && healthRegeneration.CaptureRecoveryPhase(),
             shieldRecoveryInProgress = shieldRegeneration != null && shieldRegeneration.CaptureRecoveryPhase(),
-            extraHealth = GetComponent<ExtraHealthPassive>()?.ExtraHealth ?? 0,
+            temporaryBarrier = GetBarrier(ShipBarrierType.Temporary),
+            permanentBarrier = GetBarrier(ShipBarrierType.Permanent),
             invulnerability = Mathf.Max(0, damageInvulnerableUntil - Time.time),
             pickupInvulnerability = Mathf.Max(0, pickupInvulnerableUntil - Time.time),
             healthRegen = healthRegeneration != null ? healthRegeneration.CaptureRunElapsed() : 0,
@@ -32,16 +34,16 @@ public partial class ParentShip
         runBuffHullMultiplier = modifiers.Hull;
         runBuffShieldMultiplier = modifiers.Shield;
         selfAssemblyMetal = state.selfAssemblyMetal;
-        selfAssemblyHullBonus = state.selfAssemblyHullBonus;
         MaximumHealthPoints = state.maxHealth; MaximumShieldPoints = state.maxShield;
         runBuffShieldBonus = state.runBuffShieldBonus; // Already included in saved maximum; never grant it again.
         runBuffHullBonus = state.runBuffHullBonus;
         OnMaxHealthChanged?.Invoke(MaximumHealthPoints); OnMaxShieldChanged?.Invoke(MaximumShieldPoints);
         IsDestroyed = state.destroyed;
-        SetHealthPoints(state.health); SetShieldPoints(state.shield);
+        SetHealthPoints(state.selfAssemblyHullBonus > 0f ? Mathf.Min(state.health, MaximumHealthPoints) : state.health);
+        SetShieldPoints(state.shield);
         damageInvulnerableUntil = Time.time + state.invulnerability;
         pickupInvulnerableUntil = Time.time + state.pickupInvulnerability;
-        GetComponent<ExtraHealthPassive>()?.SetExtraHealth(state.extraHealth);
+        barriers.RestoreBarriers((float)((double)state.temporaryBarrier + state.extraHealth), state.permanentBarrier);
         healthRegeneration?.RestoreRunElapsed(state.healthRegen);
         shieldRegeneration?.RestoreRunElapsed(state.shieldRegen);
         healthRegeneration?.RestoreRecoveryPhase(state.healthRecoveryInProgress);
@@ -67,15 +69,58 @@ public partial class ParentShip
 
 public partial class PlayerController
 {
+    public IReadOnlyList<ShipSelectionCandidate> GetShipSelectionTeam(ContentCatalogService content, IReadOnlyList<SaveData> loadouts)
+    {
+        var result = new List<ShipSelectionCandidate>();
+        foreach (var ship in shipSelect.RunShips)
+        {
+            var loadout = loadouts != null && (uint)ship.RunSlot < (uint)loadouts.Count ? loadouts[ship.RunSlot] : null;
+            string name = loadout?.shipName;
+            Sprite icon = null;
+            if (loadout != null && content != null && content.TryGetHull(loadout.hullContentId, loadout.shipId, out var hull))
+            {
+                if (string.IsNullOrWhiteSpace(name)) name = hull.DisplayName;
+                icon = hull.Icon;
+            }
+            if (string.IsNullOrWhiteSpace(name)) name = ShipSelection.Text("ship", ship.RunSlot + 1).GetLocalizedString();
+            result.Add(new ShipSelectionCandidate(ship.RunShipId, ship, name, icon));
+        }
+        return result;
+    }
+    internal void ApplyEventVitals(PlayerRunState state)
+    {
+        foreach (var ship in shipSelect.RunShips)
+        {
+            var saved = state.ships[ship.RunSlot];
+            if (saved.destroyed) continue;
+            ship.SetHealthPoints(saved.health);
+            ship.SetShieldPoints(saved.shield);
+        }
+    }
+
+    internal void ApplyMerchantVitals(PlayerRunState state)
+    {
+        ApplyEventVitals(state);
+        foreach (var ship in shipSelect.RunShips)
+        {
+            if (ship.IsDestroyed) continue;
+            float added = state.ships[ship.RunSlot].permanentBarrier - ship.GetBarrier(ShipBarrierType.Permanent);
+            if (added > 0) ship.AddBarrier(ShipBarrierType.Permanent, added);
+        }
+    }
+
     public PlayerRunState CaptureRunState()
     {
+        double now = Time.timeAsDouble;
+        if (grazingActive && grazingPoints.Tick(now, GrazingDecayInterval, GrazingPointsPerDecay))
+            PublishGrazing();
         var ships = shipSelect.RunShips;
         var state = new PlayerRunState { position = transform.position, rotation = transform.rotation, teamLevel = teamBattleLevel,
             activeSlot = currentShip != null ? currentShip.RunSlot : -1,
             controlsLock = Mathf.Max(0, controlsLockedUntil - Time.time), switchLock = Mathf.Max(0, shipSwitchLockedUntil - Time.time),
             metalMultiplier = metalDropMultiplier, metalTime = Mathf.Max(0, metalDropMultiplierUntil - Time.time),
-            barrierHealth = TeamBarrier.CurrentHealth, barrierMaximum = TeamBarrier.MaximumHealth,
-            grazingRemaining = grazingActive ? grazingPoints.Capture(Time.timeAsDouble) : null,
+            grazingCount = grazingActive ? GrazingCount : 0,
+            grazingDecayRemaining = grazingActive ? grazingPoints.Remaining(now) : 0f,
             grazingCooldownFactor = grazingActive ? grazingCooldownFactor : 0f,
             ships = new ShipRunState[ships.Count] };
         foreach (var ship in ships)
@@ -85,7 +130,7 @@ public partial class PlayerController
         }
         foreach (var effect in Effects.ActiveEffects)
         {
-            if (effect.Type == PlayerEffectType.SelfAssembly) continue; // Rebuilt from the selected ship on binding.
+            if (effect.Type is PlayerEffectType.SelfAssembly or PlayerEffectType.TeamBarrier) continue;
             state.effects.Add(new EffectRunState { type = effect.Type, scope = effect.Scope, polarity = effect.Polarity,
                 ownerSlot = effect.Owner != null ? effect.Owner.RunSlot : -1, remaining = effect.RemainingDuration,
                 totalDuration = effect.IsTimedPickup ? effect.TotalDuration : 0f,
@@ -99,7 +144,9 @@ public partial class PlayerController
         if (state == null || state.ships.Length != ships.Count) return false;
         if (grazingActive)
         {
-            grazingPoints.Restore(state.grazingRemaining, Time.timeAsDouble, GrazingCapacity);
+            RefreshGrazingBuffs(adjustRecovery: false);
+            grazingPoints.Restore(state.grazingCount, Mathf.Min(state.grazingDecayRemaining, GrazingDecayInterval),
+                Time.timeAsDouble, GrazingStorageCapacity);
             PublishGrazing(adjustRecovery: false);
         }
         transform.position = state.position; transform.rotation = state.rotation;
@@ -118,7 +165,7 @@ public partial class PlayerController
         {
             ParentShip effectOwner = null;
             foreach (var ship in ships) if (ship.RunSlot == effect.ownerSlot) effectOwner = ship;
-            if (effect.timed && effect.remaining <= 0f) continue;
+            if (effect.type == PlayerEffectType.TeamBarrier || effect.timed && effect.remaining <= 0f) continue;
             var restored = Effects.ApplyOrRefresh(effect.type, effect.polarity, effect.scope, effectOwner,
                 effect.timed ? effect.remaining : 0, effect.conditions, effectOwner?.ActiveAbility);
             if (!effect.timed) continue;
@@ -132,7 +179,8 @@ public partial class PlayerController
         }
         if (grazingActive && state.grazingCooldownFactor > 0f && state.grazingCooldownFactor != grazingCooldownFactor)
             shipSelect.ApplyRunBuffRecoveryChange(state.grazingCooldownFactor, grazingCooldownFactor);
-        TeamBarrier.RestoreRunState(state.barrierMaximum, state.barrierHealth);
+        // Old checkpoints contained one shared pool. Transfer it once to the saved active ship.
+        if (state.barrierHealth > 0f) currentShip.AddBarrier(ShipBarrierType.Temporary, state.barrierHealth);
         controlsLockedUntil = Time.time + state.controlsLock; shipSwitchLockedUntil = Time.time + state.switchLock;
         metalDropMultiplier = state.metalMultiplier; metalDropMultiplierUntil = Time.time + state.metalTime;
         CancelGameplayInput();
@@ -254,9 +302,4 @@ public partial class Magnite
     { state.magnetMultiplier = temporaryRadiusMultiplier; state.magnetTime = Mathf.Max(0, temporaryRadiusMultiplierUntil - Time.time); }
     internal void RestoreRunState(ShipRunState state)
     { temporaryRadiusMultiplier = state.magnetMultiplier; temporaryRadiusMultiplierUntil = Time.time + state.magnetTime; SyncMagnetZoneRadius(); }
-}
-public sealed partial class TeamBarrierController
-{
-    internal void RestoreRunState(float maximum, float current)
-    { Deactivate(); if (current > 0 && Activate(maximum)) { currentHealth = current; UpdateEffectProgress(); } }
 }

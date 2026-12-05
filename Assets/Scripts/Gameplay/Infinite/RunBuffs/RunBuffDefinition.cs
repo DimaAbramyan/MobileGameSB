@@ -11,6 +11,8 @@ public abstract class RunBuffDefinition
     [SerializeField, TextArea] private string description;
     [SerializeField, Min(1), Tooltip("Reward level cap. Common buffs ignore this field. One-off mechanics retain their hard cap.")]
     private int maximumLevel;
+    [SerializeField] private Sprite icon;
+    public Sprite Icon => icon;
     public string Id => id;
     public virtual string DisplayName => displayName;
     public virtual string Description => description;
@@ -22,10 +24,14 @@ public abstract class RunBuffDefinition
     internal virtual bool CanOffer(ActiveAbility ability, RunBuffState state) => CanOffer(ability);
     public virtual bool SupportsMode(BattleMode mode) => true;
     public virtual bool RequiresTwoShips => false;
+    public virtual bool RequiresLaserWeapon => false;
     public virtual ContentRarity Rarity => ContentRarity.Common;
     internal virtual int HardLevelLimit => int.MaxValue;
     public virtual int MaximumLevel => Rarity == ContentRarity.Common ? int.MaxValue : Mathf.Clamp(maximumLevel, 1, HardLevelLimit);
     public virtual string OfferDescription(int currentLevel) => Description;
+    public virtual UnityEngine.Localization.LocalizedString ShipTargetDescription => null;
+    public virtual bool CanTargetShip(ParentShip ship) => ship != null && !ship.IsDestroyed;
+    internal virtual bool SupportsReforgeRemoval => false;
     public abstract bool TryGrant(RunBuffGrantContext context, RunBuffProgress progress, out string reason);
     public virtual void Accumulate(RunBuffProgress progress, ref RunBuffModifiers modifiers) { }
     public virtual bool Validate(RunBuffProgress progress) => progress.remainingRevives == 0
@@ -35,6 +41,7 @@ public abstract class RunBuffDefinition
 [Serializable]
 public abstract class AdditiveRunBuff : RunBuffDefinition
 {
+    internal override bool SupportsReforgeRemoval => true;
     [SerializeField, Min(0f)] private float bonusPerLevel;
 
     protected AdditiveRunBuff(string id, string name, float bonusPerLevel) : base(id, name, "")
@@ -109,6 +116,7 @@ public sealed class ShieldUpgradeRunBuff : RunBuffDefinition
     [SerializeField, Min(0.01f)] private float shieldPerGrant = 1f;
     public ShieldUpgradeRunBuff() : base("shield-upgrade", "Shield Upgrade", "", 5) { }
     public override ContentRarity Rarity => ContentRarity.Rare;
+    public override UnityEngine.Localization.LocalizedString ShipTargetDescription => ShipSelection.Text("shieldMax", shieldPerGrant);
     public override string DisplayName => RunBuffLocale.IsRussian ? "Улучшение щита" : base.DisplayName;
     public override string Description => RunBuffLocale.IsRussian
         ? $"+{shieldPerGrant:0.##} к текущему и максимальному щиту случайного корабля."
@@ -120,7 +128,7 @@ public sealed class ShieldUpgradeRunBuff : RunBuffDefinition
     public override bool TryGrant(RunBuffGrantContext context, RunBuffProgress progress, out string reason)
     {
         reason = "Shield Upgrade requires the two initialized team slots.";
-        if (!context.HasTeam) return false;
+        if (!context.HasTeam && context.SelectedSlot < 0) return false;
         progress.shieldBySlot[context.NextTeamSlot()] += shieldPerGrant;
         reason = null; return true;
     }

@@ -2,40 +2,26 @@ using UnityEngine;
 
 public partial class ParentShip
 {
+    internal Camera RunBuffGameplayCamera => teamLevelOwner?.GameplayCamera;
     private float runBuffShieldBonus;
     private float runBuffHullBonus;
     private float runBuffHullMultiplier = 1f;
     private float runBuffShieldMultiplier = 1f;
     private int selfAssemblyMetal;
-    private float selfAssemblyHullBonus;
 
     internal int SelfAssemblyMetal => selfAssemblyMetal;
 
-    internal void CreditSelfAssembly(int metal, int threshold, float healthPerTrigger)
+    internal void CreditSelfAssembly(int metal, int threshold, float barrierPerTrigger)
     {
+        if (IsDestroyed) return;
         long total = (long)selfAssemblyMetal + metal;
         long triggers = total / threshold;
+        selfAssemblyMetal = (int)(total % threshold);
         if (triggers > 0)
-        {
-            float gained = triggers * healthPerTrigger;
-            float nextBonus = selfAssemblyHullBonus + gained;
-            if (!float.IsFinite(MaximumHealthPoints + gained)) return;
-            selfAssemblyMetal = (int)(total % threshold);
-            selfAssemblyHullBonus = nextBonus;
-            if (!IsDestroyed) CurrentHealthPoints += gained;
-            OnMaxHealthChanged?.Invoke(MaximumHealthPoints);
-        }
-        else selfAssemblyMetal = (int)total;
+            AddBarrier(ShipBarrierType.Temporary, (float)System.Math.Min((double)triggers * barrierPerTrigger, float.MaxValue));
     }
 
-    internal void ResetSelfAssembly()
-    {
-        selfAssemblyMetal = 0;
-        if (selfAssemblyHullBonus == 0f) return;
-        selfAssemblyHullBonus = 0f;
-        CurrentHealthPoints = Mathf.Min(CurrentHealthPoints, MaximumHealthPoints);
-        OnMaxHealthChanged?.Invoke(MaximumHealthPoints);
-    }
+    internal void ResetSelfAssembly() => selfAssemblyMetal = 0;
 
     internal void SetRunBuffVitalMultipliers(float hull, float shield)
     {
@@ -44,13 +30,20 @@ public partial class ParentShip
         float previousShield = MaximumShieldPoints;
         runBuffHullMultiplier = hull;
         runBuffShieldMultiplier = shield;
-        if (previousHull > 0f) CurrentHealthPoints = (CurrentHealthPoints / previousHull) * MaximumHealthPoints;
+        if (previousHull > 0f)
+            CurrentHealthPoints = Mathf.Min(CurrentHealthPoints, MaximumHealthPoints);
         if (previousShield > 0f) CurrentShieldPoints = (CurrentShieldPoints / previousShield) * MaximumShieldPoints;
         OnMaxHealthChanged?.Invoke(MaximumHealthPoints);
         OnMaxShieldChanged?.Invoke(MaximumShieldPoints);
     }
     internal static float RevivalInvulnerabilityDuration => HitInvulnerabilityDuration;
     public float RunFireRateMultiplier => RunSlot >= 0 && runBuffs != null ? runBuffs.FireRateMultiplier : 1f;
+    internal float RunDynamicFireRateMultiplier => RunOverdriveMultiplier
+        * (runBuffs?.GetRetaliationMultiplier(this) ?? 1f)
+        * (teamLevelOwner != null ? teamLevelOwner.GrazingWeaponFireRate : 1f);
+
+    internal void CreditRunBuffGrazingCharge() => runBuffs?.RecordGrazingCharge(this);
+
     internal float RunOverdriveMultiplier
     {
         get
@@ -79,8 +72,20 @@ public partial class ParentShip
         * (teamLevelOwner != null ? teamLevelOwner.GrazingShieldRecovery : 1f);
     public float RunPickupRadiusMultiplier => RunSlot >= 0 && runBuffs != null ? runBuffs.PickupRadiusMultiplier : 1f;
     internal float TimedPickupExtension => runBuffs?.Modifiers.TimedPickupExtension ?? 0f;
-    internal float RunWeaponDamageMultiplier => (runBuffs?.GetWeaponDamageMultiplier(RunSlot) ?? 1f)
-        * (teamLevelOwner != null ? teamLevelOwner.GrazingWeaponDamage : 1f);
+    internal float RunWeaponDamageMultiplier => runBuffs?.GetWeaponDamageMultiplier(RunSlot) ?? 1f;
+    internal float ReserveCrystallization(float amount, float permanent)
+        => runBuffs?.ReserveCrystallization(this, amount, permanent) ?? 0f;
+
+    internal float RunBarrierDamageMultiplier
+    {
+        get
+        {
+            float perUnit = WeaponRunModifiers.BarrierDamagePerUnit;
+            return perUnit > 0f
+                ? 1f + perUnit * Mathf.Min(EnergyOverloadRunBuff.BarrierUnitsForMaximum, barriers?.BarrierHealth ?? 0f)
+                : 1f;
+        }
+    }
 
     public float GetRunOutgoingDamageMultiplier(EnemyDamageType type)
         => RunSlot >= 0 && runBuffs != null ? runBuffs.GetOutgoingDamageMultiplier(type) : 1f;
@@ -100,9 +105,12 @@ public partial class ParentShip
         runBuffShieldBonus = value;
         AddMaxShieldPoints(added);
     }
+    private readonly System.Collections.Generic.List<ActiveAbility> grazingRecoveryAbilities = new();
+
     internal void ApplyRunBuffRecoveryChange(float previous, float current)
     {
-        foreach (var ability in GetComponents<ActiveAbility>()) ability.ApplyRunBuffRecoveryChange(previous, current);
+        GetComponents(grazingRecoveryAbilities);
+        foreach (var ability in grazingRecoveryAbilities) ability.ApplyRunBuffRecoveryChange(previous, current);
     }
 }
 
@@ -121,10 +129,13 @@ public partial class PlayerController
     internal void ApplyPartnerAbilityRecovery(ParentShip source, float fraction)
         => shipSelect.ApplyPartnerAbilityRecovery(source, fraction);
     internal bool HasRunBuffTeam => shipSelect != null && shipSelect.HasRunBuffTeam;
-    internal void UpdateSelfAssemblyThreshold(int threshold, float health)
-        => shipSelect?.UpdateSelfAssemblyThreshold(threshold, health);
+    internal void UpdateSelfAssemblyThreshold(int threshold, float barrier)
+        => shipSelect?.UpdateSelfAssemblyThreshold(threshold, barrier);
     internal void ResetSelfAssembly() => shipSelect?.ResetSelfAssembly();
+    internal bool HasRunBuffLaserWeapon => shipSelect.HasRunBuffLaserWeapon;
     internal bool HasMatchingRunBuffAbility(RunBuffDefinition definition) => shipSelect.HasMatchingRunBuffAbility(definition);
+    internal bool HasMatchingRunBuffAbility(RunBuffDefinition definition, RunBuffState state)
+        => shipSelect.HasMatchingRunBuffAbility(definition, state);
     internal bool CanReviveRunBuffTeam => HasRunBuffTeam && shipSelect.IsRunBuffTeamDefeated;
     internal void ApplyRunBuffShields(float first, float second) => shipSelect.ApplyRunBuffShields(first, second);
     internal void ApplyRunBuffHulls(float first, float second) => shipSelect.ApplyRunBuffHulls(first, second);
@@ -152,10 +163,10 @@ public partial class PlayerController
 
 public partial class ShipSelect
 {
-    internal void UpdateSelfAssemblyThreshold(int threshold, float health)
+    internal void UpdateSelfAssemblyThreshold(int threshold, float barrier)
     {
         foreach (var visual in shipVisuals)
-            visual.Ship?.CreditSelfAssembly(0, threshold, health);
+            visual.Ship?.CreditSelfAssembly(0, threshold, barrier);
     }
 
     internal void ResetSelfAssembly()
@@ -173,10 +184,34 @@ public partial class ShipSelect
             partner.ActiveAbility?.ReduceRemainingRecoveryFraction(fraction);
     }
 
+    internal bool HasRunBuffLaserWeapon
+    {
+        get
+        {
+            foreach (var visual in shipVisuals)
+                if (visual.Ship != null && visual.Ship.TryGetComponent<WeaponController>(out var controller))
+                    foreach (var weapon in controller.weapons)
+                        if (weapon is ContinuousBeamWeapon) return true;
+            return false;
+        }
+    }
+
+    internal void ApplyGrazingHitboxScale(float scale)
+    {
+        foreach (var visual in shipVisuals)
+            if (visual.Ship != null) visual.Ship.ApplyGrazingHitboxScale(scale);
+    }
+
     internal bool HasMatchingRunBuffAbility(RunBuffDefinition definition)
     {
         foreach (var visual in shipVisuals)
             if (visual.Ship != null && definition.CanOffer(visual.Ship.ActiveAbility)) return true;
+        return false;
+    }
+    internal bool HasMatchingRunBuffAbility(RunBuffDefinition definition, RunBuffState state)
+    {
+        foreach (var visual in shipVisuals)
+            if (visual.Ship != null && definition.CanOffer(visual.Ship.ActiveAbility, state)) return true;
         return false;
     }
     internal bool HasRunBuffTeam => shipVisuals.Count == 2 && shipVisuals[0].Ship != null && shipVisuals[1].Ship != null

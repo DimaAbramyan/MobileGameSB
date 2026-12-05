@@ -12,7 +12,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b025bdd960f31dd4fb7b3d34d66631bc, type: 3}
   m_Name: ReferenceField
   m_EditorClassIdentifier: Assembly-CSharp::WaveCompositionField
-  columns: 13
-  rows: 25
-  center: {x: 0, y: 0}
-  referenceHeight: 10.577776

@@ -17,6 +17,7 @@ public struct PlayerProjectileStaticData : IComponentData
     public int DebuffSetId;
     public byte BypassesEnemyShield;
     public byte ExcludeFromPortals;
+    public byte IsReversal;
 }
 
 /// <summary>
@@ -401,6 +402,7 @@ public struct PlayerProjectileResolutionEvent : IBufferElementData
     public EnemyDamageType DamageType;
     public byte BypassesEnemyShield;
     public byte IsContactAttack;
+    public byte IsReversal;
     public float2 ImpactPosition;
 }
 

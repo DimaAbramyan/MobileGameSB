@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using Newtonsoft.Json.Linq;
 using TMPro;
 using Unity.Collections;
 using UnityEditor;
@@ -19,6 +19,10 @@ public static partial class InfiniteModeRegression
         LevelLoader.SelectLevel(b.f.config.environment);
         var first = b.ships[0];
         var second = b.ships[1];
+        var firstWeapon = b.f.Go("First Grazing weapon").AddComponent<Weapon>();
+        var secondWeapon = b.f.Go("Second Grazing weapon").AddComponent<RocketLauncherWeapon>();
+        first.GetComponent<WeaponController>().RegisterExternalWeapon(firstWeapon);
+        second.GetComponent<WeaponController>().RegisterExternalWeapon(secondWeapon);
         var firstHitbox = first.gameObject.AddComponent<CircleCollider2D>();
         firstHitbox.radius = .1f;
         var secondHitbox = second.gameObject.AddComponent<CircleCollider2D>();
@@ -74,7 +78,8 @@ public static partial class InfiniteModeRegression
             Time.timeScale = 0f;
             Check(!Award(first), "Paused ship grazed");
             Call("LateUpdate");
-            Check(before.grazingRemaining.SequenceEqual(b.player.CaptureRunState().grazingRemaining), "Pause changed stack lifetimes");
+            Check(b.player.GrazingCount == before.grazingCount, "Pause changed the point count");
+            Near(b.player.CaptureRunState().grazingDecayRemaining, before.grazingDecayRemaining, "Pause advanced the decay timer");
         }
         finally { Time.timeScale = scale; }
 
@@ -84,6 +89,22 @@ public static partial class InfiniteModeRegression
         first.EnterIntangibleState();
         Check(!Award(first), "Intangible ship grazed");
         first.ExitIntangibleState();
+        first.SetShieldPoints(2f);
+        Check(first.TryTakeConfiguredDamage(1f), "Shield hit was rejected");
+        Verify(10);
+        Near(b.player.CaptureRunState().grazingDecayRemaining, before.grazingDecayRemaining, "Shield hit reset the decay timer");
+        Check(!first.TryTakeConfiguredDamage(1f), "Invulnerability did not prevent damage");
+        Verify(10);
+        Set(first, "damageInvulnerableUntil", -1f);
+        first.SetShieldPoints(0f);
+        Func<float, float> block = _ => 0f;
+        first.OnDamagePipeline += block;
+        Check(!first.TryTakeConfiguredDamage(1f), "Block did not prevent damage");
+        Verify(10);
+        first.OnDamagePipeline -= block;
+        for (int i = 0; i < 5; i++) Check(Award(first), "Award after damage was rejected");
+        Check(first.TryTakeConfiguredDamage(1f), "Hull hit was rejected");
+        Verify(7);
         var level = b.f.config.environment;
         var definition = b.f.Asset<LevelDefinitionConfig>();
         Set(definition, "normal", level);
@@ -102,7 +123,20 @@ public static partial class InfiniteModeRegression
         Check(b.player.RestoreRunState(b.f.checkpoint.PendingResume.player), "Grazing restore rejected");
         Verify(20);
         Near(b.abilities[0].CooldownRemaining, before.ships[0].ability.cooldown, "Restore rescaled recovery twice");
-        Check(b.player.CaptureRunState().grazingRemaining.SequenceEqual(before.grazingRemaining), "Restore changed individual timers");
+        Near(b.player.CaptureRunState().grazingDecayRemaining, before.grazingDecayRemaining, "Restore changed the decay timer");
+        Check(b.f.saves.UpdateRunState(saved =>
+        {
+            var json = JObject.Parse(saved.payloadJson);
+            var player = (JObject)json["player"];
+            player.Remove("grazingCount");
+            player.Remove("grazingDecayRemaining");
+            player["grazingRemaining"] = new JArray(1.3f, .4f, 0f, 1.8f);
+            saved.payloadJson = json.ToString();
+        }), "Could not write legacy checkpoint fixture");
+        var legacy = b.f.checkpoint.Read();
+        Check(legacy?.player.grazingCount == 3 && b.player.RestoreRunState(legacy.player), "Legacy Grazing checkpoint did not migrate");
+        Verify(3);
+        Near(b.player.CaptureRunState().grazingDecayRemaining, .4f, "Legacy checkpoint lost its nearest expiry");
         Call("EndGrazing");
         Verify(0);
         Call("BeginGrazing", false);
@@ -114,9 +148,13 @@ public static partial class InfiniteModeRegression
         {
             Check(b.player.GrazingCount == points && label.text == points.ToString(), "GrazingCount UI drifted");
             float factor = 1f + points * .01f;
+            Near(firstWeapon.GetRuntimeReloadMultiplier(first.GetComponent<WeaponController>()), 1f / factor, "Weapon reload");
+            Near(secondWeapon.GetRuntimeReloadMultiplier(second.GetComponent<WeaponController>()), 1f / factor, "Rocket launcher reload");
+            Near(firstWeapon.GetRuntimeReloadMultiplier(), 1f / factor, "Weapon timer multiplier");
+            Near(secondWeapon.GetRuntimeReloadMultiplier(), 1f / factor, "Rocket launcher timer multiplier");
             foreach (var ship in b.ships)
             {
-                Near((float)typeof(ParentShip).GetProperty("RunWeaponDamageMultiplier", Fields).GetValue(ship), factor, "Weapon multiplier");
+                Near((float)typeof(ParentShip).GetProperty("RunWeaponDamageMultiplier", Fields).GetValue(ship), 1f, "Grazing modified weapon damage");
                 Near(ship.RunAbilityCooldownMultiplier, 1f / factor, "Ability multiplier");
                 Near(ship.RunHullRegenerationMultiplier, factor, "Hull multiplier");
                 Near(ship.RunShieldRegenerationMultiplier, factor, "Shield multiplier");
@@ -131,20 +169,57 @@ public static partial class InfiniteModeRegression
         }
     }
 
-    public static void GrazingIndependentLifetimes()
+    public static void GrazingSharedDecay()
     {
         var type = typeof(PlayerController).Assembly.GetType("GrazingPointWindow", true);
         var window = Activator.CreateInstance(type, nonPublic: true);
-        void Add(double now) => type.GetMethod("Add").Invoke(window, new object[] { now, 2f, 2 });
-        void Tick(double now) => type.GetMethod("Tick").Invoke(window, new object[] { now, 2 });
+        void Add(double now) => type.GetMethod("Add").Invoke(window, new object[] { now, .7f, 1, 20 });
+        void Tick(double now) => type.GetMethod("Tick").Invoke(window, new object[] { now, .7f, 1 });
         int Count() => (int)type.GetProperty("Count").GetValue(window);
-        Add(0d); Add(.5d); Add(1d);
-        Tick(2d);
-        Check(Count() == 2, "Capacity did not replace the oldest point");
-        Tick(2.5d);
-        Check(Count() == 1, "Later point refreshed an existing timer");
-        Tick(3d);
-        Check(Count() == 0, "Last point did not expire");
+        for (int i = 0; i < 20; i++) Add(0d);
+        Add(.5d);
+        Tick(.71d);
+        Check(Count() == 20, "An award at capacity did not reset decay");
+        Tick(1.21d);
+        Check(Count() == 19, "First point did not decay");
+        Tick(2.61d);
+        Check(Count() == 17, "Missed decay steps were not applied");
+        Tick(14.49d);
+        Check(Count() == 1, "Decay did not preserve the final point for its full interval");
+        Tick(14.5d);
+        Check(Count() == 0, "Twenty points did not decay in fourteen seconds");
+        Add(15d);
+        type.GetMethod("LoseFraction").Invoke(window, new object[] { .5f });
+        Check(Count() == 0, "One point did not round down to zero");
+        for (int i = 0; i < 20; i++) Add(16d);
+        type.GetMethod("LoseFraction").Invoke(window, new object[] { .2f });
+        Check(Count() == 16, "A configured 20% loss rounded an exact result down");
+        type.GetMethod("Tick").Invoke(window, new object[] { 16.71d, .7f, 3 });
+        Check(Count() == 13, "Configured decay did not remove three points");
+    }
+
+    public static System.Collections.IEnumerator GrazingDecayUsesBattleTime()
+    {
+        using var b = new BuffFixture();
+        Call("BeginGrazing", true);
+        Check((bool)Call("TryAwardGrazing", b.player.CurrentShip), "Play Mode graze was rejected");
+        var before = b.player.CaptureRunState();
+        float scale = Time.timeScale;
+        try
+        {
+            Time.timeScale = 0f;
+            yield return new WaitForSecondsRealtime(.75f);
+            Call("LateUpdate");
+            Check(b.player.GrazingCount == 1, "Grazing decayed while paused");
+            Near(b.player.CaptureRunState().grazingDecayRemaining, before.grazingDecayRemaining, "Pause advanced the decay timer");
+            Time.timeScale = scale;
+            yield return new WaitForSeconds(.75f);
+            Call("LateUpdate");
+            Check(b.player.GrazingCount == 0, "Decay did not resume with battle time");
+        }
+        finally { Time.timeScale = scale; }
+
+        object Call(string name, params object[] args) => typeof(PlayerController).GetMethod(name, Fields).Invoke(b.player, args);
     }
 
     public static void GrazingGameObjectSweep()

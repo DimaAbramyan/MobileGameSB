@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 // Project-scoped facade over the current Infinite state, not an independent save/stat system.
 public sealed class RunBuffManager : IDisposable
@@ -10,12 +11,20 @@ public sealed class RunBuffManager : IDisposable
     private RunBuffState cachedState;
     private RunBuffModifiers modifiers = RunBuffModifiers.Identity;
     private bool reviving;
+    private int mutationSeed;
+    private bool mutationBattleActive;
+    public RunBuffState MutationState { get; private set; }
     public event Action Changed;
     public RunBuffCatalog Catalog => run.Configuration.runBuffCatalog;
-    public bool IsActive => LevelLoader.SelectedMode == BattleMode.Infinite && run.Current != null
+    public bool IsActive => LevelLoader.SelectedMode == BattleMode.Mutation ? MutationState != null
+        : LevelLoader.SelectedMode == BattleMode.Infinite && run.Current != null
         && (run.Current.phase == InfiniteRunPhase.Playing || run.Current.phase == InfiniteRunPhase.LevelCompleted
             || run.Current.phase == InfiniteRunPhase.BetweenLevels);
-    private RunBuffState State => IsActive ? run.Current.runBuffs : null;
+    private RunBuffState State => !IsActive ? null
+        : LevelLoader.SelectedMode == BattleMode.Mutation ? MutationState : run.Current.runBuffs;
+    private bool IsBuffBattleActive => LevelLoader.SelectedMode == BattleMode.Mutation
+        ? mutationBattleActive && MutationState != null
+        : LevelLoader.SelectedMode == BattleMode.Infinite && run.Current?.phase == InfiniteRunPhase.Playing;
     public float AbilityCooldownMultiplier { get { RefreshModifiers(); return modifiers.AbilityCooldown; } }
     public float FireRateMultiplier
     {
@@ -29,6 +38,112 @@ public sealed class RunBuffManager : IDisposable
     }
 
     internal RunBuffModifiers Modifiers { get { RefreshModifiers(); return modifiers; } }
+
+    // A Mutation run supplies its own save payload and uses the same catalog and stat projection.
+    public bool BindMutationRun(RunBuffState state, int seed)
+    {
+        if (LevelLoader.SelectedMode != BattleMode.Mutation || Catalog == null || !Catalog.ValidateState(state))
+            return false;
+        EndMutationRun();
+        MutationState = state ?? new RunBuffState();
+        mutationSeed = seed;
+        Changed?.Invoke();
+        return true;
+    }
+
+    public void BeginMutationBattle(PlayerController player, bool restoring = false)
+    {
+        if (LevelLoader.SelectedMode != BattleMode.Mutation || MutationState == null) return;
+        if (!restoring) MutationState.ResetBattleCounters();
+        mutationBattleActive = true;
+        BindTeam(player);
+    }
+
+    public void EndMutationBattle()
+    {
+        if (!mutationBattleActive) return;
+        mutationBattleActive = false;
+        ClearRetaliationEffects();
+    }
+
+    public void EndMutationRun()
+    {
+        if (MutationState == null) return;
+        EndMutationBattle();
+        MutationState = null;
+        if (boundRun == null) DetachTeam();
+        Changed?.Invoke();
+    }
+
+    internal void RecordDefenseLoss(ParentShip ship, bool shieldBroken, bool barrierUnitLost)
+    {
+        if (!IsBuffBattleActive || ship.IsDestroyed || ship.CurrentHealthPoints <= 0f || !TryGetShipSlot(ship, out int slot))
+            return;
+        var stats = Modifiers;
+        if (shieldBroken && stats.EmergencyBarrier > 0 && (State.emergencyShieldUsed & (1 << slot)) == 0)
+        {
+            State.emergencyShieldUsed |= 1 << slot;
+            ship.AddBarrier(ShipBarrierType.Temporary, stats.EmergencyBarrier);
+        }
+        if (barrierUnitLost && stats.RestoreShieldOnBarrierBreak)
+            ship.SetShieldPoints(ship.MaximumShieldPoints);
+        if (barrierUnitLost && stats.RetaliationFireRateBonus > 0f)
+            team.Effects.ApplyOrRefresh(PlayerEffectType.Retaliation, PlayerEffectPolarity.Positive,
+                PlayerEffectScope.SingleShip, ship, RetaliationRunBuff.Duration, PlayerEffectEndCondition.OwnerDied);
+    }
+
+    internal void RecordGrazingCharge(ParentShip ship)
+    {
+        if (!IsBuffBattleActive) return;
+        int threshold = Modifiers.GrazingBarrierThreshold;
+        if (threshold <= 0 || !TryGetShipSlot(ship, out int slot)) return;
+        var state = State;
+        ref int progress = ref (slot == 0 ? ref state.grazingBarrierFirst : ref state.grazingBarrierSecond);
+        if (++progress >= threshold)
+        {
+            progress -= threshold;
+            ship.AddBarrier(ShipBarrierType.Temporary, 1f);
+        }
+    }
+
+    internal float GetRetaliationMultiplier(ParentShip ship)
+    {
+        if (!IsBuffBattleActive) return 1f;
+        float bonus = Modifiers.RetaliationFireRateBonus;
+        return bonus > 0f && team != null && team.Effects.HasEffect(PlayerEffectType.Retaliation, PlayerEffectScope.SingleShip, ship)
+            ? 1f + bonus : 1f;
+    }
+
+    internal int ProjectileMetalPerDestruction => IsBuffBattleActive ? Modifiers.ProjectileMetal : 0;
+    internal bool AnnihilationActive => IsBuffBattleActive && Modifiers.UpgradeAbilityProjectileDestruction;
+
+    internal float ReserveCrystallization(ParentShip ship, float amount, float permanent)
+    {
+        if (!IsBuffBattleActive) return 0f;
+        int limit = Modifiers.CrystallizationLimit;
+        if (limit == 0 || !TryGetShipSlot(ship, out int slot)) return 0f;
+        var state = State;
+        ref float used = ref (slot == 0 ? ref state.crystallizedFirst : ref state.crystallizedSecond);
+        float converted = Math.Min(amount, limit - used);
+        if (converted <= 0f || permanent + converted == permanent) return 0f;
+        used = Math.Min(limit, used + converted);
+        return converted;
+    }
+
+    private bool TryGetShipSlot(ParentShip ship, out int slot)
+    {
+        slot = ship.RunSlot;
+        return (uint)slot < 2 && team != null && team.IsTeamShip(ship);
+    }
+
+    private void ClearRetaliationEffects()
+    {
+        if (team == null) return;
+        var effects = team.Effects.ActiveEffects;
+        for (int i = effects.Count - 1; i >= 0; i--)
+            if (effects[i].Type == PlayerEffectType.Retaliation)
+                team.Effects.Remove(PlayerEffectType.Retaliation, PlayerEffectScope.SingleShip, effects[i].Owner);
+    }
 
     internal bool TryEvade(ParentShip ship)
     {
@@ -62,15 +177,17 @@ public sealed class RunBuffManager : IDisposable
     {
         this.run = run;
         run.StateChanged += OnRunChanged;
-        run.BetweenLevelsEntered += ResetSelfAssemblyBattle;
-        run.BattleStarted += RefreshSelfAssemblyForBattle;
+        run.BetweenLevelsEntered += RefreshSelfAssemblyForBattle;
+        run.BattleStarted += BeginSelfAssemblyBattle;
     }
     public IReadOnlyList<RunBuffDefinition> GetAvailableBuffs() => Catalog.Definitions;
-    public bool CanOffer(RunBuffDefinition definition) =>
+    public bool CanOffer(RunBuffDefinition definition) => CanOffer(definition, State);
+    internal bool CanOffer(RunBuffDefinition definition, RunBuffState state) =>
         definition != null && definition.SupportsMode(LevelLoader.SelectedMode)
         && (!definition.RequiresTwoShips || HasTeam)
-        && GetLevel(definition.Id) < definition.MaximumLevel
-        && (definition.CanOffer(null) || HasTeam && team.HasMatchingRunBuffAbility(definition));
+        && (!definition.RequiresLaserWeapon || HasTeam && team.HasRunBuffLaserWeapon)
+        && (state?.GetLevel(definition.Id) ?? 0) < definition.MaximumLevel
+        && (definition.CanOffer(null, state) || HasTeam && team.HasMatchingRunBuffAbility(definition, state));
 
     internal void OnActiveAbilitySucceeded(ParentShip ship, UltimateAbilityMode sourceMode)
     {
@@ -97,7 +214,7 @@ public sealed class RunBuffManager : IDisposable
     public string Describe(RunBuffDefinition definition)
     {
         if (State?.buffs != null) foreach (var progress in State.buffs)
-            if (progress.id == definition.Id) return definition.ActiveDescription(progress, run.CompletedLevels);
+            if (progress.id == definition.Id) return definition.ActiveDescription(progress, LevelLoader.SelectedMode == BattleMode.Mutation ? 0 : run.CompletedLevels);
         return definition.Description;
     }
 
@@ -105,16 +222,20 @@ public sealed class RunBuffManager : IDisposable
     {
         var result = new List<ActiveRunBuff>();
         if (State?.buffs != null) foreach (var progress in State.buffs)
-            if (Catalog.TryGet(progress.id, out var definition)) result.Add(new ActiveRunBuff(definition, progress.level, definition.ActiveDescription(progress, run.CompletedLevels)));
+            if (Catalog.TryGet(progress.id, out var definition)) result.Add(new ActiveRunBuff(definition, progress.level,
+                definition.ActiveDescription(progress, LevelLoader.SelectedMode == BattleMode.Mutation ? 0 : run.CompletedLevels)));
         return result.AsReadOnly();
     }
     public void BindTeam(PlayerController player)
     {
-        DetachTeam();
-        team = player; boundRun = run.Current;
+        if (team != player) DetachTeam();
+        else if (team != null) team.OnCurrentShipChanged -= RefreshSelfAssemblyHud;
+        team = player;
+        boundRun = LevelLoader.SelectedMode == BattleMode.Infinite ? run.Current : null;
         if (team != null) team.OnCurrentShipChanged += RefreshSelfAssemblyHud;
         SynchronizeVitals();
         RefreshSelfAssemblyHud(team?.CurrentShip);
+        team?.RefreshGrazingBuffs();
     }
 
     public void UnbindTeam(PlayerController player)
@@ -126,17 +247,42 @@ public sealed class RunBuffManager : IDisposable
     {
         if (team != null)
         {
+            ClearRetaliationEffects();
             team.OnCurrentShipChanged -= RefreshSelfAssemblyHud;
             team.Effects.Remove(PlayerEffectType.SelfAssembly, PlayerEffectScope.Team);
         }
         team = null;
         boundRun = null;
     }
-    private bool HasTeam => team != null && boundRun == run.Current && team.HasRunBuffTeam;
+    private bool HasTeam => LevelLoader.SelectedMode == BattleMode.Infinite && team != null
+        && boundRun == run.Current && team.HasRunBuffTeam;
 
     public bool TryGrant(string id, out string reason)
+        => TryGrant(id, -1, out reason);
+
+    public ShipSelection SelectShipAndGrant(string id, ShipSelection prefab, Transform host,
+        IReadOnlyList<ShipSelectionCandidate> ships, Action<ShipSelectionOutcome, bool> completed)
     {
-        reason = "Run Buffs require an active Infinite run.";
+        if (Catalog == null || !Catalog.TryGet(id, out var definition) || !CanOffer(definition))
+        {
+            completed(ShipSelectionOutcome.NoEligibleShip, false);
+            return null;
+        }
+        var description = definition.ShipTargetDescription;
+        if (description == null)
+        {
+            completed(ShipSelectionOutcome.Selected, TryGrant(id, out _));
+            return null;
+        }
+        return ShipSelection.Show(prefab, host, ships, ShipSelection.Text("title"), description, member =>
+            CanOffer(definition) && definition.CanTargetShip(member.Ship), result =>
+            completed(result.Outcome, result.Outcome == ShipSelectionOutcome.Selected
+                && TryGrant(id, result.Candidate.Ship.RunSlot, out _)));
+    }
+
+    private bool TryGrant(string id, int selectedSlot, out string reason)
+    {
+        reason = "Run Buffs require an active run.";
         if (!IsActive || reviving) return false;
         if (Catalog == null || !Catalog.Validate(out reason)) return false;
         reason = "Unknown Run Buff ID: " + id;
@@ -145,8 +291,16 @@ public sealed class RunBuffManager : IDisposable
         if (GetLevel(id) >= definition.MaximumLevel) return false;
         reason = "No ship in the team has a compatible active ability.";
         if (!CanOffer(definition)) return false;
-        if (!Catalog.TryAdvance(definition, State, run.Current.runSeed, HasTeam, run.CompletedLevels,
-            run.Current.currentLevelIndex, out var draft, out reason)) return false;
+        bool mutation = LevelLoader.SelectedMode == BattleMode.Mutation;
+        if (!Catalog.TryAdvance(definition, State, mutation ? mutationSeed : run.Current.runSeed, HasTeam,
+            mutation ? 0 : run.CompletedLevels, mutation ? 0 : run.Current.currentLevelIndex, out var draft, out reason, selectedSlot)) return false;
+        if (mutation)
+        {
+            MutationState = draft;
+            if (selectedSlot >= 0) SynchronizeVitals();
+            Changed?.Invoke();
+            return true;
+        }
         ApplyRewardState(draft);
         return true;
     }
@@ -159,11 +313,12 @@ public sealed class RunBuffManager : IDisposable
         float newCooldown = AbilityCooldownMultiplier;
         if (HasTeam && oldCooldown != newCooldown) team.ApplyRunBuffRecoveryChange(oldCooldown, newCooldown);
         SynchronizeVitals();
+        team?.RefreshGrazingBuffs();
         if (team != null && run.Current.phase == InfiniteRunPhase.Playing
             && oldSelfAssemblyLevel != GetLevel(SelfAssemblyRunBuff.Key)
             && TryGetSelfAssembly(out var selfAssembly, out int threshold))
         {
-            team.UpdateSelfAssemblyThreshold(threshold, selfAssembly.HealthPerTrigger);
+            team.UpdateSelfAssemblyThreshold(threshold, selfAssembly.BarrierPerTrigger);
             RefreshSelfAssemblyForBattle();
         }
         Changed?.Invoke();
@@ -186,7 +341,7 @@ public sealed class RunBuffManager : IDisposable
     }
     private void SynchronizeVitals()
     {
-        if (!HasTeam || !IsActive) return;
+        if (team == null || !IsActive || !HasTeam && LevelLoader.SelectedMode != BattleMode.Mutation) return;
         RefreshModifiers();
         team.ApplyRunBuffShields(GetShieldBonus(0), GetShieldBonus(1));
         team.ApplyRunBuffHulls(GetHullBonus(0), GetHullBonus(1));
@@ -201,7 +356,8 @@ public sealed class RunBuffManager : IDisposable
         if (wallet == null || wallet.PersistenceStatus == SavePersistenceStatus.ReadOnly || baseAmount <= 0) return false;
         if (!IsActive) { wallet.Add(ResourceKind.Metal, baseAmount); reason = null; return true; }
         RefreshModifiers();
-        var state = run.Current.runBuffs ??= new RunBuffState();
+        bool mutation = LevelLoader.SelectedMode == BattleMode.Mutation;
+        var state = mutation ? MutationState : (run.Current.runBuffs ??= new RunBuffState());
         reason = "Invalid fractional metal bonus in run state.";
         if (!state.TryGetMetalRemainder(out decimal remainder)) return false;
         decimal total;
@@ -210,7 +366,7 @@ public sealed class RunBuffManager : IDisposable
         decimal whole = decimal.Truncate(total);
         reason = "Metal pickup exceeds the existing wallet's integer capacity.";
         if (whole > int.MaxValue - wallet.Metal) return false;
-        var currentBattle = run.Current.phase is InfiniteRunPhase.Playing or InfiniteRunPhase.LevelCompleted
+        var currentBattle = !mutation && (run.Current.phase is InfiniteRunPhase.Playing or InfiniteRunPhase.LevelCompleted)
             ? run.Current : null;
         if (currentBattle != null && whole > long.MaxValue - currentBattle.levelMetalCollected)
         { reason = "Battle metal total exceeds numeric capacity."; return false; }
@@ -218,12 +374,12 @@ public sealed class RunBuffManager : IDisposable
         // Commit before wallet callbacks so another pickup cannot reuse this remainder.
         state.metalBonusRemainder = (total - whole).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (currentBattle != null) currentBattle.levelMetalCollected += (int)whole;
-        wallet.Add(ResourceKind.Metal, (int)whole);
+        if (!run.IsRouteBattlePreview) wallet.Add(ResourceKind.Metal, (int)whole);
         if (whole > 0 && collector != null && !collector.IsDestroyed && team != null && team.IsTeamShip(collector)
             && ReferenceEquals(run.Current, currentBattle) && run.Current?.phase == InfiniteRunPhase.Playing
             && TryGetSelfAssembly(out var selfAssembly, out int threshold))
         {
-            collector.CreditSelfAssembly((int)whole, threshold, selfAssembly.HealthPerTrigger);
+            collector.CreditSelfAssembly((int)whole, threshold, selfAssembly.BarrierPerTrigger);
             RefreshSelfAssemblyHud(team.CurrentShip);
         }
         reason = null; return true;
@@ -240,7 +396,18 @@ public sealed class RunBuffManager : IDisposable
         return true;
     }
 
-    private void RefreshSelfAssemblyForBattle() => RefreshSelfAssemblyHud(team?.CurrentShip);
+    private void BeginSelfAssemblyBattle()
+    {
+        if (team != null && TryGetSelfAssembly(out var selfAssembly, out int threshold))
+            team.UpdateSelfAssemblyThreshold(threshold, selfAssembly.BarrierPerTrigger);
+        RefreshSelfAssemblyForBattle();
+    }
+
+    private void RefreshSelfAssemblyForBattle()
+    {
+        if (!IsBuffBattleActive) ClearRetaliationEffects();
+        RefreshSelfAssemblyHud(team?.CurrentShip);
+    }
 
     private void RefreshSelfAssemblyHud(ParentShip ship)
     {
@@ -253,7 +420,7 @@ public sealed class RunBuffManager : IDisposable
             team.Effects.Remove(PlayerEffectType.SelfAssembly, PlayerEffectScope.Team);
     }
 
-    private void ResetSelfAssemblyBattle()
+    private void ResetSelfAssemblyRun()
     {
         if (team == null) return;
         team.ResetSelfAssembly();
@@ -295,7 +462,7 @@ public sealed class RunBuffManager : IDisposable
             team.ApplyRunBuffHulls(0f, 0f);
             team.Effects.Remove(PlayerEffectType.EvasiveReflex, PlayerEffectScope.Team);
         }
-        ResetSelfAssemblyBattle();
+        ResetSelfAssemblyRun();
         DetachTeam();
         Changed?.Invoke();
     }
@@ -303,8 +470,8 @@ public sealed class RunBuffManager : IDisposable
     public void Dispose()
     {
         run.StateChanged -= OnRunChanged;
-        run.BetweenLevelsEntered -= ResetSelfAssemblyBattle;
-        run.BattleStarted -= RefreshSelfAssemblyForBattle;
+        run.BetweenLevelsEntered -= RefreshSelfAssemblyForBattle;
+        run.BattleStarted -= BeginSelfAssemblyBattle;
         DetachTeam();
     }
 }

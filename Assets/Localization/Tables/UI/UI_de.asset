@@ -19,6 +19,30 @@ MonoBehaviour:
     m_Items:
     - rid: 1970224954485768295
   m_TableData:
+  - m_Id: 16123010123451200
+    m_Localized: Portal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451201
+    m_Localized: Portal aktivieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451202
+    m_Localized: Route fortsetzen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451203
+    m_Localized: "Ziel ausw\xE4hlen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451204
+    m_Localized: Abbrechen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16123010123451205
+    m_Localized: Teleportieren
+    m_Metadata:
+      m_Items: []
   - m_Id: 6208370412118016
     m_Localized: Unfinished run
     m_Metadata:
@@ -1119,6 +1143,224 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 10932603121852416
     m_Localized: Launch is already in progress.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592296448000
+    m_Localized: "Ein schwaches Signal f\xFChrt zu einem verlassenen Frachter. Ein
+      Teil des Metalls ist in Reichweite."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134720
+    m_Localized: Hinter der Luke findest du eine Kiste mit Metall und einen versiegelten
+      Goldvorrat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134721
+    m_Localized: 30 Metall bergen und abfliegen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134722
+    m_Localized: Laderaum untersuchen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134723
+    m_Localized: 50 Metall und 5 Gold nehmen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134724
+    m_Localized: "Zur Bake zur\xFCckkehren"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14541592527134725
+    m_Localized: Abfliegen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139739648000
+    m_Localized: Batterie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396736
+    m_Localized: "Du entdeckst einen verlassenen Energiespeicher. Seine Zellen enthalten
+      noch eine betr\xE4chtliche Ladung."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396737
+    m_Localized: Batterie stabilisieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396738
+    m_Localized: "Direkt anschlie\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14553139777396739
+    m_Localized: In Einzelteile zerlegen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14819939291258880
+    m_Localized: "Gib eine ganze Zahl von \u22122147483648 bis 2147483647 ein oder
+      lass das Feld leer."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580448559104
+    m_Localized: "Energieersch\xF6pfung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113536
+    m_Localized: "Zerst\xF6rte Gegner lassen keine Waffenstufen-Upgrades mehr fallen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113537
+    m_Localized: "Energie\xFCbers\xE4ttigung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15012580482113538
+    m_Localized: "Gegner haben mehr Gesundheit, feuern schneller und lassen bei ihrer
+      Zerst\xF6rung mehr Verst\xE4rkungen fallen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15894052382466048
+    m_Localized: "H\xE4ndler"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1571799268352005
+    m_Localized: Weiter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372610478080
+    m_Localized: '{0} Metall'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226816
+    m_Localized: "Verst\xE4rkungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226817
+    m_Localized: Reparatur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226818
+    m_Localized: Dienste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226819
+    m_Localized: "Ersatz ausw\xE4hlen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226820
+    m_Localized: Kaufen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226821
+    m_Localized: Gekauft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226822
+    m_Localized: Angebote erneuern
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226823
+    m_Localized: 'Verbleibend: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226824
+    m_Localized: 1 TP reparieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226825
+    m_Localized: Dauerhafte Barriere kaufen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226826
+    m_Localized: 'Dauerhafte Barrieren: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226827
+    m_Localized: "Rang erh\xF6hen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226828
+    m_Localized: Umschmieden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226829
+    m_Localized: "Rang {0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226830
+    m_Localized: Schiff {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226831
+    m_Localized: 'Rumpf: {0} / {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226832
+    m_Localized: "Zerst\xF6rt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226833
+    m_Localized: "Best\xE4tigen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226834
+    m_Localized: Abbrechen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226835
+    m_Localized: "Nichts verf\xFCgbar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15947372648226836
+    m_Localized: "Aktion nicht verf\xFCgbar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471068688384
+    m_Localized: "Schiff ausw\xE4hlen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437120
+    m_Localized: Abbrechen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437121
+    m_Localized: Einsatzbereit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437122
+    m_Localized: "Zerst\xF6rt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437123
+    m_Localized: Schiff {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437124
+    m_Localized: "Stabile Barrieren: {0} \xB7 Fragile Barrieren: {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437125
+    m_Localized: "Maximale H\xFClle des gew\xE4hlten Schiffs um {0} erh\xF6hen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437126
+    m_Localized: "Maximalen Schild des gew\xE4hlten Schiffs um {0} erh\xF6hen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437127
+    m_Localized: "Bis zu {0} H\xFCllenpunkte des gew\xE4hlten Schiffs reparieren."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437128
+    m_Localized: "Dem gew\xE4hlten Schiff {0} H\xFCllenschaden zuf\xFCgen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437129
+    m_Localized: "Das gew\xE4hlte Schiff erh\xE4lt eine stabile Barriere."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16266471106437130
+    m_Localized: "Die Schiffseffekte dieser Entscheidung auf das gew\xE4hlte Schiff
+      anwenden."
     m_Metadata:
       m_Items: []
   references:

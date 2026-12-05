@@ -23,11 +23,7 @@ public class Destroy : MonoBehaviour, IProjectileDestroyBoundary
     [SerializeField] private Camera targetCamera;
 
     private Collider2D boundaryCollider;
-    private int lastScreenWidth;
-    private int lastScreenHeight;
-    private float lastCameraAspect;
-    private float lastCameraSize;
-    private Vector3 lastCameraPosition;
+    private Rect lastBounds;
 
     private void Awake()
     {
@@ -48,15 +44,6 @@ public class Destroy : MonoBehaviour, IProjectileDestroyBoundary
         Camera cameraToUse = ResolveCamera();
         if (cameraToUse == null)
             return;
-
-        if (Screen.width == lastScreenWidth
-            && Screen.height == lastScreenHeight
-            && Mathf.Approximately(cameraToUse.aspect, lastCameraAspect)
-            && Mathf.Approximately(cameraToUse.orthographicSize, lastCameraSize)
-            && cameraToUse.transform.position == lastCameraPosition)
-        {
-            return;
-        }
 
         ApplyCameraBounds(cameraToUse);
     }
@@ -80,19 +67,21 @@ public class Destroy : MonoBehaviour, IProjectileDestroyBoundary
 
     private void ApplyCameraBounds(Camera cameraToUse)
     {
-        if (!cameraToUse.orthographic)
+        if (!cameraToUse.orthographic
+            || !EnemyEmissionOriginSettings.TryGetGameplayBounds(cameraToUse, transform.position.z, out Rect bounds)
+            || bounds == lastBounds)
             return;
 
-        ProjectileDestroyBoundaryEdge resolvedEdge = ResolveEdge(cameraToUse);
+        ProjectileDestroyBoundaryEdge resolvedEdge = ResolveEdge(bounds);
         if (resolvedEdge == ProjectileDestroyBoundaryEdge.Auto)
             return;
 
         if (boundaryCollider == null)
             boundaryCollider = GetComponent<Collider2D>();
 
-        Vector3 min = cameraToUse.ViewportToWorldPoint(Vector3.zero);
-        Vector3 max = cameraToUse.ViewportToWorldPoint(Vector3.one);
-        Vector3 center = (min + max) * 0.5f;
+        Vector2 min = bounds.min;
+        Vector2 max = bounds.max;
+        Vector2 center = bounds.center;
         Vector3 position = transform.position;
 
         Bounds colliderBounds = boundaryCollider != null
@@ -128,11 +117,7 @@ public class Destroy : MonoBehaviour, IProjectileDestroyBoundary
 
         transform.position = position;
 
-        lastScreenWidth = Screen.width;
-        lastScreenHeight = Screen.height;
-        lastCameraAspect = cameraToUse.aspect;
-        lastCameraSize = cameraToUse.orthographicSize;
-        lastCameraPosition = cameraToUse.transform.position;
+        lastBounds = bounds;
     }
 
     private void ResizeBoxCollider(float cameraSpan, bool horizontal)
@@ -160,7 +145,7 @@ public class Destroy : MonoBehaviour, IProjectileDestroyBoundary
         return targetCamera;
     }
 
-    private ProjectileDestroyBoundaryEdge ResolveEdge(Camera cameraToUse)
+    private ProjectileDestroyBoundaryEdge ResolveEdge(Rect bounds)
     {
         if (edge != ProjectileDestroyBoundaryEdge.Auto)
             return edge;
@@ -175,8 +160,8 @@ public class Destroy : MonoBehaviour, IProjectileDestroyBoundary
         if (lowerName.Contains("top") || lowerName.Contains("up"))
             return ProjectileDestroyBoundaryEdge.Top;
 
-        Vector3 min = cameraToUse.ViewportToWorldPoint(Vector3.zero);
-        Vector3 max = cameraToUse.ViewportToWorldPoint(Vector3.one);
+        Vector2 min = bounds.min;
+        Vector2 max = bounds.max;
         Vector3 position = transform.position;
 
         float leftDistance = Mathf.Abs(position.x - min.x);

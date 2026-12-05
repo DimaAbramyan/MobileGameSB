@@ -83,12 +83,17 @@ public sealed class EnemyEmissionOriginSettings
         X.CopyFrom(other.X); Y.CopyFrom(other.Y);
     }
 
-    // Camera viewport already excludes HUD, safe-area margins and letterboxing.
-    // Rays also handle perspective cameras and a viewport that is not full-screen.
+    // The battle camera can shake without moving the physical arena.
+    // Other cameras use the viewport rays, including perspective cameras.
     public static bool TryGetGameplayBounds(Camera camera, float worldZ, out Rect bounds)
     {
         bounds = default;
         if (camera == null || camera.pixelWidth <= 0 || camera.pixelHeight <= 0) return false;
+        if (BattleCameraViewport.UsesFixedBattleBounds(camera))
+        {
+            bounds = WaveCompositionField.BattleBounds;
+            return true;
+        }
         Plane plane = new Plane(Vector3.forward, new Vector3(0f, 0f, worldZ));
         float minX = float.PositiveInfinity, minY = float.PositiveInfinity;
         float maxX = float.NegativeInfinity, maxY = float.NegativeInfinity;

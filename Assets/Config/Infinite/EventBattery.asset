@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a14d5bac87b9c74993f3d3cb452f44a, type: 3}
+  m_Name: EventBattery
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteEventDefinition
+  id: battery
+  initialStageId: battery
+  title:
+    m_TableReference:
+      m_TableCollectionName: UI
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: infinite.event.battery.title
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  stages:
+  - id: battery
+    image: {fileID: 0}
+    description:
+      m_TableReference:
+        m_TableCollectionName: UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: infinite.event.battery.description
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    choices:
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.battery.stabilize
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: 
+      consequences:
+      - rid: 1970225470195105913
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.battery.connect
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: 
+      consequences:
+      - rid: 1970225470195105914
+    - label:
+        m_TableReference:
+          m_TableCollectionName: UI
+        m_TableEntryReference:
+          m_KeyId: 0
+          m_Key: infinite.event.battery.salvage
+        m_FallbackState: 0
+        m_WaitForCompletion: 0
+        m_LocalVariables: []
+      nextStageId: 
+      consequences:
+      - rid: 1970225470195105915
+  references:
+    version: 2
+    RefIds:
+    - rid: 1970225470195105913
+      type: {class: InfiniteEventBattleStartBarrier, ns: , asm: Assembly-CSharp}
+      data:
+        strength: 1
+        duration: 0
+        reductionPerBattle: 0
+    - rid: 1970225470195105914
+      type: {class: InfiniteEventBattleStartBarrier, ns: , asm: Assembly-CSharp}
+      data:
+        strength: 4
+        duration: 4
+        reductionPerBattle: 1
+    - rid: 1970225470195105915
+      type: {class: InfiniteEventResources, ns: , asm: Assembly-CSharp}
+      data:
+        metal: 1000
+        gold: 0
+        chips: 0
